@@ -5,11 +5,25 @@ import { redirect } from "next/navigation";
 import { auth } from "@/features/auth/auth";
 import { prisma } from "@/lib/prisma";
 import EmergencyCardView from "@/features/emergency/EmergencyCardView";
+import LoginPrompt from "@/features/emergency/LoginPrompt";
 import PrintButton from "@/features/emergency/PrintButton";
+import { BLANK_EMERGENCY_CARD } from "@/features/emergency/types";
 
 async function EmergencyContent() {
   const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) redirect("/connexion");
+
+  // Visiteur : fiche vierge à imprimer, aucune donnée personnelle chargée
+  if (!session) {
+    return (
+      <>
+        <LoginPrompt />
+        <div className="flex gap-3 print:hidden">
+          <PrintButton />
+        </div>
+        <EmergencyCardView card={BLANK_EMERGENCY_CARD} blank />
+      </>
+    );
+  }
 
   const card = await prisma.emergencyCard.findUnique({ where: { userId: session.user.id } });
   if (!card) redirect("/urgence/modifier");
