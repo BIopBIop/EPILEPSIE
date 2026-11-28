@@ -22,3 +22,18 @@ export const DEFAULT_DONT_LIST = `Ne pas me retenir ni m'empêcher de bouger
 Ne rien mettre dans ma bouche
 Ne pas me donner à boire ou à manger avant mon réveil complet
 Ne pas me laisser seul(e) après la crise`;
+
+// Fiche vierge affichée aux visiteurs non connectés : seuls les gestes par défaut sont remplis
+export const BLANK_EMERGENCY_CARD: EmergencyCardData = {
+  fullName: "",
+  contactName: "",
+  contactPhone: "",
+  epilepsyType: "",
+  usualDuration: "",
+  doList: DEFAULT_DO_LIST,
+  dontList: DEFAULT_DONT_LIST,
+  medications: "",
+  allergies: "",
+  neurologistName: "",
+  neurologistPhone: "",
+};
