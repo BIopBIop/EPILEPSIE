@@ -45,6 +45,8 @@ describe("addSeizure", () => {
     ["minutes hors plage", { time: "12:60" }, "Heure invalide"],
     ["type hors liste", { type: "Inconnu" }, "Type invalide"],
     ["déclencheur hors liste", { trigger: "Inconnu" }, "Déclencheur invalide"],
+    ["date inexistante", { date: "2026-02-30" }, "Date invalide"],
+    ["date trop lointaine", { date: "2999-01-01" }, "Date trop éloignée dans le futur"],
   ])("rejette : %s", async (_label, override, message) => {
     await expect(addSeizure({ ...valid, ...override })).rejects.toThrow(message);
     expect(create).not.toHaveBeenCalled();
@@ -92,6 +94,8 @@ describe("updateSeizure", () => {
     ["minutes hors plage", { time: "12:60" }, "Heure invalide"],
     ["type hors liste", { type: "Inconnu" }, "Type invalide"],
     ["déclencheur hors liste", { trigger: "Inconnu" }, "Déclencheur invalide"],
+    ["date inexistante", { date: "2026-02-30" }, "Date invalide"],
+    ["date trop lointaine", { date: "2999-01-01" }, "Date trop éloignée dans le futur"],
   ])("rejette : %s", async (_label, override, message) => {
     await expect(updateSeizure("abc", { ...valid, ...override })).rejects.toThrow(message);
     expect(update).not.toHaveBeenCalled();

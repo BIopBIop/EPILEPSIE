@@ -6,6 +6,7 @@ import { auth } from "@/features/auth/auth";
 import { prisma } from "@/lib/prisma";
 import { SEIZURE_TYPES, SEIZURE_TRIGGERS } from "@/features/calendar/options";
 import type { Seizure } from "@/features/calendar/types";
+import { assertValidSeizureDate } from "@/features/calendar/validate-date";
 
 type SeizureInput = {
   date: string;
@@ -33,7 +34,7 @@ async function requireUserId() {
 
 // Valide et normalise les champs reçus du navigateur (ajout et modification)
 function validateInput(input: SeizureInput): SeizureInput {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) throw new Error("Date invalide");
+  assertValidSeizureDate(input.date);
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time)) throw new Error("Heure invalide");
   if (!SEIZURE_TYPES.includes(input.type)) throw new Error("Type invalide");
   if (!SEIZURE_TRIGGERS.includes(input.trigger)) throw new Error("Déclencheur invalide");
