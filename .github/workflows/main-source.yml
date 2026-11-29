@@ -1,0 +1,24 @@
+name: Source de main
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  depuis-dev:
+    name: Seule la branche Dev peut aller dans main
+    runs-on: ubuntu-latest
+    steps:
+      - name: Vérifier la branche source
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          THIS_REPO: ${{ github.repository }}
+        run: |
+          if [ "$HEAD_REPO" != "$THIS_REPO" ] || [ "$HEAD_REF" != "Dev" ]; then
+            echo "::error::Seule une PR de la branche Dev de ce dépôt peut cibler main."
+            exit 1
+          fi
