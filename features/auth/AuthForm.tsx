@@ -97,6 +97,17 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
         </p>
       )}
 
+      {isSignup && (
+  <p className="text-xs text-gray-500">
+    En créant un compte, vous acceptez que vos données, y compris de santé, soient traitées
+    comme décrit dans la{" "}
+    <Link href="/confidentialite" className="underline" target="_blank">
+      politique de confidentialité
+    </Link>
+    .
+  </p>
+)}
+
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       {info && (
         <p role="status" className="text-sm text-green-700 dark:text-green-400">

@@ -19,10 +19,12 @@ export default async function Footer() {
         <div className="flex justify-center">
           <EmergencyButton />
         </div>
-        <ul className="flex justify-center gap-6 text-sm sm:justify-end">
-          <li><Link href="/about">À propos</Link></li>
-          <li><Link href="/contact">Contact</Link></li>
-        </ul>
+       <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm sm:justify-end">
+  <li><Link href="/about">À propos</Link></li>
+  <li><Link href="/contact">Contact</Link></li>
+  <li><Link href="/mentions-legales">Mentions légales</Link></li>
+  <li><Link href="/confidentialite">Confidentialité</Link></li>
+</ul>
       </div>
     </footer>
   );
