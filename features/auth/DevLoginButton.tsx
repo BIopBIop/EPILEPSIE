@@ -10,6 +10,8 @@ export default function DevLoginButton() {
     setLoading(true);
     try {
       await devLogin();
+      // Navigation complète volontaire : vide le cache et l'état de l'utilisateur précédent
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/calendrier");
     } catch {
       setLoading(false);
