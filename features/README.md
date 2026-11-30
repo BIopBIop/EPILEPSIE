@@ -32,6 +32,14 @@ features/
    └─ types.ts
 ```
 
+## Les 3 méthodes de merge
+
+| Méthode |	Résultat |
+| --- | --- |
+| `Create a merge commit` |	 Ajoute un commit Merge |
+| `Squash and merge` | 	 Un seul commit avec le nom choisi |
+| `Rebase and merge` |	Conserve tous les commits individuels, sans commit de merge |
+
 ## Features disponibles
 
 | Feature | Responsabilité | Documentation |
