@@ -1,0 +1,52 @@
+import type { Seizure } from "@/features/calendar/types";
+import type { EmergencyCardData } from "@/features/emergency/types";
+
+type ExportUser = {
+  id: string;
+  name: string;
+  email: string;
+  emailVerified: boolean;
+  createdAt: Date;
+};
+
+export type AccountExport = {
+  exportedAt: string;
+  user: { id: string; name: string; email: string; emailVerified: boolean; createdAt: string };
+  seizures: Seizure[];
+  emergencyCard: EmergencyCardData | null;
+};
+
+const SEIZURE_KEYS = ["id", "date", "time", "type", "duration", "trigger"] as const;
+const CARD_KEYS = [
+  "fullName", "contactName", "contactPhone", "epilepsyType", "usualDuration",
+  "doList", "dontList", "medications", "allergies", "neurologistName", "neurologistPhone",
+] as const;
+
+// Liste blanche : sessions, comptes (mot de passe hashé), tokens et userId internes
+// des autres tables ne sont jamais copiés dans l'export.
+export function buildAccountExport(
+  input: { user: ExportUser; seizures: Seizure[]; emergencyCard: EmergencyCardData | null },
+  now = new Date(),
+): AccountExport {
+  const { user } = input;
+  return {
+    exportedAt: now.toISOString(),
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      emailVerified: user.emailVerified,
+      createdAt: user.createdAt.toISOString(),
+    },
+    seizures: input.seizures.map((s) => {
+      const out = {} as Record<string, string | undefined>;
+      for (const k of SEIZURE_KEYS) out[k] = s[k];
+      return out as unknown as Seizure;
+    }),
+    emergencyCard: input.emergencyCard
+      ? (Object.fromEntries(
+          CARD_KEYS.map((k) => [k, input.emergencyCard![k]]),
+        ) as EmergencyCardData)
+      : null,
+  };
+}

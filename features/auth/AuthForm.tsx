@@ -41,7 +41,8 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
       return;
     }
 
-    // Navigation complète : vide le cache du navigateur et l'état de l'utilisateur précédent
+    // Navigation complète volontaire : vide le cache et l'état de l'utilisateur précédent
+// eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign("/calendrier");
   }
 

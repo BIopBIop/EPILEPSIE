@@ -9,7 +9,8 @@ export default function Navbar() {
 
   async function handleSignOut() {
     await authClient.signOut();
-    // Navigation complète : vide le cache et l'état de l'utilisateur précédent
+// Navigation complète volontaire : vide le cache et l'état de l'utilisateur précédent
+// eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign("/");
   }
 
@@ -25,6 +26,7 @@ export default function Navbar() {
           <>
             <li><Link href="/calendrier">Mon calendrier</Link></li>
             <li><Link href="/statistiques">Statistiques</Link></li>
+            <li><Link href="/compte">Mon compte</Link></li>
           </>
         )}
         <li><Link href="/articles">Articles</Link></li>
