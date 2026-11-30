@@ -29,6 +29,8 @@ export default function EmergencyCardForm({ initial }: { initial: EmergencyCardD
     setError("");
     try {
       await saveEmergencyCard(data);
+      // Navigation complète volontaire : vide le cache et l'état de l'utilisateur précédent
+// eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/urgence");
     } catch {
       setError("Impossible d'enregistrer la fiche. Vérifie les champs et réessaie.");
