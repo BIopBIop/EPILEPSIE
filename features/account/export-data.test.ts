@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { buildAccountExport } from "@/features/account/export-data";
+
+const user = {
+  id: "u1", name: "Alice", email: "alice@test.fr",
+  emailVerified: true, createdAt: new Date("2026-11-01T10:00:00Z"),
+};
+const seizure = { id: "s1", date: "2026-11-10", time: "09:15", type: "Absence", duration: "20 s", trigger: "Stress" };
+
+describe("buildAccountExport", () => {
+  it("contient le profil, les crises et la fiche d'urgence", () => {
+    const out = buildAccountExport({ user, seizures: [seizure], emergencyCard: null }, new Date("2026-11-26T00:00:00Z"));
+    expect(out.user.email).toBe("alice@test.fr");
+    expect(out.seizures).toEqual([seizure]);
+    expect(out.emergencyCard).toBeNull();
+    expect(out.exportedAt).toBe("2026-11-26T00:00:00.000Z");
+  });
+
+  it("ne contient ni mot de passe ni token, même si l'entrée en contient", () => {
+    const polluted = {
+      ...user,
+      password: "hash-secret-123",
+      accessToken: "tok-abc",
+      sessions: [{ token: "session-token-xyz" }],
+    };
+    const json = JSON.stringify(
+      buildAccountExport({
+        user: polluted,
+        seizures: [{ ...seizure, userId: "u1", token: "leak" } as never],
+        emergencyCard: null,
+      }),
+    );
+    for (const secret of ["hash-secret-123", "tok-abc", "session-token-xyz", "leak"]) {
+      expect(json).not.toContain(secret);
+    }
+    expect(json).not.toMatch(/password|token/i);
+  });
+});
