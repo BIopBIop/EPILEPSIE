@@ -5,6 +5,8 @@
 Application web de suivi des crises d'épilepsie. Elle permet de consulter un calendrier de démonstration, de créer un compte, puis d'enregistrer ses crises dans un calendrier personnel et d'exporter un journal PDF pour son médecin.
 
 > Les données manipulées peuvent être des données de santé sensibles. Cette application est un projet en développement et ne remplace pas un dispositif médical ni un avis médical.
+>
+> ## Les 3 méthodes de merge
 
 ## Fonctionnalités
 
@@ -46,6 +48,12 @@ Vérifier les versions installées :
 node --version
 pnpm --version
 ```
+
+| Méthode |	Résultat |
+| --- | --- |
+| `Create a merge commit` |	 Ajoute un commit Merge |
+| `Squash and merge` | 	 Un seul commit avec le nom choisi |
+| `Rebase and merge` |	Conserve tous les commits individuels, sans commit de merge |
 
 ## Installation locale
 
