@@ -41,7 +41,17 @@ export default function Navbar() {
           <li className="h-6 w-36" aria-hidden="true" />
         ) : session ? (
           <>
-            <li className="text-sm text-gray-500">Bonjour {session.user.name}</li>
+            <li className="flex items-center">
+              {/* Image locale de petite taille : <img> évite de configurer next/image pour du SVG. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/utilisateur-connecte.svg"
+                alt="Utilisateur connecté"
+                width={28}
+                height={28}
+                className="h-7 w-7 shrink-0 rounded-full"
+              />
+            </li>
             <li>
               <button
                 onClick={handleSignOut}
