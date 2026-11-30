@@ -1,0 +1,46 @@
+import { afterAll, describe, expect, it } from "vitest";
+import { prisma } from "@/lib/prisma";
+
+const ID = "test-delete-user";
+const OTHER = "test-delete-other";
+
+afterAll(async () => {
+  await prisma.user.deleteMany({ where: { id: { in: [ID, OTHER] } } });
+});
+
+describe("suppression d'un utilisateur", () => {
+  it("n'laisse aucune ligne pour son userId et épargne les autres comptes", async () => {
+    await prisma.user.deleteMany({ where: { id: { in: [ID, OTHER] } } });
+    for (const id of [ID, OTHER]) {
+      await prisma.user.create({
+        data: {
+          id, name: id, email: `${id}@test.local`, emailVerified: true,
+          sessions: { create: { id: `${id}-s`, token: `${id}-tok`, expiresAt: new Date(Date.now() + 1e6) } },
+          accounts: { create: { id: `${id}-a`, accountId: id, providerId: "credential", password: "x" } },
+          seizures: { create: { date: "2026-11-01", time: "08:00", type: "Absence", duration: "10 s", trigger: "Stress" } },
+          emergencyCard: {
+            create: {
+              fullName: id, contactName: "", contactPhone: "", epilepsyType: "", usualDuration: "",
+              doList: "", dontList: "", medications: "", allergies: "", neurologistName: "", neurologistPhone: "",
+            },
+          },
+        },
+      });
+    }
+
+    await prisma.user.delete({ where: { id: ID } });
+
+    const [user, sessions, accounts, seizures, card] = await Promise.all([
+      prisma.user.count({ where: { id: ID } }),
+      prisma.session.count({ where: { userId: ID } }),
+      prisma.account.count({ where: { userId: ID } }),
+      prisma.seizure.count({ where: { userId: ID } }),
+      prisma.emergencyCard.count({ where: { userId: ID } }),
+    ]);
+    expect([user, sessions, accounts, seizures, card]).toEqual([0, 0, 0, 0, 0]);
+
+    // L'autre utilisateur n'est pas touché
+    expect(await prisma.seizure.count({ where: { userId: OTHER } })).toBe(1);
+    expect(await prisma.emergencyCard.count({ where: { userId: OTHER } })).toBe(1);
+  });
+});

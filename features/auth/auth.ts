@@ -8,6 +8,11 @@ import { devAccountGuard } from "@/features/auth/dev-account-guard";
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   hooks: { before: devAccountGuard },
+  user: {
+    // Suppression de compte confirmée par mot de passe (voir features/account/actions.ts)
+    deleteUser: { enabled: true },
+  },
+
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
