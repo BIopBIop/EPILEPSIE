@@ -42,16 +42,7 @@ export default function Navbar() {
           <>
             <li className="flex items-center">
               <UserMenu />
-            </li>
-            <li>
-              <button
-                onClick={handleSignOut}
-                className="rounded border px-3 py-1 text-sm hover:bg-gray-200 dark:hover:bg-gray-800"
-              >
-                Déconnexion
-              </button>
-            </li>
-          
+            </li>     
             <li>
               <button
                 onClick={handleSignOut}
