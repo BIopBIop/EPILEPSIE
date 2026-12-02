@@ -52,3 +52,8 @@ describe("Navbar", () => {
     expect(screen.queryByRole("link", { name: "Connexion" })).toBeNull();
   });
 });
+// test « connecté »
+expect(screen.getByRole("button", { name: "Menu de mon compte" })).toBeTruthy();
+
+// test « non connecté »
+expect(screen.queryByRole("button", { name: "Menu de mon compte" })).toBeNull();
