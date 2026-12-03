@@ -23,8 +23,9 @@ test("connexion après vérification, puis déconnexion", async ({ page }) => {
   await submitSignIn(page, email);
 
   await expect(page).toHaveURL(/\/calendrier$/);
-  await expect(page.getByRole("img", { name: "Utilisateur connecté" })).toBeVisible();
-  await expect(page.getByText("Bonjour Alice")).toHaveCount(0);
+await expect(
+  page.getByRole("button", { name: "Menu de mon compte" })
+).toBeVisible();  await expect(page.getByText("Bonjour Alice")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Déconnexion" }).click();
   await expect(page).toHaveURL(/localhost:\d+\/$/);

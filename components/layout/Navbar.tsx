@@ -1,34 +1,46 @@
-// components/Navbar.tsx
+
 "use client";
 
 import Link from "next/link";
 import { authClient } from "@/features/auth/auth-client";
+import UserMenu from "@/components/layout/UserMenu";
 
 export default function Navbar() {
   const { data: session, isPending } = authClient.useSession();
 
   async function handleSignOut() {
     await authClient.signOut();
-// Navigation complète volontaire : vide le cache et l'état de l'utilisateur précédent
-// eslint-disable-next-line @next/next/no-location-assign-relative-destination
+
+    // Navigation complète volontaire : vide le cache et l'état de l'utilisateur précédent
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign("/");
   }
 
   return (
-    <nav className="flex items-center justify-between border-b px-6 py-4 print:hidden">
+    <nav className="flex flex-wrap items-center justify-between gap-y-2 border-b px-6 py-4 print:hidden">
       <Link href="/" className="text-lg font-bold">
         MonSite
       </Link>
 
-      <ul className="flex items-center gap-6">
-        <li><Link href="/">Accueil</Link></li>
+      <ul className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <li>
+          <Link href="/">Accueil</Link>
+        </li>
+
         {session && (
           <>
-            <li><Link href="/calendrier">Mon calendrier</Link></li>
-            <li><Link href="/statistiques">Statistiques</Link></li>
-            <li><Link href="/compte">Mon compte</Link></li>
+            <li>
+              <Link href="/calendrier">Mon calendrier</Link>
+            </li>
+            <li>
+              <Link href="/statistiques">Statistiques</Link>
+            </li>
+            <li>
+              <Link href="/compte">Mon compte</Link>
+            </li>
           </>
         )}
+
         <li><Link href="/articles">Articles</Link></li>
         <li><Link href="/associations">Associations</Link></li>
         <li><Link href="/annuaire">Annuaire</Link></li>
@@ -37,21 +49,13 @@ export default function Navbar() {
         <li><Link href="/contact">Contact</Link></li>
 
         {isPending ? (
-          // Espace réservé pendant le chargement de la session : évite que la navbar "saute"
           <li className="h-6 w-36" aria-hidden="true" />
         ) : session ? (
           <>
             <li className="flex items-center">
-              {/* Image locale de petite taille : <img> évite de configurer next/image pour du SVG. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/utilisateur-connecte.svg"
-                alt="Utilisateur connecté"
-                width={28}
-                height={28}
-                className="h-7 w-7 shrink-0 rounded-full"
-              />
+              <UserMenu />
             </li>
+
             <li>
               <button
                 onClick={handleSignOut}
@@ -63,7 +67,9 @@ export default function Navbar() {
           </>
         ) : (
           <>
-            <li><Link href="/connexion">Connexion</Link></li>
+            <li>
+              <Link href="/connexion">Connexion</Link>
+            </li>
             <li>
               <Link
                 href="/inscription"
