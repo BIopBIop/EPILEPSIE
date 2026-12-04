@@ -156,62 +156,40 @@ Détails : [`docs/e2e.md`](./e2e.md).
 
 ## Intégration continue
 
-Le workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) s'exécute sur les push et pull requests vers `Dev` et `main` :
+Le workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) s'exécute sur les push et pull requests vers `main` :
 
 1. **Vérifications** : `prisma validate`, `pnpm lint`, `pnpm test` et `pnpm build`, avec des variables factices.
 2. **Tests d'intégration et E2E** : sur la base Neon de test (secret `DATABASE_URL_TEST`), une exécution à la fois. Ignoré pour les PR venant d'un fork.
 3. **Audit des dépendances** : `pnpm audit --prod`, non bloquant.
 
-Le workflow [`.github/workflows/main-source.yml`](../.github/workflows/main-source.yml) n'accepte que les pull requests de la branche `Dev` vers `main`. [Dependabot](../.github/dependabot.yml) propose les mises à jour de dépendances.
+[Dependabot](../.github/dependabot.yml) propose les mises à jour de dépendances.
 
 ## Workflow Git
 
-Les développements se font sur une branche d'issue créée depuis `Dev`, fusionnée dans `Dev` par pull request, puis `Dev` est fusionnée dans `main` par le propriétaire. Les deux branches sont protégées : PR obligatoire, CI verte et validation du propriétaire. Le circuit complet est décrit dans [`CONTRIBUTING.md`](../CONTRIBUTING.md), les réglages GitHub dans [`docs/GOUVERNANCE.md`](./GOUVERNANCE.md).
+Les développements se font sur une branche d'issue créée depuis `main`, puis fusionnée dans `main` par pull request. `main` est la seule branche permanente ; elle est protégée : PR obligatoire, CI verte et validation du propriétaire. Le circuit complet est décrit dans [`CONTRIBUTING.md`](../CONTRIBUTING.md), les réglages GitHub dans [`docs/GOUVERNANCE.md`](./GOUVERNANCE.md).
 
-### Les 3 méthodes de merge
+### Circuit d'une issue
 
-| Méthode | Résultat | Utilisation dans le projet |
-| --- | --- | --- |
-| `Rebase and merge` | Conserve tous les commits individuels, sans commit de merge. | Branche d'issue → `Dev` : tous les commits arrivent sur `Dev`. |
-| `Squash and merge` | Un seul commit avec le nom choisi. | `Dev` → `main` : tous les commits sont regroupés en un seul sur `main`. |
-| `Create a merge commit` | Ajoute un commit de merge. | `main` → `Dev`, uniquement pour la resynchronisation après un squash. |
-
-La branche par défaut est `main` : une issue est fermée lorsque la PR `Dev` → `main` qui contient `Closes #N` est fusionnée.
-
-### Envoyer `Dev` sur `main`
-
-1. Voir les fichiers qui partiront sur `main` (rien n'est affiché s'il n'y a rien à envoyer) :
+1. Créer la branche depuis `main` à jour :
 
    ```bash
-   git fetch origin
-   git diff --stat origin/main origin/Dev
-   ```
-
-   Ne pas se fier à `git log origin/main..origin/Dev` : les commits déjà envoyés en squash y restent toujours listés, car ils n'existent pas tels quels sur `main`. Pour ne voir que les commits arrivés depuis la dernière resynchronisation :
-
-   ```bash
-   git log --oneline --first-parent $(git log -1 --format=%H --merges --first-parent origin/Dev)..origin/Dev
-   ```
-
-2. Sur GitHub, ouvrir une pull request avec **base : `main`** et **compare : `Dev`**. Le titre devient l'unique commit sur `main` ; la description liste les changements et un `Closes #N` par issue.
-3. Attendre que la CI soit verte, puis fusionner avec **Squash and merge**. Ne pas supprimer la branche `Dev` si GitHub le propose.
-
-### Synchroniser `Dev` avec `main`
-
-Après un « Squash and merge », `main` contient un commit que `Dev` ne connaît pas. Sans resynchronisation, la PR suivante vers `main` reprendrait les anciens commits. `Dev` étant protégée, la synchronisation passe par une pull request :
-
-1. Sur GitHub, ouvrir une pull request avec **base : `Dev`** et **compare : `main`**, titre `ci: resynchroniser Dev avec main`.
-2. Fusionner avec **Create a merge commit** (jamais en squash ni en rebase).
-3. Mettre à jour `Dev` en local et vérifier :
-
-   ```bash
-   git switch Dev
+   git switch main
    git pull
-   git status -sb
-   git log --oneline --graph --decorate -10
+   git switch -c <numéro>-<description-courte>
    ```
 
-`git diff --stat origin/main origin/Dev` ne doit plus rien afficher : les deux branches ont le même contenu.
+2. Committer, puis pousser la branche : `git push -u origin <numéro>-<description-courte>`.
+3. Sur GitHub, ouvrir une pull request avec **base : `main`**. Le titre suit la convention de commits ; la description contient `Closes #N`.
+4. Attendre que la CI soit verte, puis fusionner avec **Squash and merge** : la PR devient un seul commit sur `main`, qui porte le titre de la PR, et l'issue est fermée.
+5. GitHub supprime la branche distante. En local :
+
+   ```bash
+   git switch main
+   git pull
+   git branch -D <numéro>-<description-courte>
+   ```
+
+   `-D` est nécessaire : après un squash, Git ne reconnaît pas la branche comme fusionnée. Vérifier avant que `git diff --stat <branche> origin/main` n'affiche rien.
 
 ## Architecture
 
@@ -419,7 +397,7 @@ Les migrations ne sont pas appliquées par l'image : lancer `pnpm exec prisma mi
 
 Le guide complet est [`CONTRIBUTING.md`](../CONTRIBUTING.md). Toute participation est soumise au [code de conduite](../CODE_OF_CONDUCT.md). En résumé :
 
-- Une PR, une issue ; les PR ciblent `Dev`.
+- Une PR, une issue ; les PR ciblent `main`.
 - Aucune donnée de santé réelle ni aucun secret dans les issues, les PR, les captures ou le code.
 - Écrire l'interface, les commentaires et les messages de commit en français.
 - Utiliser des noms de fichiers et de dossiers descriptifs.

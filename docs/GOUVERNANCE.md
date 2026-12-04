@@ -15,16 +15,15 @@ Les règles destinées aux contributeurs sont dans [`../CONTRIBUTING.md`](../CON
 | [`../.github/pull_request_template.md`](../.github/pull_request_template.md) | Gabarit de pull request. |
 | [`../.github/ISSUE_TEMPLATE/`](../.github/ISSUE_TEMPLATE/) | Formulaires d'issues (bug, fonctionnalité) ; issues vides désactivées. |
 | [`../.github/workflows/ci.yml`](../.github/workflows/ci.yml) | CI : vérifications, tests d'intégration et E2E, audit. |
-| [`../.github/workflows/main-source.yml`](../.github/workflows/main-source.yml) | Refuse toute PR vers `main` qui ne vient pas de `Dev`. |
 
 ## 1. Compte du propriétaire
 
 - [ ] Activer l'authentification à deux facteurs : **Settings du compte → Password and authentication → Two-factor authentication**. Préférer une application d'authentification ou une clé de sécurité au SMS.
 - [ ] Conserver les codes de récupération hors de l'ordinateur principal.
 
-## 2. Protection des branches `main` et `Dev`
+## 2. Protection de la branche `main`
 
-Dans **Settings → Rules → Rulesets → New branch ruleset**, créer une règle par branche.
+`main` est la seule branche permanente : les branches d'issue y sont fusionnées directement. Dans **Settings → Rules → Rulesets → New branch ruleset**, créer une seule règle.
 
 ### Ruleset `main`
 
@@ -33,6 +32,7 @@ Dans **Settings → Rules → Rulesets → New branch ruleset**, créer une règ
 - **Bypass list** : `Repository admin`, en mode **For pull requests only** (voir la remarque ci-dessous).
 - Règles :
   - [ ] Restrict deletions.
+  - [ ] Require linear history.
   - [ ] Block force pushes.
   - [ ] Require a pull request before merging :
     - Required approvals : 1 ;
@@ -42,14 +42,17 @@ Dans **Settings → Rules → Rulesets → New branch ruleset**, créer une règ
     - Allowed merge methods : **Squash** uniquement.
   - [ ] Require status checks to pass, avec **Require branches to be up to date before merging** et les checks :
     - `Verifications` ;
-    - `Tests integration et e2e` ;
-    - `Seule la branche Dev peut aller dans main`.
+    - `Tests integration et e2e`.
+    - `Audit des dependances` n'est pas obligatoire : il ne fait qu'informer.
 
-### Ruleset `Dev`
+Dans **Settings → General → Pull Requests** :
 
-Mêmes réglages, avec la cible `Dev`, les checks `Verifications` et `Tests integration et e2e`, et les méthodes de fusion autorisées **Rebase** (PR d'issues) et **Merge** (resynchronisation `main` → `Dev` après chaque squash).
+- cocher uniquement **Allow squash merging**, avec **Default commit message : Pull request title** ;
+- cocher **Automatically delete head branches** : la branche d'issue est supprimée après la fusion.
 
-Dans **Settings → General → Pull Requests**, laisser cochées les trois méthodes (merge commit, squash, rebase) : ce sont les rulesets qui restreignent chaque branche. Ne pas cocher « Automatically delete head branches » sans vérifier qu'il n'affecte pas `Dev` lors d'une PR `Dev` → `main`.
+Dans **Settings → Branches**, ne garder aucune ancienne règle de protection classique : ses réglages s'ajouteraient à ceux du ruleset.
+
+Le job `Tests integration et e2e` est ignoré pour une PR venant d'un fork (pas d'accès au secret de la base de test), et GitHub compte un check ignoré comme réussi. Avant de fusionner une contribution externe, lancer `pnpm test:e2e` en local.
 
 ### Remarque : validation par le propriétaire
 
@@ -95,8 +98,7 @@ Une donnée de santé réelle publiée dans une issue, une PR, un commentaire ou
 
 | Test | Résultat attendu |
 | --- | --- |
-| Un compte de test forke le dépôt et suit [`CONTRIBUTING.md`](../CONTRIBUTING.md) de bout en bout, jusqu'à une PR vers `Dev`. | Installation, tests et PR réussis sans aide extérieure. Toute difficulté devient une correction du guide. |
-| Ouvrir une PR d'une autre branche que `Dev` vers `main`. | Le check `Seule la branche Dev peut aller dans main` échoue et la fusion est bloquée. |
-| Ouvrir une PR vers `Dev` dont le lint ou un test échoue. | Le bouton de fusion reste désactivé. |
-| Pousser directement un commit sur `main` ou `Dev`. | Le push est refusé. |
+| Un compte de test forke le dépôt et suit [`CONTRIBUTING.md`](../CONTRIBUTING.md) de bout en bout, jusqu'à une PR vers `main`. | Installation, tests et PR réussis sans aide extérieure. Toute difficulté devient une correction du guide. |
+| Ouvrir une PR vers `main` dont le lint ou un test échoue. | Le bouton de fusion reste désactivé. |
+| Pousser directement un commit sur `main`. | Le push est refusé. |
 | Ouvrir une nouvelle issue. | Seuls les formulaires « bug » et « fonctionnalité » sont proposés, avec le lien vers le signalement privé. |

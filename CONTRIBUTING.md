@@ -31,20 +31,19 @@ Le titre décrit le besoin en une phrase, **sans numéro** : GitHub attribue lui
 ## Circuit des branches
 
 ```text
-branche d'issue  ──PR──▶  Dev  ──PR (propriétaire)──▶  main
+branche d'issue  ──PR (revue du propriétaire)──▶  main
 ```
 
 | Branche | Rôle | Qui peut y fusionner |
 | --- | --- | --- |
-| `main` | Version stable. | Le propriétaire uniquement, par PR depuis `Dev`. Toute autre source est refusée par la CI. |
-| `Dev` | Intégration des contributions. | Le propriétaire, après revue, par PR. |
+| `main` | Seule branche permanente : version de référence. | Le propriétaire, après revue, par PR. |
 | Branche d'issue | Travail sur une seule issue. | Vous. |
 
 Règles :
 
 - **Une PR, une issue.** Une PR ne traite qu'une issue, et une issue est traitée par une seule PR.
-- Les PR de contributeurs **ciblent toujours `Dev`**, jamais `main`.
-- Personne ne pousse directement sur `Dev` ou `main` : tout passe par une PR, avec la CI au vert et la validation du propriétaire.
+- Les PR **ciblent `main`**.
+- Personne ne pousse directement sur `main` : tout passe par une PR, avec la CI au vert et la validation du propriétaire.
 
 ## Installer le projet
 
@@ -87,11 +86,11 @@ Prérequis : Node.js 22, pnpm 11, Git et une base PostgreSQL personnelle. Un pro
 
 ## Développer
 
-1. Mettez `Dev` à jour et créez une branche nommée d'après l'issue, au format `<numéro>-<description-courte>` :
+1. Mettez `main` à jour et créez une branche nommée d'après l'issue, au format `<numéro>-<description-courte>` :
 
    ```bash
    git fetch upstream
-   git switch -c 42-export-csv-des-crises upstream/Dev
+   git switch -c 42-export-csv-des-crises upstream/main
    ```
 
    Le bouton « Create a branch » d'une issue GitHub produit ce format automatiquement.
@@ -160,18 +159,18 @@ fix: filtrer les suppressions de crises par utilisateur connecté
 
 ## Ouvrir la pull request
 
-1. Poussez votre branche sur votre fork et ouvrez une PR **vers `Dev`**.
+1. Poussez votre branche sur votre fork et ouvrez une PR **vers `main`**.
 2. Le gabarit de PR s'affiche : remplissez chaque section et cochez la liste de vérification.
 3. Liez l'issue avec `Closes #<numéro>` dans la description, pour qu'elle soit fermée à la fusion.
-4. Le titre de la PR suit la convention de commits : il devient le message du commit si la PR est fusionnée en « Squash and merge ».
+4. Le titre de la PR suit la convention de commits : il devient le message du commit sur `main`.
 
 ## Revue et fusion
 
 - Le propriétaire est relecteur obligatoire de toutes les PR ([`CODEOWNERS`](./.github/CODEOWNERS)).
 - Répondez aux commentaires par de nouveaux commits sur la même branche, sans réécrire l'historique pendant la revue.
 - Une PR est fusionnée lorsque la CI est verte, que les conversations sont résolues et que le propriétaire l'a approuvée.
-- Le propriétaire fusionne les PR vers `Dev` avec **Rebase and merge** : chacun de vos commits arrive tel quel sur `Dev`. Soignez donc chaque message de commit.
-- `Dev` est ensuite fusionnée dans `main` par le propriétaire avec **Squash and merge** : un seul commit sur `main` regroupe toutes les contributions. Votre issue est fermée à ce moment-là, car `main` est la branche par défaut.
+- Le propriétaire fusionne les PR avec **Squash and merge** : tous les commits de la PR sont regroupés en un seul commit sur `main`, qui porte le titre de la PR. Votre issue est fermée à ce moment-là grâce à `Closes #<numéro>`.
+- La branche de la PR est supprimée automatiquement après la fusion.
 
 ## Besoin d'aide ?
 
