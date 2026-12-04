@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { saveEmergencyCard } from "@/features/emergency/actions";
+import { emergencyCardSchema } from "@/features/emergency/schemas";
 import type { EmergencyCardData } from "@/features/emergency/types";
+import { firstIssueMessage } from "@/lib/action-result";
 
 const FIELDS: { key: keyof EmergencyCardData; label: string; multiline?: boolean; type?: string }[] = [
   { key: "fullName", label: "Mon nom complet" },
@@ -25,12 +27,18 @@ export default function EmergencyCardForm({ initial }: { initial: EmergencyCardD
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true);
     setError("");
+    // Même schéma que le serveur : erreur affichée sans aller-retour
+    const parsed = emergencyCardSchema.safeParse(data);
+    if (!parsed.success) {
+      setError(firstIssueMessage(parsed.error));
+      return;
+    }
+    setSaving(true);
     try {
       const result = await saveEmergencyCard(data);
       if (!result.ok) {
-        setError(result.error);
+        setError(result.error.message);
         setSaving(false);
         return;
       }
@@ -38,7 +46,8 @@ export default function EmergencyCardForm({ initial }: { initial: EmergencyCardD
 // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/urgence");
     } catch {
-      setError("Impossible d'enregistrer la fiche. Vérifie les champs et réessaie.");
+      // Erreur réseau : l'action n'a pas pu répondre
+      setError("Impossible d'enregistrer la fiche. Réessaie.");
       setSaving(false);
     }
   }

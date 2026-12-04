@@ -33,7 +33,9 @@ import SeizureCalendar from "@/features/calendar/SeizureCalendar";
 - Ajouter `"use client"` uniquement pour les hooks, l'état, les événements ou les API du navigateur.
 - Prisma et Better Auth serveur restent côté serveur.
 - Ne jamais exposer de secret au navigateur.
-- Les Server Actions vérifient la session et valident leurs entrées.
+- Les Server Actions vérifient la session et valident leurs entrées avec un schéma Zod (`features/*/schemas.ts`), partagé avec le formulaire.
+- Les Server Actions renvoient un `ActionResult` ([`lib/action-result.ts`](../lib/action-result.ts)) et enveloppent leur corps dans `runAction` : aucune erreur interne n'atteint le navigateur, aucun message d'erreur ni contenu médical n'est journalisé.
+- Une action est découpée en `actions.ts` (session, limite de débit), `service.ts` (logique métier testable sans base) et `repository.ts` (Prisma, filtre `userId`).
 
 ## Accessibilité et santé
 

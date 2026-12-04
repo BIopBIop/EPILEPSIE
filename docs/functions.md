@@ -141,28 +141,65 @@ Constantes exportées : `NAME_MAX_LENGTH`, `PASSWORD_MIN_LENGTH`, `PASSWORD_MAX_
 
 ### `features/calendar/actions.ts`
 
+Couche « action » : session, limite de débit et conversion des erreurs. Toutes les actions renvoient un `ActionResult` ([`lib/action-result.ts`](../lib/action-result.ts)) et ne lèvent jamais d'erreur vers le navigateur.
+
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| `requireUserId` | 35 | Serveur | Vérifie la session et renvoie l'identifiant de l'utilisateur connecté. Lève une erreur si aucune session n'existe. |
-| `validateInput` | 42 | Serveur | Valide et normalise les champs d'une crise (ajout et modification). |
-| [`addSeizure`](../features/calendar/actions.ts:57) | 57 | Serveur | Applique la limite de débit (30 appels/min), valide les champs, refuse au-delà de 10 000 crises, puis enregistre la crise de l'utilisateur courant. Renvoie `{ ok: true, seizure }` ou `{ ok: false, error }`. |
-| [`updateSeizure`](../features/calendar/actions.ts:77) | 77 | Serveur | Applique la limite de débit (30 appels/min, compteur distinct), valide les champs et modifie la crise filtrée par `id` + `userId`. Renvoie `{ ok: true, seizure }` ou `{ ok: false, error }`. |
-| [`deleteSeizure`](../features/calendar/actions.ts:94) | 94 | Serveur | Supprime uniquement la crise correspondant à l'id fourni et à l'utilisateur connecté. |
+| `sessionUserId` | 18 | Serveur | Renvoie l'identifiant de l'utilisateur de la session serveur, ou `null`. |
+| [`addSeizure`](../features/calendar/actions.ts:23) | 23 | Serveur | `unauthenticated` sans session, `rate_limited` au-delà de 30 appels/min, puis `createSeizure`. Renvoie `ActionResult<Seizure>`. |
+| [`updateSeizure`](../features/calendar/actions.ts:35) | 35 | Serveur | Même contrôle (compteur distinct), puis `editSeizure`. Renvoie `ActionResult<Seizure>`, `not_found` si la crise n'appartient pas à l'utilisateur. |
+| [`deleteSeizure`](../features/calendar/actions.ts:46) | 46 | Serveur | `unauthenticated` sans session, puis `removeSeizure`. Renvoie `ActionResult` (`data: null`) ou `not_found`. |
 
-`addSeizure` et `updateSeizure` valident le format de la date, l'heure, le type et le déclencheur. La durée est limitée à 50 caractères et reçoit une valeur par défaut si elle est vide. Une entrée invalide lève une erreur ; une limite atteinte est renvoyée (`ok: false`) pour que son message reste lisible en production.
+### `features/calendar/service.ts`
+
+Logique métier sans Next.js ni Prisma : reçoit l'utilisateur de la session et un dépôt, testable sans base.
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| [`createSeizure`](../features/calendar/service.ts:20) | 20 | Valide avec `seizureInputSchema` (`invalid_input`), refuse au-delà de 10 000 crises (`limit_reached`), puis crée la crise. |
+| [`editSeizure`](../features/calendar/service.ts:36) | 36 | Valide l'id et l'entrée, puis modifie la crise de l'utilisateur ; `not_found` si elle n'existe pas ou appartient à un autre, sans détail. |
+| [`removeSeizure`](../features/calendar/service.ts:52) | 52 | Valide l'id puis supprime la crise de l'utilisateur ; `not_found` si aucune ne correspond. |
+
+| Export | Rôle |
+| --- | --- |
+| `SeizureRepository` | Contrat d'accès aux données : `countByUser`, `create`, `updateOwned` (renvoie `null` si introuvable), `deleteOwned` (renvoie `false` si introuvable). |
+
+### `features/calendar/repository.ts`
+
+| Export / fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| `isRecordNotFound` | 18 | Reconnaît l'erreur Prisma `P2025` levée par `update` quand le filtre `id` + `userId` ne correspond à rien. |
+| [`prismaSeizureRepository`](../features/calendar/repository.ts:22) | 22 | Implémentation Prisma de `SeizureRepository`, chaque requête filtrée par `userId`. |
+
+### `features/calendar/schemas.ts`
+
+| Export | Ligne | Rôle |
+| --- | ---: | --- |
+| [`seizureInputSchema`](../features/calendar/schemas.ts:14) | 14 | Schéma Zod partagé par le formulaire et le serveur : date existante et au plus 1 jour dans le futur, heure `HH:MM`, type et déclencheur autorisés, durée tronquée à 50 caractères (« Non précisée » si vide), champs inconnus retirés. |
+| `SeizureInput`, `SeizureData` | 34 | Entrée du formulaire et données normalisées après validation. |
+| [`seizureIdSchema`](../features/calendar/schemas.ts:38) | 38 | Identifiant de crise : texte de 1 à 64 caractères. |
+| `DURATION_MAX_LENGTH`, `DEFAULT_DURATION` | 8 | 50 caractères ; « Non précisée ». |
+
+### `features/calendar/validate-date.ts`
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| [`isValidDateKey`](../features/calendar/validate-date.ts:12) | 12 | Vrai si la clé `AAAA-MM-JJ` désigne une date existante, année ≥ 1900. |
+| [`isWithinFutureLimit`](../features/calendar/validate-date.ts:30) | 30 | Vrai si la date est au plus 1 jour dans le futur (tolérance de fuseau horaire). |
 
 ### `features/calendar/SeizureCalendar.tsx`
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`SeizureCalendar`](../features/calendar/SeizureCalendar.tsx:27) | 27 | Composant client principal du calendrier, utilisable en mode `demo` ou `personal`. |
-| `toKey` | 61 | Transforme un numéro de jour en clé `AAAA-MM-JJ`. |
-| `seizuresOn` | 64 | Filtre et trie les crises d'une journée par heure. |
-| `changeMonth` | 71 | Change le mois affiché et réinitialise la sélection et le formulaire. |
-| `selectDay` | 80 | Sélectionne une journée et prépare l'affichage de ses crises. |
-| `handleSave` | 115 | Ajoute ou modifie une crise en base en mode personnel (affiche le message du serveur si une limite est atteinte) ou en mémoire en mode démo. |
-| `handleDelete` | 112 | Demande confirmation, supprime éventuellement en base puis retire la crise de l'état local. |
-| `handleExport` | 126 | Sélectionne la période, prépare les données et lance l'export PDF. |
+| [`SeizureCalendar`](../features/calendar/SeizureCalendar.tsx:31) | 31 | Composant client principal du calendrier, utilisable en mode `demo` ou `personal`. |
+| `toKey` | 69 | Transforme un numéro de jour en clé `AAAA-MM-JJ`. |
+| `seizuresOn` | 72 | Filtre et trie les crises d'une journée par heure. |
+| `changeMonth` | 80 | Change le mois affiché et réinitialise la sélection et le formulaire. |
+| `selectDay` | 89 | Sélectionne une journée et prépare l'affichage de ses crises. |
+| `handleSave` | 117 | Valide la saisie avec `seizureInputSchema` (message affiché sans appel serveur), puis ajoute ou modifie la crise en base en mode personnel ou en mémoire en mode démo. Affiche `error.message` si l'action renvoie `ok: false`. |
+| `handleDelete` | 161 | Ouvre la fenêtre de confirmation de suppression. |
+| `confirmDelete` | 166 | Supprime la crise en base en mode personnel puis la retire de l'état local ; garde la crise et affiche `error.message` si l'action la refuse. |
+| `handleExport` | 185 | Sélectionne la période, prépare les données et lance l'export PDF. |
 
 Les callbacks `onClick`, `onChange` et les fonctions de rendu des tableaux sont des fonctions inline liées à l'interface du calendrier.
 
@@ -185,7 +222,6 @@ Les callbacks `onClick`, `onChange` et les fonctions de rendu des tableaux sont 
 | `SEIZURE_TYPES` | [`options.ts`](../features/calendar/options.ts) | Types de crises disponibles dans le formulaire. |
 | `SEIZURE_TRIGGERS` | [`options.ts`](../features/calendar/options.ts) | Déclencheurs disponibles dans le formulaire. |
 | `Seizure` | [`types.ts`](../features/calendar/types.ts) | Type partagé d'une crise. |
-| `SeizureActionResult` | [`types.ts`](../features/calendar/types.ts) | Résultat de `addSeizure` et `updateSeizure` : `{ ok: true, seizure }` ou `{ ok: false, error }`. |
 | `MAX_SEIZURES_PER_USER`, `SEIZURE_LIMIT_MESSAGE`, `SEIZURE_WRITE_RATE_LIMIT` | [`limits.ts`](../features/calendar/limits.ts) | Plafond de 10 000 crises par utilisateur, son message, et limite de 30 écritures par minute. |
 
 ## Fiche d'urgence
@@ -194,13 +230,16 @@ Les callbacks `onClick`, `onChange` et les fonctions de rendu des tableaux sont 
 
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| [`saveEmergencyCard`](../features/emergency/actions.ts:26) | 26 | Serveur | Vérifie la session, applique la limite de débit (10 appels/min), valide les champs et enregistre la fiche (`upsert`). Renvoie `{ ok: true }` ou `{ ok: false, error }`. |
+| [`saveEmergencyCard`](../features/emergency/actions.ts:15) | 15 | Serveur | `unauthenticated` sans session, `rate_limited` au-delà de 10 appels/min, puis `saveCard`. Renvoie `ActionResult` (`data: null`) ; toute erreur inattendue devient `internal`. |
 
 | Export | Fichier | Rôle |
 | --- | --- | --- |
-| `EmergencyCardSaveResult` | [`types.ts`](../features/emergency/types.ts) | Résultat de `saveEmergencyCard`. |
+| [`saveCard`](../features/emergency/service.ts:13) | [`service.ts`](../features/emergency/service.ts) | Logique métier sans base : valide avec `emergencyCardSchema` (`invalid_input`) puis enregistre via le dépôt. |
+| `EmergencyCardRepository` | [`service.ts`](../features/emergency/service.ts) | Contrat d'accès aux données : `save(userId, data)`. |
+| [`prismaEmergencyCardRepository`](../features/emergency/repository.ts:5) | [`repository.ts`](../features/emergency/repository.ts) | Implémentation Prisma : `upsert` sur le `userId` de la session. |
+| [`emergencyCardSchema`](../features/emergency/schemas.ts:25) | [`schemas.ts`](../features/emergency/schemas.ts) | Schéma Zod partagé par le formulaire et le serveur : `trim`, longueur maximale par champ, nom obligatoire, format des téléphones, champs inconnus retirés. Construit avec `text` (9) et `phone` (17). |
 | `EMERGENCY_CARD_RATE_LIMIT` | [`limits.ts`](../features/emergency/limits.ts) | 10 enregistrements par minute et par utilisateur. |
-| [`EmergencyCardForm`](../features/emergency/EmergencyCardForm.tsx:21) | `EmergencyCardForm.tsx` | `handleSubmit` (26) appelle `saveEmergencyCard`, affiche le message en cas de refus, sinon revient à `/urgence`. |
+| [`EmergencyCardForm`](../features/emergency/EmergencyCardForm.tsx:23) | `EmergencyCardForm.tsx` | `handleSubmit` (28) valide avec `emergencyCardSchema`, appelle `saveEmergencyCard`, affiche `error.message` en cas de refus, sinon revient à `/urgence`. |
 
 ## Information
 
@@ -263,12 +302,33 @@ Les callbacks `onClick`, `onChange` et les fonctions de rendu des tableaux sont 
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`consumeRateLimit`](../lib/rate-limit.ts:23) | 23 | Compte un appel `(userId, action)` dans la table `ActionRateLimit` (fenêtre fixe, requête SQL atomique, horloge de la base) et renvoie `true` si le nombre d'appels reste sous `max`. |
+| [`consumeRateLimit`](../lib/rate-limit.ts:21) | 21 | Compte un appel `(userId, action)` dans la table `ActionRateLimit` (fenêtre fixe, requête SQL atomique, horloge de la base) et renvoie `true` si le nombre d'appels reste sous `max`. |
 
 | Export | Rôle |
 | --- | --- |
 | `RateLimitRule` | `{ max, windowSeconds }`. |
-| `RATE_LIMIT_MESSAGE` | Message affiché quand la limite de débit est atteinte. |
+
+Le message affiché quand la limite est atteinte est `ACTION_ERROR_MESSAGES.rate_limited` (voir ci-dessous).
+
+### `lib/action-result.ts`
+
+Aucune dépendance serveur : importable par les Client Components.
+
+| Export | Ligne | Rôle |
+| --- | ---: | --- |
+| `ActionErrorCode` | 7 | `unauthenticated`, `invalid_input`, `not_found`, `rate_limited`, `limit_reached`, `internal`. |
+| `ActionResult<T>` | 17 | `{ ok: true, data }` ou `{ ok: false, error: { code, message } }`. |
+| `ACTION_ERROR_MESSAGES` | 20 | Message français générique de chaque code. |
+| [`ok`](../lib/action-result.ts:29) | 29 | Construit un résultat réussi. |
+| [`fail`](../lib/action-result.ts:33) | 33 | Construit un refus, avec le message générique du code si aucun message n'est fourni. |
+| [`firstIssueMessage`](../lib/action-result.ts:39) | 39 | Premier message d'une erreur Zod, avec repli générique. |
+
+### `lib/run-action.ts`
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| `describeError` | 5 | Nom et code éventuel d'une erreur, sans son message (qui peut contenir des données médicales). |
+| [`runAction`](../lib/run-action.ts:21) | 21 | Exécute le corps d'une Server Action ; toute erreur levée devient `fail("internal")` et seul le type de l'erreur est journalisé. |
 
 ## Proxy
 

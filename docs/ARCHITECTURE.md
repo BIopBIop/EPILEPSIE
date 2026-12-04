@@ -45,7 +45,7 @@ docs/                        # Documentation du projet
 2. Elle redirige vers `/connexion` si aucune session n'est trouvée.
 3. Elle charge les crises avec Prisma en filtrant par `session.user.id`.
 4. `features/calendar/SeizureCalendar.tsx` affiche les données côté client.
-5. Les ajouts et suppressions utilisent les Server Actions de `features/calendar/actions.ts`.
+5. Les ajouts, modifications et suppressions utilisent les Server Actions de `features/calendar/actions.ts`, qui délèguent la logique métier à `service.ts` et l'accès aux données à `repository.ts`, puis renvoient un `ActionResult` (`{ ok, data }` ou `{ ok: false, error: { code, message } }`).
 
 ### Authentification
 

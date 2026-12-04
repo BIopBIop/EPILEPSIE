@@ -17,6 +17,7 @@ import SeizureCalendar from "@/features/calendar/SeizureCalendar";
 import { addSeizure, deleteSeizure, updateSeizure } from "@/features/calendar/actions";
 import { exportSeizuresPdf } from "@/features/calendar/export-pdf";
 import type { Seizure } from "@/features/calendar/types";
+import { fail, ACTION_ERROR_MESSAGES, type ActionErrorCode } from "@/lib/action-result";
 
 const crise: Seizure = {
   id: "s1",
@@ -108,7 +109,7 @@ describe("ajout d'une crise", () => {
     const user = userEvent.setup();
     vi.mocked(addSeizure).mockResolvedValue({
       ok: true,
-      seizure: {
+      data: {
         id: "n1",
         date: "2026-11-01",
         time: "12:00",
@@ -133,9 +134,26 @@ describe("ajout d'une crise", () => {
     expect(await screen.findByText("Absence à 12:00")).toBeTruthy();
   });
 
-  it("affiche le message du serveur quand une limite est atteinte et garde le formulaire", async () => {
+  it.each(Object.keys(ACTION_ERROR_MESSAGES) as ActionErrorCode[])(
+    "affiche le message du code %s renvoyé par le serveur et garde le formulaire",
+    async (code) => {
+      const user = userEvent.setup();
+      vi.mocked(addSeizure).mockResolvedValue(fail(code));
+      render(<SeizureCalendar mode="personal" initialSeizures={[]} initialYear={2026} initialMonth={10} />);
+
+      await user.click(day(1));
+      await user.click(screen.getByRole("button", { name: "+ Noter une crise" }));
+      await user.click(screen.getByRole("button", { name: "Enregistrer" }));
+
+      expect((await screen.findByRole("alert")).textContent).toBe(ACTION_ERROR_MESSAGES[code]);
+      expect(screen.queryByText("Absence à 12:00")).toBeNull();
+      expect(screen.getByRole("button", { name: "Enregistrer" })).toBeTruthy();
+    },
+  );
+
+  it("affiche le message précis du serveur quand le plafond est atteint", async () => {
     const user = userEvent.setup();
-    vi.mocked(addSeizure).mockResolvedValue({ ok: false, error: "Limite de 10 000 crises atteinte." });
+    vi.mocked(addSeizure).mockResolvedValue(fail("limit_reached", "Limite de 10 000 crises atteinte."));
     render(<SeizureCalendar mode="personal" initialSeizures={[]} initialYear={2026} initialMonth={10} />);
 
     await user.click(day(1));
@@ -143,8 +161,18 @@ describe("ajout d'une crise", () => {
     await user.click(screen.getByRole("button", { name: "Enregistrer" }));
 
     expect((await screen.findByRole("alert")).textContent).toBe("Limite de 10 000 crises atteinte.");
-    expect(screen.queryByText("Absence à 12:00")).toBeNull();
-    expect(screen.getByRole("button", { name: "Enregistrer" })).toBeTruthy();
+  });
+
+  it("refuse une date trop lointaine avec le schéma partagé, sans appeler le serveur", async () => {
+    const user = userEvent.setup();
+    render(<SeizureCalendar mode="personal" initialSeizures={[]} initialYear={2999} initialMonth={0} />);
+
+    await user.click(day(1));
+    await user.click(screen.getByRole("button", { name: "+ Noter une crise" }));
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe("Date trop éloignée dans le futur");
+    expect(addSeizure).not.toHaveBeenCalled();
   });
 
   it("affiche une erreur quand l'enregistrement échoue", async () => {
@@ -212,7 +240,7 @@ describe("suppression d'une crise", () => {
 
   it("supprime la crise une fois la suppression confirmée", async () => {
     const user = userEvent.setup();
-    vi.mocked(deleteSeizure).mockResolvedValue(undefined);
+    vi.mocked(deleteSeizure).mockResolvedValue({ ok: true, data: null });
     renderWithCrise();
 
     const dialog = await openDeleteDialog(user);
@@ -234,6 +262,21 @@ describe("suppression d'une crise", () => {
 
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Impossible de supprimer la crise. Réessaie.",
+    );
+    expect(screen.getByText("Absence à 09:15")).toBeTruthy();
+    expect(screen.queryByText(/Cette action est définitive/)).toBeNull();
+  });
+
+  it("garde la crise et affiche le message du serveur quand elle est introuvable", async () => {
+    const user = userEvent.setup();
+    vi.mocked(deleteSeizure).mockResolvedValue(fail("not_found", "Cette crise est introuvable. Recharge la page."));
+    renderWithCrise();
+
+    const dialog = await openDeleteDialog(user);
+    await user.click(dialog.getByRole("button", { name: "Supprimer" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Cette crise est introuvable. Recharge la page.",
     );
     expect(screen.getByText("Absence à 09:15")).toBeTruthy();
     expect(screen.queryByText(/Cette action est définitive/)).toBeNull();
@@ -338,7 +381,7 @@ describe("modification d'une crise", () => {
 
   it("en mode personnel : appelle updateSeizure et affiche les nouvelles valeurs", async () => {
     const user = userEvent.setup();
-    vi.mocked(updateSeizure).mockResolvedValue({ ok: true, seizure: { ...crise, duration: "45 s" } });
+    vi.mocked(updateSeizure).mockResolvedValue({ ok: true, data: { ...crise, duration: "45 s" } });
     renderWithCrise();
 
     await startEditing(user);
