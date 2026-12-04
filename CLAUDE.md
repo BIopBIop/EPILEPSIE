@@ -208,6 +208,51 @@ Utiliser les préfixes suivants :
 
 Le circuit des branches (branche d'issue → `Dev` → `main`), la règle « une PR, une issue » et les commandes à lancer avant une PR sont décrits dans `CONTRIBUTING.md`. Ne jamais ajouter de donnée de santé réelle dans une issue, une PR, une capture ou un test.
 
+## Issues, pull requests et fusions
+
+Le propriétaire veut être guidé à chaque étape du circuit Git. Ces règles s'appliquent à chaque issue traitée.
+
+### Stratégie de fusion
+
+| Fusion | Méthode GitHub | Résultat |
+| --- | --- | --- |
+| Branche d'issue → `Dev` | **Rebase and merge** | Tous les commits arrivent un par un sur `Dev`. |
+| `Dev` → `main` | **Squash and merge** | Tous les commits de `Dev` sont regroupés en un seul commit sur `main`. |
+| `main` → `Dev` (resynchronisation) | **Create a merge commit** | Après chaque squash, `Dev` repart de l'état de `main`. Seule exception où un commit de merge est voulu. |
+
+- Aucun commit ne va directement sur `main` : tout arrive d'abord sur `Dev`.
+- La branche par défaut du dépôt est `main` : `Closes #N` dans une PR vers `Dev` ne ferme pas l'issue. Les issues se ferment lors de la PR `Dev` → `main`, qui doit donc lister un `Closes #N` par issue.
+- `Dev` et `main` sont protégées : jamais de `git push` direct sur ces branches, même pour la resynchronisation.
+
+### Quand une issue est résolue
+
+Dès que le travail d'une issue est terminé et vérifié, l'annoncer explicitement (« L'issue #N est résolue ») puis donner, dans cet ordre :
+
+1. **Le titre de la PR** branche d'issue → `Dev` : convention de commits, en français, sans numéro d'issue. Il devient le nom du commit.
+2. **La description de la PR**, prête à copier, en suivant `.github/pull_request_template.md` : sections « Issue » (`Closes #N`), « Ce qui change », « Comment vérifier » et liste de vérification cochée selon ce qui a réellement été fait.
+3. **Un tutoriel pas à pas**, avec les commandes exactes et le nom réel de la branche :
+   - vérifier la branche et l'état (`git status`) ;
+   - créer la branche d'issue depuis `Dev` si ce n'est pas déjà fait (`<numéro>-<description-courte>`) ;
+   - committer avec le message proposé, puis `git push -u origin <branche>` ;
+   - ouvrir la PR sur GitHub avec **base : `Dev`** et coller le titre et la description ;
+   - attendre la CI verte, puis fusionner avec **Rebase and merge** ;
+   - supprimer la branche d'issue et remettre `Dev` à jour en local (`git switch Dev`, `git pull`).
+
+### Quand des commits sont sur `Dev` mais pas sur `main`
+
+Après chaque fusion dans `Dev`, ou dès que `git log origin/main..origin/Dev` n'est pas vide, expliquer comment envoyer `Dev` sur `main` et donner :
+
+1. **Le titre de la PR** `Dev` → `main` : il devient l'unique commit sur `main`. Format : `<préfixe>: <résumé de l'ensemble des changements>`, en français, sans numéro.
+2. **La description de la PR**, prête à copier : la liste des changements regroupés par issue, un `Closes #N` par issue concernée, et les vérifications effectuées.
+3. **Un tutoriel pas à pas** :
+   - `git fetch origin` puis `git log --oneline origin/main..origin/Dev` pour voir les commits envoyés ;
+   - ouvrir la PR sur GitHub avec **base : `main`** et **compare : `Dev`**, coller le titre et la description ;
+   - attendre la CI verte, y compris le check `Seule la branche Dev peut aller dans main` ;
+   - fusionner avec **Squash and merge**, en vérifiant que le titre du commit proposé par GitHub est bien celui de la PR ;
+   - **ne pas supprimer la branche `Dev`** si GitHub le propose ;
+   - resynchroniser : ouvrir une PR avec **base : `Dev`** et **compare : `main`**, titre `ci: resynchroniser Dev avec main`, et la fusionner avec **Create a merge commit** ;
+   - remettre `Dev` à jour en local (`git switch Dev`, `git pull`) et vérifier que `git log --oneline origin/main..origin/Dev` ne montre plus d'ancien commit.
+
 Chaque réponse qui termine une étape de travail doit proposer un nom de commit. Le message doit être spécifique, compréhensible sans relire la conversation et décrire le résultat principal, pas seulement le type de fichier modifié.
 
 Éviter les messages vagues comme `docs: mise à jour` ou `fix: changements`. Préférer un message qui précise le périmètre et l'intention.

@@ -170,7 +170,8 @@ fix: filtrer les suppressions de crises par utilisateur connecté
 - Le propriétaire est relecteur obligatoire de toutes les PR ([`CODEOWNERS`](./.github/CODEOWNERS)).
 - Répondez aux commentaires par de nouveaux commits sur la même branche, sans réécrire l'historique pendant la revue.
 - Une PR est fusionnée lorsque la CI est verte, que les conversations sont résolues et que le propriétaire l'a approuvée.
-- `Dev` est ensuite fusionnée dans `main` par le propriétaire.
+- Le propriétaire fusionne les PR vers `Dev` avec **Rebase and merge** : chacun de vos commits arrive tel quel sur `Dev`. Soignez donc chaque message de commit.
+- `Dev` est ensuite fusionnée dans `main` par le propriétaire avec **Squash and merge** : un seul commit sur `main` regroupe toutes les contributions. Votre issue est fermée à ce moment-là, car `main` est la branche par défaut.
 
 ## Besoin d'aide ?
 

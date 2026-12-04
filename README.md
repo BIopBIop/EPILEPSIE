@@ -170,45 +170,42 @@ Les développements se font sur une branche d'issue créée depuis `Dev`, fusion
 
 ### Les 3 méthodes de merge
 
-| Méthode | Résultat |
-| --- | --- |
-| `Create a merge commit` | Ajoute un commit de merge. |
-| `Squash and merge` | Un seul commit avec le nom choisi. |
-| `Rebase and merge` | Conserve tous les commits individuels, sans commit de merge. |
+| Méthode | Résultat | Utilisation dans le projet |
+| --- | --- | --- |
+| `Rebase and merge` | Conserve tous les commits individuels, sans commit de merge. | Branche d'issue → `Dev` : tous les commits arrivent sur `Dev`. |
+| `Squash and merge` | Un seul commit avec le nom choisi. | `Dev` → `main` : tous les commits sont regroupés en un seul sur `main`. |
+| `Create a merge commit` | Ajoute un commit de merge. | `main` → `Dev`, uniquement pour la resynchronisation après un squash. |
+
+La branche par défaut est `main` : une issue est fermée lorsque la PR `Dev` → `main` qui contient `Closes #N` est fusionnée.
+
+### Envoyer `Dev` sur `main`
+
+1. Voir les commits qui partiront sur `main` :
+
+   ```bash
+   git fetch origin
+   git log --oneline origin/main..origin/Dev
+   ```
+
+2. Sur GitHub, ouvrir une pull request avec **base : `main`** et **compare : `Dev`**. Le titre devient l'unique commit sur `main` ; la description liste les changements et un `Closes #N` par issue.
+3. Attendre que la CI soit verte, puis fusionner avec **Squash and merge**. Ne pas supprimer la branche `Dev` si GitHub le propose.
 
 ### Synchroniser `Dev` avec `main`
 
-1. Vérifier la branche actuelle :
+Après un « Squash and merge », `main` contient un commit que `Dev` ne connaît pas. Sans resynchronisation, la PR suivante vers `main` reprendrait les anciens commits. `Dev` étant protégée, la synchronisation passe par une pull request :
 
-   ```bash
-   git branch --show-current
-   ```
-
-2. Basculer sur `Dev` et récupérer les dernières références :
+1. Sur GitHub, ouvrir une pull request avec **base : `Dev`** et **compare : `main`**, titre `ci: resynchroniser Dev avec main`.
+2. Fusionner avec **Create a merge commit** (jamais en squash ni en rebase).
+3. Mettre à jour `Dev` en local et vérifier :
 
    ```bash
    git switch Dev
-   git fetch origin
-   ```
-
-3. Intégrer `main` dans `Dev`, puis résoudre les conflits éventuels :
-
-   ```bash
-   git merge origin/main
-   ```
-
-4. Envoyer `Dev` sur GitHub :
-
-   ```bash
-   git push origin Dev
-   ```
-
-5. Vérifier :
-
-   ```bash
+   git pull
    git status -sb
    git log --oneline --graph --decorate -10
    ```
+
+`git log --oneline origin/main..origin/Dev` ne doit plus afficher d'ancien commit.
 
 ## Architecture
 

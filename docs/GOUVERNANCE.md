@@ -38,7 +38,8 @@ Dans **Settings → Rules → Rulesets → New branch ruleset**, créer une règ
     - Required approvals : 1 ;
     - Dismiss stale pull request approvals when new commits are pushed ;
     - Require review from Code Owners ;
-    - Require conversation resolution before merging.
+    - Require conversation resolution before merging ;
+    - Allowed merge methods : **Squash** uniquement.
   - [ ] Require status checks to pass, avec **Require branches to be up to date before merging** et les checks :
     - `Verifications` ;
     - `Tests integration et e2e` ;
@@ -46,7 +47,9 @@ Dans **Settings → Rules → Rulesets → New branch ruleset**, créer une règ
 
 ### Ruleset `Dev`
 
-Mêmes réglages, avec la cible `Dev` et les checks `Verifications` et `Tests integration et e2e`.
+Mêmes réglages, avec la cible `Dev`, les checks `Verifications` et `Tests integration et e2e`, et les méthodes de fusion autorisées **Rebase** (PR d'issues) et **Merge** (resynchronisation `main` → `Dev` après chaque squash).
+
+Dans **Settings → General → Pull Requests**, laisser cochées les trois méthodes (merge commit, squash, rebase) : ce sont les rulesets qui restreignent chaque branche. Ne pas cocher « Automatically delete head branches » sans vérifier qu'il n'affecte pas `Dev` lors d'une PR `Dev` → `main`.
 
 ### Remarque : validation par le propriétaire
 
