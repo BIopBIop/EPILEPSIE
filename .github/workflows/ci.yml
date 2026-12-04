@@ -90,7 +90,16 @@ jobs:
       - name: Tests d'integration
         run: pnpm test:integration
 
+      # Le miroir apt d'Azure se fige parfois en plein téléchargement : sans délai, l'étape
+      # attend jusqu'au timeout du job (20 min). apt abandonne donc un téléchargement muet
+      # après 30 s et réessaie, et l'étape échoue clairement si elle dépasse 8 min.
+      - name: Limiter l'attente des telechargements apt
+        run: |
+          printf 'Acquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::Retries "5";\n' \
+            | sudo tee /etc/apt/apt.conf.d/99-delais-ci > /dev/null
+
       - name: Installer le navigateur Playwright
+        timeout-minutes: 8
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Tests e2e
