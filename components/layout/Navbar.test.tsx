@@ -8,8 +8,22 @@ vi.mock("next/link", () => ({
     <a href={href}>{children}</a>
   ),
 }));
+
 vi.mock("@/features/auth/auth-client", () => ({
   authClient: { useSession: vi.fn(), signOut: vi.fn() },
+}));
+
+vi.mock("@/components/layout/UserMenu", () => ({
+  default: () => (
+    <button aria-label="Menu de mon compte">
+      <img
+        src="/utilisateur-connecte.svg"
+        alt="Utilisateur connecté"
+        width={28}
+        height={28}
+      />
+    </button>
+  ),
 }));
 
 import Navbar from "@/components/layout/Navbar";
@@ -21,34 +35,52 @@ beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
 describe("Navbar", () => {
-  it("connecté : affiche l'image à la place de « Bonjour [prénom] »", () => {
+  it("connecté : affiche le menu utilisateur à la place de l'image statique", () => {
     useSession.mockReturnValue({
       data: { user: { name: "Alice" } },
       isPending: false,
     } as never);
+
     render(<Navbar />);
 
-    expect(screen.getByRole("img", { name: "Utilisateur connecté" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Menu de mon compte" })
+    ).toBeTruthy();
+
+    expect(
+      screen.getByRole("img", { name: "Utilisateur connecté" })
+    ).toBeTruthy();
+
     expect(screen.queryByText(/Bonjour/)).toBeNull();
     expect(screen.getByRole("button", { name: "Déconnexion" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Connexion" })).toBeNull();
   });
 
-  it("non connecté : comportement inchangé, pas d'image", () => {
+  it("non connecté : comportement inchangé, pas de menu utilisateur", () => {
     useSession.mockReturnValue({ data: null, isPending: false } as never);
+
     render(<Navbar />);
 
     expect(screen.queryByRole("img")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Menu de mon compte" })
+    ).toBeNull();
+
     expect(screen.getByRole("link", { name: "Connexion" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "inscrire" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Déconnexion" })).toBeNull();
   });
 
-  it("pendant le chargement de la session : ni image ni liens de connexion", () => {
+  it("pendant le chargement : ni image ni liens de connexion", () => {
     useSession.mockReturnValue({ data: null, isPending: true } as never);
+
     render(<Navbar />);
 
     expect(screen.queryByRole("img")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Menu de mon compte" })
+    ).toBeNull();
+
     expect(screen.queryByRole("link", { name: "Connexion" })).toBeNull();
   });
 });
