@@ -15,6 +15,15 @@ Ce dossier regroupe les copies centralisées de la documentation du projet Calen
 | [`CONVENTIONS.md`](./CONVENTIONS.md) | Conventions de code, de sécurité et de contribution. |
 | [`functions.md`](./functions.md) | Référence des fonctions et handlers du site. |
 | [`e2e.md`](./e2e.md) | Tests unitaires, d'intégration et E2E. |
+| [`GOUVERNANCE.md`](./GOUVERNANCE.md) | Réglages GitHub du propriétaire : protection des branches, secrets, étiquettes. |
+
+### Contribution
+
+| Document | Contenu |
+| --- | --- |
+| [`../CONTRIBUTING.md`](../CONTRIBUTING.md) | Guide de contribution : circuit des branches, installation, commandes, commits, PR. |
+| [`../SECURITY.md`](../SECURITY.md) | Signalement privé des failles de sécurité. |
+| [`../CODE_OF_CONDUCT.md`](../CODE_OF_CONDUCT.md) | Code de conduite. |
 
 ### Dossiers
 

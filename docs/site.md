@@ -6,6 +6,8 @@ Application web de suivi des crises d'épilepsie. Elle permet de consulter un ca
 
 > Les données manipulées peuvent être des données de santé sensibles. Cette application est un projet en développement et ne remplace ni un dispositif médical ni un avis médical.
 
+**Vous souhaitez contribuer ?** Le projet est open source et accueille les contributions : commencez par [`CONTRIBUTING.md`](../CONTRIBUTING.md) et les issues [`good first issue`](https://github.com/Pousset/EPILEPSIE/labels/good%20first%20issue). Pour une faille de sécurité, suivez [`SECURITY.md`](../SECURITY.md).
+
 ## Fonctionnalités
 
 ### Suivi personnel (compte requis)
@@ -164,7 +166,7 @@ Le workflow [`.github/workflows/main-source.yml`](../.github/workflows/main-sour
 
 ## Workflow Git
 
-Les développements se font sur `Dev` (ou une branche issue de `Dev`), puis `Dev` est fusionnée dans `main` par pull request.
+Les développements se font sur une branche d'issue créée depuis `Dev`, fusionnée dans `Dev` par pull request, puis `Dev` est fusionnée dans `main` par le propriétaire. Les deux branches sont protégées : PR obligatoire, CI verte et validation du propriétaire. Le circuit complet est décrit dans [`CONTRIBUTING.md`](../CONTRIBUTING.md), les réglages GitHub dans [`docs/GOUVERNANCE.md`](./GOUVERNANCE.md).
 
 ### Les 3 méthodes de merge
 
@@ -239,14 +241,17 @@ EPILEPSIE/
 ├─ e2e/                         # Tests Playwright
 ├─ docs/                        # Documentation centralisée
 ├─ .agents/                     # Skills destinés aux assistants IA
-├─ .github/                     # CI et Dependabot
+├─ .github/                     # CI, Dependabot, CODEOWNERS, gabarits de PR et d'issues
 ├─ public/                      # Fichiers statiques
 ├─ app/generated/prisma/        # Client généré, ignoré par Git
 ├─ proxy.ts                     # Redirection des pages privées sans cookie
 ├─ next.config.ts               # Standalone, cacheComponents, en-têtes de sécurité
 ├─ prisma7.config.ts            # Configuration CLI Prisma
 ├─ Dockerfile
-└─ compose.yaml
+├─ compose.yaml
+├─ CONTRIBUTING.md              # Guide de contribution
+├─ SECURITY.md                  # Signalement des failles
+└─ CODE_OF_CONDUCT.md           # Code de conduite
 ```
 
 ## Rôle des dossiers
@@ -291,6 +296,8 @@ Par exemple, la page [`app/calendrier/page.tsx`](../app/calendrier/page.tsx) vé
 - [`docs/API.md`](./API.md) — routes, Server Actions et échanges de données ;
 - [`docs/CONVENTIONS.md`](./CONVENTIONS.md) — conventions de code et de contribution ;
 - [`docs/e2e.md`](./e2e.md) — tests ;
+- [`docs/GOUVERNANCE.md`](./GOUVERNANCE.md) — protection des branches, secrets et réglages GitHub ;
+- [`CONTRIBUTING.md`](../CONTRIBUTING.md), [`SECURITY.md`](../SECURITY.md), [`CODE_OF_CONDUCT.md`](../CODE_OF_CONDUCT.md) — contribution, sécurité et code de conduite ;
 - [`.agents/README.md`](../.agents/README.md) — documentation destinée aux assistants IA.
 
 ## Flux applicatifs
@@ -407,6 +414,10 @@ Les migrations ne sont pas appliquées par l'image : lancer `pnpm exec prisma mi
 
 ## Règles de contribution
 
+Le guide complet est [`CONTRIBUTING.md`](../CONTRIBUTING.md). Toute participation est soumise au [code de conduite](../CODE_OF_CONDUCT.md). En résumé :
+
+- Une PR, une issue ; les PR ciblent `Dev`.
+- Aucune donnée de santé réelle ni aucun secret dans les issues, les PR, les captures ou le code.
 - Écrire l'interface, les commentaires et les messages de commit en français.
 - Utiliser des noms de fichiers et de dossiers descriptifs.
 - Placer la logique métier dans la feature concernée et les composants réellement partagés dans `components/`.
@@ -416,7 +427,7 @@ Les migrations ne sont pas appliquées par l'image : lancer `pnpm exec prisma mi
 - Ajouter ou adapter les tests de la feature modifiée.
 - Lancer `pnpm lint`, `pnpm test` et `pnpm build` avant de considérer une étape terminée.
 
-Les règles détaillées sont dans [`docs/CONVENTIONS.md`](./CONVENTIONS.md) et [`CLAUDE.md`](../CLAUDE.md).
+Les règles de code détaillées sont dans [`docs/CONVENTIONS.md`](./CONVENTIONS.md) et [`CLAUDE.md`](../CLAUDE.md).
 
 ## Limites et prochaines étapes
 

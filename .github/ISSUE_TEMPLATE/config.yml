@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Signaler une faille de sécurité
+    url: https://github.com/Pousset/EPILEPSIE/security/advisories/new
+    about: Ne jamais signaler une faille dans une issue publique. Utilisez le signalement privé.
+  - name: Guide de contribution
+    url: https://github.com/Pousset/EPILEPSIE/blob/main/CONTRIBUTING.md
+    about: Circuit des branches, installation et commandes à lancer avant une PR.

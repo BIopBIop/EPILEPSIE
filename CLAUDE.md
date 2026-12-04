@@ -202,7 +202,11 @@ Utiliser les préfixes suivants :
 - `fix:` pour une correction ;
 - `refactor:` pour une réorganisation sans changement fonctionnel ;
 - `docs:` pour la documentation ;
-- `style:` pour le formatage ou les styles.
+- `style:` pour le formatage ou les styles ;
+- `test:` pour les tests uniquement ;
+- `ci:` pour l'intégration continue et l'outillage.
+
+Le circuit des branches (branche d'issue → `Dev` → `main`), la règle « une PR, une issue » et les commandes à lancer avant une PR sont décrits dans `CONTRIBUTING.md`. Ne jamais ajouter de donnée de santé réelle dans une issue, une PR, une capture ou un test.
 
 Chaque réponse qui termine une étape de travail doit proposer un nom de commit. Le message doit être spécifique, compréhensible sans relire la conversation et décrire le résultat principal, pas seulement le type de fichier modifié.
 
