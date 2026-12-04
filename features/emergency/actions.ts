@@ -3,7 +3,9 @@
 import { headers } from "next/headers";
 import { auth } from "@/features/auth/auth";
 import { prisma } from "@/lib/prisma";
-import type { EmergencyCardData } from "@/features/emergency/types";
+import type { EmergencyCardData, EmergencyCardSaveResult } from "@/features/emergency/types";
+import { EMERGENCY_CARD_RATE_LIMIT } from "@/features/emergency/limits";
+import { consumeRateLimit, RATE_LIMIT_MESSAGE } from "@/lib/rate-limit";
 
 const LIMITS: Record<keyof EmergencyCardData, number> = {
   fullName: 100,
@@ -21,10 +23,14 @@ const LIMITS: Record<keyof EmergencyCardData, number> = {
 
 const PHONE_REGEX = /^[+\d][\d\s.()-]{5,29}$/;
 
-export async function saveEmergencyCard(input: EmergencyCardData) {
+export async function saveEmergencyCard(input: EmergencyCardData): Promise<EmergencyCardSaveResult> {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) throw new Error("Non connecté");
   const userId = session.user.id;
+
+  if (!(await consumeRateLimit(userId, "saveEmergencyCard", EMERGENCY_CARD_RATE_LIMIT))) {
+    return { ok: false, error: RATE_LIMIT_MESSAGE };
+  }
 
   // Nettoyage et limites de longueur (jamais de userId venant du navigateur)
   const data = {} as EmergencyCardData;
@@ -43,4 +49,5 @@ export async function saveEmergencyCard(input: EmergencyCardData) {
     create: { userId, ...data },
     update: data,
   });
+  return { ok: true };
 }

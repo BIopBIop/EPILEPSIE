@@ -12,6 +12,10 @@ export type EmergencyCardData = {
   neurologistPhone: string;
 };
 
+// Un refus attendu (limite de débit) est renvoyé, pas levé : Next.js masque
+// le message des erreurs levées en production.
+export type EmergencyCardSaveResult = { ok: true } | { ok: false; error: string };
+
 export const DEFAULT_DO_LIST = `Noter l'heure de début de la crise
 Éloigner les objets dangereux et protéger la tête
 Desserrer les vêtements autour du cou

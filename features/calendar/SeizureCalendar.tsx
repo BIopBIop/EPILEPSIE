@@ -123,12 +123,18 @@ export default function SeizureCalendar({
     try {
       if (editing) {
         const target = editing;
-        const updated =
-          isPersonal && target.id ? await updateSeizure(target.id, input) : normalized;
+        let updated: Seizure = normalized;
+        if (isPersonal && target.id) {
+          const result = await updateSeizure(target.id, input);
+          // Refus attendu (limite atteinte) : on garde le formulaire ouvert avec le message
+          if (!result.ok) return setError(result.error);
+          updated = result.seizure;
+        }
         setSeizures((prev) => prev.map((s) => (s === target ? updated : s)));
       } else if (isPersonal) {
-        const created = await addSeizure(input);
-        setSeizures((prev) => [...prev, created]);
+        const result = await addSeizure(input);
+        if (!result.ok) return setError(result.error);
+        setSeizures((prev) => [...prev, result.seizure]);
       } else {
         setSeizures((prev) => [...prev, normalized]);
       }

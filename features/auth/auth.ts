@@ -8,6 +8,20 @@ import { devAccountGuard } from "@/features/auth/dev-account-guard";
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   hooks: { before: devAccountGuard },
+  // Limite de débit par IP et par route sur /api/auth/*. Les compteurs sont en base
+  // (table rateLimit) : en mémoire, chaque instance serverless aurait les siens.
+  // Désactivée seulement avec `next dev` (développement local et tests e2e).
+  // Les appels serveur auth.api.* ne passent pas par cette limite.
+  rateLimit: {
+    enabled: process.env.NODE_ENV !== "development",
+    storage: "database",
+    window: 60,
+    max: 100,
+    customRules: {
+      // 5 tentatives de connexion par minute et par IP : la 6e reçoit une réponse 429
+      "/sign-in/*": { window: 60, max: 5 },
+    },
+  },
   user: {
     // Suppression de compte confirmée par mot de passe (voir features/account/actions.ts)
     deleteUser: { enabled: true },

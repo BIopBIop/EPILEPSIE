@@ -25,17 +25,18 @@ model Seizure {
 }
 
 model User {
-  id            String         @id
+  id            String            @id
   name          String
   email         String
-  emailVerified Boolean        @default(false)
+  emailVerified Boolean           @default(false)
   image         String?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
   sessions      Session[]
   accounts      Account[]
   seizures      Seizure[]
   emergencyCard EmergencyCard?
+  rateLimits    ActionRateLimit[]
 
   @@unique([email])
   @@map("user")
@@ -105,4 +106,27 @@ model EmergencyCard {
   neurologistName  String
   neurologistPhone String
   updatedAt        DateTime @updatedAt
+}
+
+// Compteurs de Better Auth (limite de débit par IP et par route d'authentification).
+// Stockés en base pour être partagés entre les instances serverless.
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rateLimit")
+}
+
+// Compteurs des Server Actions (limite de débit par utilisateur et par action).
+// Fenêtre fixe : count est remis à 1 quand windowStart est plus ancien que la fenêtre.
+model ActionRateLimit {
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action      String
+  count       Int
+  windowStart DateTime
+
+  @@id([userId, action])
 }

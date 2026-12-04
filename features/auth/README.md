@@ -6,7 +6,7 @@ Cette feature regroupe l'inscription, la connexion, la vérification de l'adress
 
 | Fichier | Rôle |
 | --- | --- |
-| [`auth.ts`](./auth.ts) | Configuration serveur de Better Auth : adaptateur Prisma, email/mot de passe, vérification d'email, réinitialisation, suppression de compte et garde du compte de développement. |
+| [`auth.ts`](./auth.ts) | Configuration serveur de Better Auth : adaptateur Prisma, email/mot de passe, vérification d'email, réinitialisation, suppression de compte, limite de débit et garde du compte de développement. |
 | [`auth-client.ts`](./auth-client.ts) | Client Better Auth utilisé côté navigateur. |
 | [`AuthForm.tsx`](./AuthForm.tsx) | Formulaire client partagé par `/connexion` (`mode="signin"`) et `/inscription` (`mode="signup"`). |
 | [`ForgotPasswordForm.tsx`](./ForgotPasswordForm.tsx) | Demande d'un lien de réinitialisation. |
@@ -38,6 +38,17 @@ Cette feature regroupe l'inscription, la connexion, la vérification de l'adress
 - Côté client, la session est lue avec `authClient.useSession()`. Côté serveur, elle est vérifiée avec `auth.api.getSession({ headers })`.
 - La suppression de compte est activée ici (`user.deleteUser`) et utilisée par la feature [`account`](../account/README.md).
 
+## Limite de débit
+
+`rateLimit` limite les requêtes HTTP vers `/api/auth/*` par adresse IP et par route. Les compteurs sont stockés en base (`storage: "database"`, table `rateLimit`) : un stockage en mémoire ne serait pas partagé entre les instances serverless.
+
+- Connexion (`/sign-in/*`) : 5 requêtes par minute, la suivante reçoit une réponse `429`.
+- Inscription, changement de mot de passe ou d'email : 3 requêtes par 10 s (règle par défaut de Better Auth).
+- Demande de réinitialisation et renvoi de l'email de vérification : 3 requêtes par minute (règle par défaut).
+- Autres routes : 100 requêtes par minute.
+
+La limite est désactivée seulement avec `next dev` (développement local et tests e2e). Les appels serveur `auth.api.*` (Server Actions) n'y passent pas. L'IP est lue dans `x-forwarded-for` ; derrière un proxy qui ajoute sa propre adresse, configurer `advanced.ipAddress.trustedProxies`. Le tableau complet des limites est dans [`docs/API.md`](../../docs/API.md#limites-de-débit-et-de-volume).
+
 ## Connexion de développement
 
 - Disponible seulement si `NODE_ENV !== "production"` et `ENABLE_DEV_LOGIN=true`.
@@ -67,6 +78,7 @@ Sans `RESEND_API_KEY` ou `EMAIL_FROM`, aucun email n'est envoyé et l'échec est
 | [`dev-login.test.ts`](./dev-login.test.ts), [`dev-login-config.test.ts`](./dev-login-config.test.ts) | Activation selon l'environnement et création du compte de développement. |
 | [`dev-account-guard.test.ts`](./dev-account-guard.test.ts) | Refus du compte de développement en production. |
 | [`SignOutButton.test.tsx`](./SignOutButton.test.tsx) | Fermeture de la session puis navigation complète vers `/`. |
+| [`rate-limit.integration.test.ts`](./rate-limit.integration.test.ts) | 10 connexions échouées depuis la même IP : 5 réponses `401` puis `429`, compteurs stockés en base. |
 | [`e2e/comptes.spec.ts`](../../e2e/comptes.spec.ts) | Email non vérifié, connexion, déconnexion et mauvais mot de passe. |
 | [`e2e/dev-login.spec.ts`](../../e2e/dev-login.spec.ts), [`e2e/reinitialisation-mot-de-passe.spec.ts`](../../e2e/reinitialisation-mot-de-passe.spec.ts) | Bouton de développement et page de réinitialisation. |
 
