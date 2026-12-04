@@ -7,7 +7,7 @@
 ## Liste de vérification
 
 - [ ] La section « Issue » contient `Closes` suivi du numéro de l'issue traitée.
-- [ ] La PR cible la branche `Dev`.
+- [ ] La PR cible la branche `main`.
 - [ ] La PR traite une seule issue.
 - [ ] Le titre suit la convention de commits (`feat:`, `fix:`, `docs:`…), en français.
 - [ ] `pnpm lint`, `pnpm test` et `pnpm build` passent en local.
