@@ -48,6 +48,17 @@ id: string
 
 L'action vérifie la session puis supprime uniquement la crise dont l'`id` et le `userId` correspondent. Une requête provenant d'un autre utilisateur ne doit jamais pouvoir supprimer une crise.
 
+## Server Actions du compte
+
+Fichier : [`../features/account/actions.ts`](../features/account/actions.ts). Chaque action vérifie la session, n'agit que sur l'utilisateur de la session et renvoie `{ ok: true }` ou `{ ok: false, error }` (sauf `exportMyData`). Aucun identifiant utilisateur n'est lu dans l'entrée.
+
+| Action | Entrée | Comportement |
+| --- | --- | --- |
+| `exportMyData` | aucune | Renvoie le profil, les crises et la fiche d'urgence selon une liste blanche de champs. |
+| `updateMyProfile` | `{ name: string }` | Valide le nom (1 à 50 caractères, sans caractère de contrôle) puis appelle `auth.api.updateUser`. |
+| `changeMyPassword` | `{ currentPassword: string; newPassword: string }` | Valide les longueurs (8 à 128), puis `auth.api.changePassword` vérifie l'ancien mot de passe et `auth.api.revokeOtherSessions` déconnecte les autres appareils en gardant la session courante. Erreur générique en cas d'échec. |
+| `deleteMyAccount` | `password: string` | `auth.api.deleteUser` vérifie le mot de passe et supprime le compte ; crises et fiche d'urgence partent en cascade. |
+
 ## Données renvoyées au calendrier
 
 Le calendrier reçoit uniquement les champs nécessaires à l'interface :
@@ -67,7 +78,7 @@ Les secrets, mots de passe et données internes Better Auth ne sont jamais trans
 
 ## Proxy de protection
 
-Le fichier [`../proxy.ts`](../proxy.ts) contrôle la présence du cookie de session pour `/calendrier`. La vérification de sécurité complète reste faite côté serveur dans la page et les Server Actions : le proxy ne remplace pas le contrôle d'autorisation.
+Le fichier [`../proxy.ts`](../proxy.ts) contrôle la présence du cookie de session pour `/calendrier`, `/statistiques`, `/parametres/*` et `/urgence/modifier`. La vérification de sécurité complète reste faite côté serveur dans la page et les Server Actions : le proxy ne remplace pas le contrôle d'autorisation.
 
 ## Ajouter une nouvelle API
 

@@ -8,7 +8,7 @@ const MENU_ITEMS = [
   { href: "/statistiques", label: "Statistiques" },
   { href: "/urgence", label: "Fiche d'urgence" },
   { href: "/articles", label: "Articles et informations" },
-  { href: "/compte", label: "Paramètres du compte" },
+  { href: "/parametres/compte", label: "Gestion du compte" },
 ] as const;
 
 export default function UserMenu() {

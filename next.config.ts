@@ -51,6 +51,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    // Ancienne adresse de la page du compte : les favoris et liens existants restent valides
+    return [{ source: "/compte", destination: "/parametres/compte", permanent: true }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

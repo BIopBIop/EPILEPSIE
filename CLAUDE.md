@@ -223,6 +223,8 @@ Le propriétaire veut être guidé à chaque étape du circuit Git. Ces règles 
 - Aucun commit ne va directement sur `main` : tout arrive d'abord sur `Dev`.
 - La branche par défaut du dépôt est `main` : `Closes #N` dans une PR vers `Dev` ne ferme pas l'issue. Les issues se ferment lors de la PR `Dev` → `main`, qui doit donc lister un `Closes #N` par issue.
 - `Dev` et `main` sont protégées : jamais de `git push` direct sur ces branches, même pour la resynchronisation.
+- Ne jamais utiliser `git log origin/main..origin/Dev` pour savoir s'il reste quelque chose à envoyer : les commits déjà envoyés en squash restent toujours listés, puisqu'ils n'existent pas tels quels sur `main`. Comparer le contenu avec `git diff --stat origin/main origin/Dev`.
+- Après un « Rebase and merge », le commit fusionné a un nouvel identifiant : `git branch -d` refuse de supprimer la branche locale. Vérifier que `git diff --stat <branche> origin/Dev` est vide avant `git branch -D <branche>`.
 
 ### Quand une issue est résolue
 
@@ -240,18 +242,18 @@ Dès que le travail d'une issue est terminé et vérifié, l'annoncer explicitem
 
 ### Quand des commits sont sur `Dev` mais pas sur `main`
 
-Après chaque fusion dans `Dev`, ou dès que `git log origin/main..origin/Dev` n'est pas vide, expliquer comment envoyer `Dev` sur `main` et donner :
+Après chaque fusion dans `Dev`, ou dès que `git diff --stat origin/main origin/Dev` n'est pas vide, expliquer comment envoyer `Dev` sur `main` et donner :
 
 1. **Le titre de la PR** `Dev` → `main` : il devient l'unique commit sur `main`. Format : `<préfixe>: <résumé de l'ensemble des changements>`, en français, sans numéro.
 2. **La description de la PR**, prête à copier : la liste des changements regroupés par issue, un `Closes #N` par issue concernée, et les vérifications effectuées.
 3. **Un tutoriel pas à pas** :
-   - `git fetch origin` puis `git log --oneline origin/main..origin/Dev` pour voir les commits envoyés ;
+   - `git fetch origin`, puis `git diff --stat origin/main origin/Dev` pour voir les fichiers envoyés, et `git log --oneline --first-parent $(git log -1 --format=%H --merges --first-parent origin/Dev)..origin/Dev` pour les commits arrivés depuis la dernière resynchronisation ;
    - ouvrir la PR sur GitHub avec **base : `main`** et **compare : `Dev`**, coller le titre et la description ;
    - attendre la CI verte, y compris le check `Seule la branche Dev peut aller dans main` ;
    - fusionner avec **Squash and merge**, en vérifiant que le titre du commit proposé par GitHub est bien celui de la PR ;
    - **ne pas supprimer la branche `Dev`** si GitHub le propose ;
    - resynchroniser : ouvrir une PR avec **base : `Dev`** et **compare : `main`**, titre `ci: resynchroniser Dev avec main`, et la fusionner avec **Create a merge commit** ;
-   - remettre `Dev` à jour en local (`git switch Dev`, `git pull`) et vérifier que `git log --oneline origin/main..origin/Dev` ne montre plus d'ancien commit.
+   - remettre `Dev` à jour en local (`git switch Dev`, `git pull`) et vérifier que `git diff --stat origin/main origin/Dev` est vide.
 
 Chaque réponse qui termine une étape de travail doit proposer un nom de commit. Le message doit être spécifique, compréhensible sans relire la conversation et décrire le résultat principal, pas seulement le type de fichier modifié.
 

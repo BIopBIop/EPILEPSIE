@@ -16,7 +16,7 @@ Application web de suivi des crises d'épilepsie. Elle permet de consulter un ca
 - Export PDF du journal sur le mois affiché, trois mois, six mois ou toutes les crises, avec un résumé statistique.
 - Page de statistiques : total, répartition par type et déclencheur, crises par mois, durée moyenne, jours depuis la dernière crise.
 - Fiche d'urgence personnelle, modifiable et imprimable.
-- Page « Mon compte » : export de toutes ses données en JSON et suppression définitive du compte.
+- Page « Gestion du compte » (menu de l'image utilisateur) : informations, nom, mot de passe, déconnexion, export JSON des données et suppression définitive du compte.
 
 ### Accès public
 
@@ -180,11 +180,17 @@ La branche par défaut est `main` : une issue est fermée lorsque la PR `Dev` �
 
 ### Envoyer `Dev` sur `main`
 
-1. Voir les commits qui partiront sur `main` :
+1. Voir les fichiers qui partiront sur `main` (rien n'est affiché s'il n'y a rien à envoyer) :
 
    ```bash
    git fetch origin
-   git log --oneline origin/main..origin/Dev
+   git diff --stat origin/main origin/Dev
+   ```
+
+   Ne pas se fier à `git log origin/main..origin/Dev` : les commits déjà envoyés en squash y restent toujours listés, car ils n'existent pas tels quels sur `main`. Pour ne voir que les commits arrivés depuis la dernière resynchronisation :
+
+   ```bash
+   git log --oneline --first-parent $(git log -1 --format=%H --merges --first-parent origin/Dev)..origin/Dev
    ```
 
 2. Sur GitHub, ouvrir une pull request avec **base : `main`** et **compare : `Dev`**. Le titre devient l'unique commit sur `main` ; la description liste les changements et un `Closes #N` par issue.
@@ -205,7 +211,7 @@ Après un « Squash and merge », `main` contient un commit que `Dev` ne connaî
    git log --oneline --graph --decorate -10
    ```
 
-`git log --oneline origin/main..origin/Dev` ne doit plus afficher d'ancien commit.
+`git diff --stat origin/main origin/Dev` ne doit plus rien afficher : les deux branches ont le même contenu.
 
 ## Architecture
 
@@ -317,7 +323,7 @@ Par exemple, la page [`app/calendrier/page.tsx`](./app/calendrier/page.tsx) vér
 
 ### Pages privées
 
-1. [`proxy.ts`](./proxy.ts) redirige vers `/connexion` les requêtes sans cookie de session sur `/calendrier`, `/statistiques`, `/compte` et `/urgence/modifier`.
+1. [`proxy.ts`](./proxy.ts) redirige vers `/connexion` les requêtes sans cookie de session sur `/calendrier`, `/statistiques`, `/parametres/*` et `/urgence/modifier`.
 2. Chaque page revérifie la session côté serveur avec `auth.api.getSession`.
 3. Les données sont chargées avec un filtre `userId` issu de la session.
 4. Les Server Actions revérifient la session et valident les entrées avant toute écriture.

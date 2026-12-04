@@ -25,7 +25,7 @@ app/
 ├─ reinitialiser-mot-de-passe/page.tsx
 ├─ calendrier/page.tsx
 ├─ statistiques/page.tsx
-├─ compte/page.tsx
+├─ parametres/compte/page.tsx
 ├─ urgence/
 │  ├─ page.tsx
 │  └─ modifier/page.tsx
@@ -76,14 +76,14 @@ app/
 | --- | --- | --- |
 | `/calendrier` | [`calendrier/page.tsx`](../app/calendrier/page.tsx) | Calendrier personnel et export PDF. |
 | `/statistiques` | [`statistiques/page.tsx`](../app/statistiques/page.tsx) | Statistiques personnelles. |
-| `/compte` | [`compte/page.tsx`](../app/compte/page.tsx) | Informations du compte, export JSON, suppression du compte. |
+| `/parametres/compte` | [`parametres/compte/page.tsx`](../app/parametres/compte/page.tsx) | Gestion du compte : informations, nom, mot de passe, déconnexion, export JSON, suppression. L'ancienne adresse `/compte` y est redirigée ([`../next.config.ts`](../next.config.ts)). |
 | `/urgence/modifier` | [`urgence/modifier/page.tsx`](../app/urgence/modifier/page.tsx) | Saisie de la fiche d'urgence. |
 
 ## Protection des pages privées
 
 La protection se fait en deux niveaux :
 
-1. [`../proxy.ts`](../proxy.ts) redirige vers `/connexion` toute requête sans cookie de session sur `/calendrier`, `/statistiques`, `/compte` et `/urgence/modifier`. Ce contrôle est rapide mais ne valide pas la session.
+1. [`../proxy.ts`](../proxy.ts) redirige vers `/connexion` toute requête sans cookie de session sur `/calendrier`, `/statistiques`, `/parametres/*` et `/urgence/modifier`. Ce contrôle est rapide mais ne valide pas la session.
 2. Chaque page appelle `auth.api.getSession(...)` côté serveur et redirige vers `/connexion` si la session est absente ou invalide. C'est ce contrôle qui fait foi.
 
 Exemple avec [`calendrier/page.tsx`](../app/calendrier/page.tsx) :
