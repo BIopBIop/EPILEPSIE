@@ -31,7 +31,8 @@ describe("limite de débit de Better Auth", () => {
     // 5 échecs « identifiants invalides », puis la limite bloque les suivants
     expect(statuses.slice(0, 5)).toEqual([401, 401, 401, 401, 401]);
     expect(statuses.slice(5)).toEqual([429, 429, 429, 429, 429]);
-  });
+    // Chaque échec prend près d'une seconde (hachage factice et latence de Neon)
+  }, 60_000);
 
   it("stocke les compteurs en base (partagés entre instances serverless)", async () => {
     expect(await prisma.rateLimit.count({ where: { key: { contains: IP } } })).toBeGreaterThan(0);
