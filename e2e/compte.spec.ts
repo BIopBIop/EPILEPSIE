@@ -2,9 +2,66 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { createAccountAndSignIn, firstDay, submitSignIn, uniqueEmail, appAlert, PASSWORD } from "./helpers";
 
-test("un visiteur non connecté est redirigé de /compte vers /connexion", async ({ page }) => {
-  await page.goto("/compte");
+test("un visiteur non connecté est redirigé de /parametres/compte vers /connexion", async ({ page }) => {
+  await page.goto("/parametres/compte");
   await expect(page).toHaveURL(/\/connexion$/);
+});
+
+test("l'ancienne adresse /compte mène à /parametres/compte", async ({ page }) => {
+  await createAccountAndSignIn(page, "Alice", uniqueEmail("alice"));
+  await page.goto("/compte");
+  await expect(page).toHaveURL(/\/parametres\/compte$/);
+});
+
+test("affiche le compte, modifie le nom, change le mot de passe et déconnecte", async ({ page }) => {
+  test.setTimeout(90_000);
+  const email = uniqueEmail("alice");
+  await createAccountAndSignIn(page, "Alice", email);
+
+  // Accès par le menu de l'image utilisateur
+  await page.getByRole("button", { name: "Menu de mon compte" }).click();
+  await page.getByRole("navigation", { name: "Menu de mon compte" })
+    .getByRole("link", { name: "Gestion du compte" }).click();
+  await expect(page).toHaveURL(/\/parametres\/compte$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Gestion du compte" })).toBeVisible();
+
+  // Informations du compte
+  const infos = page.getByRole("region", { name: "Informations du compte" });
+  await expect(infos.getByText(email)).toBeVisible();
+  await expect(infos.getByText("Alice", { exact: true })).toBeVisible();
+  await expect(infos.locator("time")).toBeVisible();
+
+  // Modification du nom
+  await page.getByLabel("Nom affiché").fill("Alicia");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Tes informations ont été enregistrées." })).toBeVisible();
+  await expect(infos.getByText("Alicia", { exact: true })).toBeVisible();
+
+  // Mauvais mot de passe actuel : refus
+  const newPassword = "nouveau-mdp-e2e-456";
+  await page.getByLabel("Mot de passe actuel").fill("mauvais-mot-de-passe");
+  await page.getByLabel("Nouveau mot de passe", { exact: true }).fill(newPassword);
+  await page.getByLabel("Confirmer le nouveau mot de passe").fill(newPassword);
+  await page.getByRole("button", { name: "Changer le mot de passe" }).click();
+  await expect(appAlert(page)).toHaveText("Mot de passe actuel incorrect.");
+
+  // Bon mot de passe : changement accepté
+  await page.getByLabel("Mot de passe actuel").fill(PASSWORD);
+  await page.getByRole("button", { name: "Changer le mot de passe" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Mot de passe modifié." })).toBeVisible();
+
+  // Déconnexion depuis la page, puis la page redevient inaccessible
+  await page.getByRole("button", { name: "Me déconnecter" }).click();
+  await expect(page).toHaveURL(/localhost:\d+\/$/);
+  await page.goto("/parametres/compte");
+  await expect(page).toHaveURL(/\/connexion$/);
+
+  // L'ancien mot de passe ne fonctionne plus, le nouveau oui
+  await submitSignIn(page, email);
+  await expect(appAlert(page)).toBeVisible();
+  await page.getByLabel(/Mot de passe/).fill(newPassword);
+  await page.getByRole("button", { name: "Se connecter" }).click();
+  await expect(page).toHaveURL(/\/calendrier$/);
 });
 
 test("B n'exporte pas les données de A et sa suppression n'efface pas celles de A", async ({ browser }) => {
@@ -26,7 +83,7 @@ test("B n'exporte pas les données de A et sa suppression n'efface pas celles de
     // B exporte : le fichier ne contient rien de A
     const emailB = uniqueEmail("bob");
     await createAccountAndSignIn(pageB, "Bob", emailB);
-    await pageB.goto("/compte");
+    await pageB.goto("/parametres/compte");
     const downloadPromise = pageB.waitForEvent("download");
     await pageB.getByRole("button", { name: /Télécharger mes données/ }).click();
     const content = readFileSync(await (await downloadPromise).path(), "utf8");

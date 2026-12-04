@@ -1,9 +1,18 @@
 "use server";
 
 import { headers } from "next/headers";
+import { revalidatePath } from "next/cache";
 import { auth } from "@/features/auth/auth";
+import { DEV_USER_EMAIL } from "@/features/auth/dev-login-config";
 import { prisma } from "@/lib/prisma";
 import { buildAccountExport, type AccountExport } from "@/features/account/export-data";
+import { validateName, validatePasswordChange } from "@/features/account/validate";
+
+// Résultat renvoyé au navigateur : uniquement un statut et un message lisible,
+// jamais d'objet utilisateur, de session ou de détail technique.
+export type ActionResult = { ok: true } | { ok: false; error: string };
+
+const ACCOUNT_PATH = "/parametres/compte";
 
 // Vérifie la session côté serveur : l'identité ne vient jamais du navigateur
 async function requireSession() {
@@ -34,11 +43,53 @@ export async function exportMyData(): Promise<AccountExport> {
   return buildAccountExport({ user, seizures, emergencyCard });
 }
 
-export async function deleteMyAccount(
-  password: string,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function updateMyProfile(input: { name: string }): Promise<ActionResult> {
   await requireSession();
-  if (!password) return { ok: false, error: "Mot de passe requis." };
+  // Seul le nom est lu : un email, un userId ou tout autre champ injecté est ignoré
+  const name = validateName(input?.name);
+  if (!name.ok) return name;
+
+  try {
+    // Better Auth modifie l'utilisateur de la session (cookie), jamais un autre compte
+    await auth.api.updateUser({ body: { name: name.value }, headers: await headers() });
+  } catch {
+    return { ok: false, error: "Impossible d'enregistrer tes informations. Réessaie." };
+  }
+  revalidatePath(ACCOUNT_PATH);
+  return { ok: true };
+}
+
+export async function changeMyPassword(input: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<ActionResult> {
+  const { user } = await requireSession();
+  const passwords = validatePasswordChange(input);
+  if (!passwords.ok) return passwords;
+
+  // Le mot de passe du compte de développement est connu de devLogin : il ne doit pas changer
+  if (user.email === DEV_USER_EMAIL) {
+    return { ok: false, error: "Le mot de passe du compte de développement ne peut pas être modifié." };
+  }
+
+  try {
+    // Better Auth vérifie l'ancien mot de passe avant d'enregistrer le nouveau.
+    // revokeOtherSessions : les autres appareils sont déconnectés, la session courante
+    // est remplacée par une nouvelle (cookie posé par le plugin nextCookies).
+    await auth.api.changePassword({
+      body: { ...passwords.value, revokeOtherSessions: true },
+      headers: await headers(),
+    });
+    return { ok: true };
+  } catch {
+    // Message volontairement générique : pas de détail sur la cause de l'échec
+    return { ok: false, error: "Mot de passe actuel incorrect." };
+  }
+}
+
+export async function deleteMyAccount(password: string): Promise<ActionResult> {
+  await requireSession();
+  if (typeof password !== "string" || !password) return { ok: false, error: "Mot de passe requis." };
 
   try {
     // Better Auth vérifie le mot de passe de l'utilisateur de la session, puis supprime

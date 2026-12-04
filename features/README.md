@@ -7,7 +7,7 @@ Le dossier `features` regroupe les fonctionnalités métier de l'application. Ch
 ```text
 features/
 ├─ README.md
-├─ account/        # Page /compte : export JSON et suppression du compte
+├─ account/        # Page /parametres/compte : gestion du compte
 ├─ articles/       # Page /articles : articles WordPress externes
 ├─ auth/           # Better Auth, formulaires, mot de passe oublié, connexion de dev
 ├─ calendar/       # Calendrier des crises, Server Actions, export PDF
@@ -22,7 +22,7 @@ Le détail des fichiers est dans le README de chaque feature.
 
 | Feature | Responsabilité | Routes | Données personnelles | Documentation |
 | --- | --- | --- | --- | --- |
-| `account` | Informations du compte, export JSON des données, suppression définitive du compte. | `/compte` | Oui | [`account/README.md`](./account/README.md) |
+| `account` | Informations du compte, modification du nom, changement du mot de passe, export JSON des données, suppression définitive du compte. | `/parametres/compte` | Oui | [`account/README.md`](./account/README.md) |
 | `articles` | Agrégation d'articles publics (API WordPress), nettoyage du HTML et fenêtre de lecture. | `/articles` | Non | [`articles/README.md`](./articles/README.md) |
 | `auth` | Inscription, connexion, vérification d'email, réinitialisation du mot de passe, session, connexion de développement. | `/connexion`, `/inscription`, `/mot-de-passe-oublie`, `/reinitialiser-mot-de-passe` | Oui | [`auth/README.md`](./auth/README.md) |
 | `calendar` | Calendrier de démonstration et personnel, ajout/modification/suppression de crises, export PDF. | `/`, `/calendrier` | Oui | [`calendar/README.md`](./calendar/README.md) |

@@ -59,7 +59,7 @@ Stocke la fiche d'urgence d'un utilisateur : nom, personne à contacter, type d'
 
 Les modèles `User`, `Session`, `Account` et `Verification` sont utilisés par Better Auth pour gérer les comptes, les sessions et l'authentification par email/mot de passe.
 
-Les relations utilisent `onDelete: Cascade` : la suppression d'un utilisateur supprime également ses sessions, ses comptes associés, ses crises et sa fiche d'urgence. Ce comportement est utilisé par la suppression de compte de la page `/compte` et vérifié par [`features/account/cascade.integration.test.ts`](../features/account/cascade.integration.test.ts).
+Les relations utilisent `onDelete: Cascade` : la suppression d'un utilisateur supprime également ses sessions, ses comptes associés, ses crises et sa fiche d'urgence. Ce comportement est utilisé par la suppression de compte de la page `/parametres/compte` et vérifié par [`features/account/cascade.integration.test.ts`](../features/account/cascade.integration.test.ts).
 
 ## Client généré
 

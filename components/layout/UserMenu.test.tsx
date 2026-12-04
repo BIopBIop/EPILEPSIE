@@ -37,7 +37,7 @@ const LINKS: [string, string][] = [
   ["Statistiques", "/statistiques"],
   ["Fiche d'urgence", "/urgence"],
   ["Articles et informations", "/articles"],
-  ["Paramètres du compte", "/compte"],
+  ["Gestion du compte", "/parametres/compte"],
 ];
 
 describe("UserMenu", () => {
@@ -149,7 +149,7 @@ describe("UserMenu", () => {
 
     await user.click(trigger());
     for (let i = 0; i < LINKS.length; i++) await user.tab();
-    expect(document.activeElement).toBe(screen.getByRole("link", { name: "Paramètres du compte" }));
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "Gestion du compte" }));
 
     await user.tab();
 

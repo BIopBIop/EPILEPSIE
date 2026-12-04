@@ -16,7 +16,7 @@ Application web de suivi des crises d'épilepsie. Elle permet de consulter un ca
 - Export PDF du journal sur le mois affiché, trois mois, six mois ou toutes les crises, avec un résumé statistique.
 - Page de statistiques : total, répartition par type et déclencheur, crises par mois, durée moyenne, jours depuis la dernière crise.
 - Fiche d'urgence personnelle, modifiable et imprimable.
-- Page « Mon compte » : export de toutes ses données en JSON et suppression définitive du compte.
+- Page « Gestion du compte » (menu de l'image utilisateur) : informations, nom, mot de passe, déconnexion, export JSON des données et suppression définitive du compte.
 
 ### Accès public
 
@@ -323,7 +323,7 @@ Par exemple, la page [`app/calendrier/page.tsx`](./app/calendrier/page.tsx) vér
 
 ### Pages privées
 
-1. [`proxy.ts`](./proxy.ts) redirige vers `/connexion` les requêtes sans cookie de session sur `/calendrier`, `/statistiques`, `/compte` et `/urgence/modifier`.
+1. [`proxy.ts`](./proxy.ts) redirige vers `/connexion` les requêtes sans cookie de session sur `/calendrier`, `/statistiques`, `/parametres/*` et `/urgence/modifier`.
 2. Chaque page revérifie la session côté serveur avec `auth.api.getSession`.
 3. Les données sont chargées avec un filtre `userId` issu de la session.
 4. Les Server Actions revérifient la session et valident les entrées avant toute écriture.

@@ -56,6 +56,15 @@ describe("Navbar", () => {
     expect(screen.queryByRole("link", { name: "Connexion" })).toBeNull();
   });
 
+  it("connecté : pas de lien direct vers le compte, accessible seulement par le menu utilisateur", () => {
+    useSession.mockReturnValue({ data: { user: { name: "Alice" } }, isPending: false } as never);
+
+    render(<Navbar />);
+
+    expect(screen.queryByRole("link", { name: "Mon compte" })).toBeNull();
+    expect(document.querySelector('a[href="/parametres/compte"]')).toBeNull();
+  });
+
   it("non connecté : comportement inchangé, pas de menu utilisateur", () => {
     useSession.mockReturnValue({ data: null, isPending: false } as never);
 
