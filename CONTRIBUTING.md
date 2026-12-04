@@ -16,8 +16,8 @@ Les contributeurs n'ont accès ni à la base de production ni aux secrets du pro
 
 ## Trouver une issue
 
-- Les issues étiquetées [`good first issue`](https://github.com/Pousset/EPILEPSIE/labels/good%20first%20issue) sont adaptées à une première contribution.
-- Les issues [`help wanted`](https://github.com/Pousset/EPILEPSIE/labels/help%20wanted) sont celles où une aide est particulièrement bienvenue.
+- Les issues étiquetées [`good first issue`](https://github.com/BIopBIop/EPILEPSIE/labels/good%20first%20issue) sont adaptées à une première contribution.
+- Les issues [`help wanted`](https://github.com/BIopBIop/EPILEPSIE/labels/help%20wanted) sont celles où une aide est particulièrement bienvenue.
 - Commentez l'issue pour indiquer que vous la prenez, afin d'éviter que deux personnes travaillent sur la même chose.
 - Pour une idée nouvelle, ouvrez d'abord une issue avec le gabarit « Proposition de fonctionnalité » et attendez un retour avant de coder.
 
@@ -55,7 +55,7 @@ Prérequis : Node.js 22, pnpm 11, Git et une base PostgreSQL personnelle. Un pro
    ```bash
    git clone https://github.com/<votre-compte>/EPILEPSIE.git
    cd EPILEPSIE
-   git remote add upstream https://github.com/Pousset/EPILEPSIE.git
+   git remote add upstream https://github.com/BIopBIop/EPILEPSIE.git
    ```
 
 2. Installez les dépendances (le client Prisma est généré automatiquement) :

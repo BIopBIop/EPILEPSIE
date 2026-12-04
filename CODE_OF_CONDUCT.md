@@ -37,7 +37,7 @@ Ce code de conduite s'applique dans tous les espaces du projet (dépôt, issues,
 
 ## Signalement
 
-Les comportements inacceptables peuvent être signalés au propriétaire du projet, [@Pousset](https://github.com/Pousset), à l'adresse : [À COMPLÉTER : adresse email de modération].
+Les comportements inacceptables peuvent être signalés au propriétaire du projet, [@BIopBIop](https://github.com/BIopBIop), à l'adresse : [À COMPLÉTER : adresse email de modération].
 
 Pour un commentaire précis, la fonction « Report content » de GitHub (menu `…` du commentaire) est aussi disponible.
 

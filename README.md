@@ -6,7 +6,7 @@ Application web de suivi des crises d'épilepsie. Elle permet de consulter un ca
 
 > Les données manipulées peuvent être des données de santé sensibles. Cette application est un projet en développement et ne remplace ni un dispositif médical ni un avis médical.
 
-**Vous souhaitez contribuer ?** Le projet est open source et accueille les contributions : commencez par [`CONTRIBUTING.md`](./CONTRIBUTING.md) et les issues [`good first issue`](https://github.com/Pousset/EPILEPSIE/labels/good%20first%20issue). Pour une faille de sécurité, suivez [`SECURITY.md`](./SECURITY.md).
+**Vous souhaitez contribuer ?** Le projet est open source et accueille les contributions : commencez par [`CONTRIBUTING.md`](./CONTRIBUTING.md) et les issues [`good first issue`](https://github.com/BIopBIop/EPILEPSIE/labels/good%20first%20issue). Pour une faille de sécurité, suivez [`SECURITY.md`](./SECURITY.md).
 
 ## Fonctionnalités
 
