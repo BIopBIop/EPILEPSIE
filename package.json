@@ -20,7 +20,7 @@
     "@neon/env": "^2.1.11",
     "@prisma/adapter-neon": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "better-auth": "^1.7.28",
+    "better-auth": "^1.7.29",
     "dotenv": "^18.0.10",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
