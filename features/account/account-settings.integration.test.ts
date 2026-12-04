@@ -84,13 +84,18 @@ describe("gestion du compte sur la base de test", () => {
     await expect(signIn(OTHER, PASSWORD)).resolves.toBeInstanceOf(Headers);
   });
 
-  it("déconnecte les autres sessions après un changement de mot de passe", async () => {
+  it("déconnecte les autres appareils et garde la session courante valide avec le même cookie", async () => {
     const otherDevice = await signIn(ME, PASSWORD);
+    const otherAccount = await signIn(OTHER, PASSWORD);
     expect(await auth.api.getSession({ headers: otherDevice })).not.toBeNull();
 
-    await changeMyPassword({ currentPassword: PASSWORD, newPassword: NEW_PASSWORD });
+    expect(await changeMyPassword({ currentPassword: PASSWORD, newPassword: NEW_PASSWORD })).toEqual({ ok: true });
 
     expect(await auth.api.getSession({ headers: otherDevice })).toBeNull();
+    // La page réaffichée par la Server Action lit ce cookie : il doit rester valide
+    expect((await auth.api.getSession({ headers: requestHeaders }))?.user.id).toBe(ME);
+    // Les sessions d'un autre compte ne sont pas touchées
+    expect(await auth.api.getSession({ headers: otherAccount })).not.toBeNull();
   });
 
   it("supprime le compte et ses données avec le bon mot de passe, sans toucher l'autre compte", async () => {

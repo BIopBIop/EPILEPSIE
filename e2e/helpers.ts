@@ -43,6 +43,12 @@ export const firstDay = (page: Page) =>
   page.locator("button").filter({ hasText: /^\s*1(?!\d)/ });
 
 
-// Message d'erreur de l'application. Next.js ajoute son propre role="alert" (vide) pour
-// annoncer les changements de page : on ne retient que les alertes qui contiennent du texte.
-export const appAlert = (page: Page) => page.getByRole("alert").filter({ hasText: /\S/ });
+// Message d'erreur de l'application. Next.js ajoute son propre role="alert"
+// (#__next-route-announcer__) pour annoncer les changements de page : vide au chargement,
+// il reçoit le titre de la page après une navigation côté client (clic sur un lien).
+// On l'exclut par son id et on ne retient que les alertes qui contiennent du texte.
+export const appAlert = (page: Page) =>
+  page
+    .getByRole("alert")
+    .and(page.locator(":not(#__next-route-announcer__)"))
+    .filter({ hasText: /\S/ });

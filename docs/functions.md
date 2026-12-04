@@ -116,8 +116,8 @@ Le composant utilise `authClient.useSession()` et son état local `open` pour af
 | `requireSession` | 18 | Serveur | Vérifie la session et lève `Non connecté` si elle est absente. |
 | [`exportMyData`](../features/account/actions.ts:24) | 24 | Serveur | Lit le profil, les crises et la fiche d'urgence de l'utilisateur connecté et renvoie l'export filtré. |
 | [`updateMyProfile`](../features/account/actions.ts:46) | 46 | Serveur | Valide le nom puis le modifie avec `auth.api.updateUser`. Tout autre champ reçu est ignoré. |
-| [`changeMyPassword`](../features/account/actions.ts:62) | 62 | Serveur | Valide les mots de passe, refuse le compte de développement, puis appelle `auth.api.changePassword` (vérification de l'ancien, `revokeOtherSessions`). |
-| [`deleteMyAccount`](../features/account/actions.ts:90) | 90 | Serveur | Supprime le compte de la session après vérification du mot de passe par `auth.api.deleteUser`. |
+| [`changeMyPassword`](../features/account/actions.ts:62) | 62 | Serveur | Valide les mots de passe, refuse le compte de développement, puis appelle `auth.api.changePassword` (vérification de l'ancien) et `auth.api.revokeOtherSessions` (autres appareils déconnectés, session courante conservée). |
+| [`deleteMyAccount`](../features/account/actions.ts:99) | 99 | Serveur | Supprime le compte de la session après vérification du mot de passe par `auth.api.deleteUser`. |
 
 ### `features/account/validate.ts`
 
