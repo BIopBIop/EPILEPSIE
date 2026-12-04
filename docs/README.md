@@ -1,49 +1,66 @@
 # Documentation du site
 
-Ce dossier regroupe les copies centralisées de la documentation du projet Calendrier Épilepsie. Les README restent également dans leurs dossiers d'origine afin de conserver une documentation accessible directement depuis chaque module et de ne pas casser les liens existants.
+Ce dossier regroupe les copies centralisées de la documentation du projet Calendrier Épilepsie. Les README restent également dans leurs dossiers d'origine afin de conserver une documentation accessible directement depuis chaque module.
 
 ## Documentation
 
+### Vue d'ensemble
+
 | Document | Contenu |
 | --- | --- |
-| [`site.md`](./site.md) | Documentation globale du site : installation, architecture, sécurité, Docker et déploiement. |
+| [`site.md`](./site.md) | Documentation globale : fonctionnalités, installation, variables d'environnement, tests, CI, Git, sécurité, Docker et déploiement. |
 | [`ARCHITECTURE.md`](./ARCHITECTURE.md) | Architecture technique, couches et flux. |
 | [`DATABASE.md`](./DATABASE.md) | Base de données, modèles et migrations. |
 | [`API.md`](./API.md) | Routes, Server Actions et échanges de données. |
 | [`CONVENTIONS.md`](./CONVENTIONS.md) | Conventions de code, de sécurité et de contribution. |
-| [`app.md`](./app.md) | Routes et organisation de l'App Router Next.js. |
-| [`features.md`](./features.md) | Organisation des fonctionnalités métier. |
-| [`auth.md`](./auth.md) | Authentification Better Auth et gestion des sessions. |
-| [`calendar.md`](./calendar.md) | Calendrier, Server Actions (ajout, modification, suppression), données de crise et export PDF. |
-| [`information.md`](./information.md) | Associations et annuaire des centres spécialisés. |
-| [`articles.md`](./articles.md) | Page d'articles : sources WordPress, nettoyage du HTML et fenêtre de lecture. |
-| [`components.md`](./components.md) | Composants d'interface réutilisables (layout et `Dialog`). |
-| [`lib.md`](./lib.md) | Infrastructure partagée et client Prisma. |
+| [`functions.md`](./functions.md) | Référence des fonctions et handlers du site. |
+| [`e2e.md`](./e2e.md) | Tests unitaires, d'intégration et E2E. |
+
+### Dossiers
+
+| Document | Contenu |
+| --- | --- |
+| [`app.md`](./app.md) | Routes publiques et privées, protection des pages, App Router. |
+| [`components.md`](./components.md) | Composants partagés : Navbar, UserMenu, Footer, EmergencyButton et `Dialog`. |
+| [`lib.md`](./lib.md) | Client Prisma et envoi d'emails. |
 | [`prisma.md`](./prisma.md) | Schéma PostgreSQL, migrations et génération Prisma. |
 | [`agents.md`](./agents.md) | Skills et instructions destinés aux assistants IA. |
 | [`next.md`](./next.md) | Dossier `.next` généré par Next.js. |
-| [`functions.md`](./functions.md) | Référence des fonctions et handlers du site. |
 
-## Tests
+### Features
 
-La documentation des tests unitaires, d'intÃ©gration et des parcours E2E est dÃ©taillÃ©e dans [`e2e.md`](./e2e.md).
+| Document | Contenu |
+| --- | --- |
+| [`features.md`](./features.md) | Vue d'ensemble des features et de leurs dépendances. |
+| [`account.md`](./account.md) | Page `/compte` : export JSON et suppression du compte. |
+| [`articles.md`](./articles.md) | Page d'articles : sources WordPress, nettoyage du HTML et fenêtre de lecture. |
+| [`auth.md`](./auth.md) | Better Auth, vérification d'email, mot de passe oublié, connexion de développement. |
+| [`calendar.md`](./calendar.md) | Calendrier, Server Actions, validation des dates et export PDF. |
+| [`emergency.md`](./emergency.md) | Fiche d'urgence imprimable. |
+| [`information.md`](./information.md) | Associations, annuaire des centres spécialisés et traitements. |
+| [`stats.md`](./stats.md) | Statistiques personnelles. |
 
 ## Documentation canonique
 
 Les fichiers présents dans les dossiers du projet restent les références locales :
 
-- [`../README.md`](../README.md)
-- [`../app/README.md`](../app/README.md)
-- [`../features/README.md`](../features/README.md)
-- [`../features/auth/README.md`](../features/auth/README.md)
-- [`../features/calendar/README.md`](../features/calendar/README.md)
-- [`../features/information/README.md`](../features/information/README.md)
-- [`../features/articles/README.md`](../features/articles/README.md)
-- [`../components/README.md`](../components/README.md)
-- [`../lib/README.md`](../lib/README.md)
-- [`../prisma/README.md`](../prisma/README.md)
-- [`../.agents/README.md`](../.agents/README.md)
+| README local | Copie |
+| --- | --- |
+| [`../README.md`](../README.md) | [`site.md`](./site.md) |
+| [`../app/README.md`](../app/README.md) | [`app.md`](./app.md) |
+| [`../components/README.md`](../components/README.md) | [`components.md`](./components.md) |
+| [`../lib/README.md`](../lib/README.md) | [`lib.md`](./lib.md) |
+| [`../prisma/README.md`](../prisma/README.md) | [`prisma.md`](./prisma.md) |
+| [`../.agents/README.md`](../.agents/README.md) | [`agents.md`](./agents.md) |
+| [`../features/README.md`](../features/README.md) | [`features.md`](./features.md) |
+| [`../features/account/README.md`](../features/account/README.md) | [`account.md`](./account.md) |
+| [`../features/articles/README.md`](../features/articles/README.md) | [`articles.md`](./articles.md) |
+| [`../features/auth/README.md`](../features/auth/README.md) | [`auth.md`](./auth.md) |
+| [`../features/calendar/README.md`](../features/calendar/README.md) | [`calendar.md`](./calendar.md) |
+| [`../features/emergency/README.md`](../features/emergency/README.md) | [`emergency.md`](./emergency.md) |
+| [`../features/information/README.md`](../features/information/README.md) | [`information.md`](./information.md) |
+| [`../features/stats/README.md`](../features/stats/README.md) | [`stats.md`](./stats.md) |
 
-Lorsqu'un README local est modifié, mettre à jour la copie correspondante dans `docs/` pour éviter les divergences.
+Lorsqu'un README local est modifié, mettre à jour la copie correspondante dans `docs/` pour éviter les divergences. Les liens relatifs de la copie doivent être recalculés depuis `docs/` (par exemple `./actions.ts` dans `features/calendar/README.md` devient `../features/calendar/actions.ts`).
 
 Le fichier `next.md` est une copie documentaire du README de `.next`. Le dossier `.next` lui-même est généré, ignoré par Git et peut être supprimé à tout moment.

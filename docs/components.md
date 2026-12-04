@@ -7,19 +7,26 @@ Le dossier `components` contient les composants d'interface réutilisables à l'
 ```text
 components/
 ├─ README.md
-└─ layout/
-   ├─ Navbar.tsx
-   ├─ Footer.tsx
-   └─ EmergencyButton.tsx
+├─ layout/
+│  ├─ Navbar.tsx
+│  ├─ Navbar.test.tsx
+│  ├─ UserMenu.tsx
+│  ├─ UserMenu.test.tsx
+│  ├─ Footer.tsx
+│  └─ EmergencyButton.tsx
+└─ ui/
+   └─ Dialog.tsx
 ```
 
 ## Composants disponibles
 
 | Composant | Rôle | Type |
 | --- | --- | --- |
-| [`layout/Navbar.tsx`](./layout/Navbar.tsx) | Navigation principale, liens publics et état de connexion. | Client Component |
-| [`layout/Footer.tsx`](./layout/Footer.tsx) | Pied de page partagé par toutes les pages. | Server Component |
-| [`layout/EmergencyButton.tsx`](./layout/EmergencyButton.tsx) | Lien vers la page d'urgence, affiché au centre du footer. | Server Component |
+| [`layout/Navbar.tsx`](../components/layout/Navbar.tsx) | Navigation principale, liens publics et état de connexion. | Client Component |
+| [`layout/UserMenu.tsx`](../components/layout/UserMenu.tsx) | Menu déroulant ouvert par l'image de l'utilisateur connecté. | Client Component |
+| [`layout/Footer.tsx`](../components/layout/Footer.tsx) | Pied de page : copyright, bouton d'urgence et liens (À propos, Contact, Mentions légales, Confidentialité). | Server Component |
+| [`layout/EmergencyButton.tsx`](../components/layout/EmergencyButton.tsx) | Lien vers `/urgence`, affiché au centre du footer. | Server Component |
+| [`ui/Dialog.tsx`](../components/ui/Dialog.tsx) | Fenêtre modale générique basée sur `<dialog>`. | Client Component |
 
 ## Utilisation
 
@@ -31,40 +38,55 @@ import Footer from "@/components/layout/Footer";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
-      <Navbar />
-      <main>{children}</main>
-      <Footer />
-    </>
+    <html lang="fr">
+      <body>
+        <Navbar />
+        <main>{children}</main>
+        <Footer />
+      </body>
+    </html>
   );
 }
 ```
 
+La navigation et le footer sont masqués à l'impression (`print:hidden`), notamment pour la fiche d'urgence.
+
 ## Navigation
 
-[`Navbar.tsx`](./layout/Navbar.tsx) utilise le client Better Auth pour adapter son affichage à la session courante. Il peut notamment proposer :
+[`Navbar.tsx`](../components/layout/Navbar.tsx) utilise `authClient.useSession()` et doit donc rester un Client Component.
 
-- les liens vers l'accueil, la présentation et le contact ;
-- l'accès au calendrier personnel ;
-- la connexion ou l'inscription ;
-- la déconnexion lorsque l'utilisateur est connecté.
+- Toujours visibles : Accueil, Articles, Associations, Annuaire, Traitements, À propos, Contact.
+- Connecté : Mon calendrier, Statistiques, Mon compte, le menu utilisateur et le bouton « Déconnexion ».
+- Non connecté : Connexion et Inscription.
+- Pendant le chargement de la session, un espace réservé évite un clignotement.
+- La déconnexion fait une navigation complète vers `/` pour vider l'état du navigateur.
 
-Comme il utilise `authClient.useSession()`, il doit rester un Client Component.
+## Menu utilisateur
 
-## Footer
+[`UserMenu.tsx`](../components/layout/UserMenu.tsx) affiche l'image `public/utilisateur-connecte.svg`. Un clic ouvre un menu vers le calendrier, les statistiques, la fiche d'urgence, les articles et les paramètres du compte.
 
-[`Footer.tsx`](./layout/Footer.tsx) affiche le pied de page commun et les informations générales du site. Il intègre aussi [`EmergencyButton.tsx`](./layout/EmergencyButton.tsx), centré dans le footer pour accéder à la page d'urgence. Il reste donc un Server Component.
+Le menu se ferme au second clic, au clic extérieur, avec Échap (le focus revient sur le bouton), quand le focus clavier en sort ou au clic sur un lien. Le bouton porte `aria-expanded`, `aria-controls` et `aria-label`.
+
+## Fenêtre modale `Dialog`
+
+[`Dialog.tsx`](../components/ui/Dialog.tsx) encapsule le `<dialog>` natif :
+
+- le parent garde l'état `open` et reçoit `onClose` ;
+- props : `title`, `eyebrow` (petit texte au-dessus du titre), `footer` (boutons), `size` (`"sm"` ou `"md"`), `closeLabel` ;
+- fermeture par la croix, Échap ou un clic sur le fond ;
+- l'élément portant `data-autofocus` reçoit le focus à l'ouverture.
+
+Utilisée par la confirmation de suppression d'une crise ([`calendar`](../features/calendar/README.md)), la lecture d'un article ([`articles`](../features/articles/README.md)) et la suppression du compte ([`account`](../features/account/README.md)).
+
+## Tests
+
+- [`Navbar.test.tsx`](../components/layout/Navbar.test.tsx) : affichage selon l'état de la session.
+- [`UserMenu.test.tsx`](../components/layout/UserMenu.test.tsx) : ouverture, fermeture, navigation clavier et attributs ARIA.
+- [`e2e/menu-utilisateur.spec.ts`](../e2e/menu-utilisateur.spec.ts) : menu dans le navigateur, y compris sur mobile.
 
 ## Organisation des composants
 
-Ajouter un composant dans `components` lorsqu'il est partagé par plusieurs pages ou features et qu'il ne porte pas une logique métier spécifique.
-
-Pour les composants propres à une fonctionnalité, utiliser plutôt :
-
-- [`../features/auth/`](../features/auth/) pour l'authentification ;
-- [`../features/calendar/`](../features/calendar/) pour le calendrier et le suivi des crises.
-
-Exemples : `AuthForm` et `StartCalendarButton` appartiennent à la feature Auth, tandis que `SeizureCalendar` appartient à la feature Calendar.
+Ajouter un composant dans `components` lorsqu'il est partagé par plusieurs pages ou features et qu'il ne porte pas une logique métier spécifique. Les composants propres à une fonctionnalité vont dans la feature concernée sous [`../features/`](../features/) : par exemple `AuthForm` dans `auth`, `SeizureCalendar` dans `calendar`.
 
 ## Conventions
 
