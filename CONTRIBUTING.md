@@ -47,7 +47,7 @@ Règles :
 
 ## Installer le projet
 
-Prérequis : Node.js 22, pnpm 11, Git et une base PostgreSQL personnelle. Un projet gratuit sur [Neon](https://neon.tech/) convient, avec une deuxième branche Neon pour les tests.
+Prérequis : Node.js 22, pnpm 11 (version exacte fixée par `packageManager` dans `package.json` ; npm n'est pas utilisé), Git et une base PostgreSQL personnelle. Un projet gratuit sur [Neon](https://neon.tech/) convient, avec une deuxième branche Neon pour les tests.
 
 1. Forkez le dépôt sur GitHub, puis clonez votre fork :
 
