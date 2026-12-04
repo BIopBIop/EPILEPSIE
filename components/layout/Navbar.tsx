@@ -4,17 +4,10 @@
 import Link from "next/link";
 import { authClient } from "@/features/auth/auth-client";
 import UserMenu from "@/components/layout/UserMenu";
+import SignOutButton from "@/features/auth/SignOutButton";
 
 export default function Navbar() {
   const { data: session, isPending } = authClient.useSession();
-
-  async function handleSignOut() {
-    await authClient.signOut();
-
-    // Navigation complète volontaire : vide le cache et l'état de l'utilisateur précédent
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign("/");
-  }
 
   return (
     <nav className="flex flex-wrap items-center justify-between gap-y-2 border-b px-6 py-4 print:hidden">
@@ -35,9 +28,6 @@ export default function Navbar() {
             <li>
               <Link href="/statistiques">Statistiques</Link>
             </li>
-            <li>
-              <Link href="/compte">Mon compte</Link>
-            </li>
           </>
         )}
 
@@ -57,12 +47,7 @@ export default function Navbar() {
             </li>
 
             <li>
-              <button
-                onClick={handleSignOut}
-                className="rounded border px-3 py-1 text-sm hover:bg-gray-200 dark:hover:bg-gray-800"
-              >
-                Déconnexion
-              </button>
+              <SignOutButton />
             </li>
           </>
         ) : (

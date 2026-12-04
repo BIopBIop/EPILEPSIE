@@ -7,7 +7,7 @@ Le dossier `features` regroupe les fonctionnalités métier de l'application. Ch
 ```text
 features/
 ├─ README.md
-├─ account/        # Page /compte : export JSON et suppression du compte
+├─ account/        # Page /parametres/compte : gestion du compte
 ├─ articles/       # Page /articles : articles WordPress externes
 ├─ auth/           # Better Auth, formulaires, mot de passe oublié, connexion de dev
 ├─ calendar/       # Calendrier des crises, Server Actions, export PDF
@@ -22,7 +22,7 @@ Le détail des fichiers est dans le README de chaque feature.
 
 | Feature | Responsabilité | Routes | Données personnelles | Documentation |
 | --- | --- | --- | --- | --- |
-| `account` | Informations du compte, export JSON des données, suppression définitive du compte. | `/compte` | Oui | [`account/README.md`](../features/account/README.md) |
+| `account` | Informations du compte, modification du nom, changement du mot de passe, export JSON des données, suppression définitive du compte. | `/parametres/compte` | Oui | [`account/README.md`](../features/account/README.md) |
 | `articles` | Agrégation d'articles publics (API WordPress), nettoyage du HTML et fenêtre de lecture. | `/articles` | Non | [`articles/README.md`](../features/articles/README.md) |
 | `auth` | Inscription, connexion, vérification d'email, réinitialisation du mot de passe, session, connexion de développement. | `/connexion`, `/inscription`, `/mot-de-passe-oublie`, `/reinitialiser-mot-de-passe` | Oui | [`auth/README.md`](../features/auth/README.md) |
 | `calendar` | Calendrier de démonstration et personnel, ajout/modification/suppression de crises, export PDF. | `/`, `/calendrier` | Oui | [`calendar/README.md`](../features/calendar/README.md) |
@@ -73,7 +73,7 @@ import SeizureCalendar from "@/features/calendar/SeizureCalendar";
 
 1. Créer un dossier sous `features/` avec un nom descriptif en anglais et en minuscules.
 2. Regrouper les composants et la logique propres à cette fonctionnalité dans ce dossier.
-3. Ajouter un `README.md` local et sa copie dans [`../docs/`](.//).
+3. Ajouter un `README.md` local et sa copie dans [`../docs/`](./).
 4. Ajouter les routes correspondantes dans [`../app/`](../app/) et, si elles sont privées, dans le `matcher` de [`../proxy.ts`](../proxy.ts).
 5. Mettre à jour ce README et [`../docs/functions.md`](./functions.md).
 6. Vérifier le projet avec `pnpm lint`, `pnpm test` et `pnpm build`.

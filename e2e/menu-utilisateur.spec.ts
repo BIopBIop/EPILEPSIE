@@ -34,7 +34,7 @@ test("le menu de l'image utilisateur ouvre, ferme et navigue", async ({ page }) 
   for (const [name, url] of [
     ["Statistiques", /\/statistiques$/],
     ["Fiche d'urgence", /\/urgence/],
-    ["Paramètres du compte", /\/compte$/],
+    ["Gestion du compte", /\/parametres\/compte$/],
     ["Calendrier des crises", /\/calendrier$/],
     ["Articles et informations", /\/articles$/],
   ] as const) {

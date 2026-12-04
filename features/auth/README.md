@@ -11,6 +11,7 @@ Cette feature regroupe l'inscription, la connexion, la vérification de l'adress
 | [`AuthForm.tsx`](./AuthForm.tsx) | Formulaire client partagé par `/connexion` (`mode="signin"`) et `/inscription` (`mode="signup"`). |
 | [`ForgotPasswordForm.tsx`](./ForgotPasswordForm.tsx) | Demande d'un lien de réinitialisation. |
 | [`ResetPasswordForm.tsx`](./ResetPasswordForm.tsx) | Saisie du nouveau mot de passe à partir du token reçu par email. |
+| [`SignOutButton.tsx`](./SignOutButton.tsx) | Bouton de déconnexion partagé par la barre de navigation et la page « Gestion du compte » : `authClient.signOut()` puis navigation complète vers `/`. |
 | [`StartCalendarButton.tsx`](./StartCalendarButton.tsx) | Bouton de l'accueil : accès au calendrier si connecté, sinon choix entre connexion et inscription. |
 | [`dev-login-config.ts`](./dev-login-config.ts) | `DEV_USER_EMAIL`, `isDevLoginEnabled` et `isDevAccountBlocked`. |
 | [`dev-login.ts`](./dev-login.ts) | Server Action `devLogin` : crée si besoin, vérifie et connecte le compte de développement. |
@@ -65,6 +66,7 @@ Sans `RESEND_API_KEY` ou `EMAIL_FROM`, aucun email n'est envoyé et l'échec est
 | [`DevLoginButton.test.tsx`](./DevLoginButton.test.tsx) | Appel de `devLogin`, redirection et gestion d'erreur. |
 | [`dev-login.test.ts`](./dev-login.test.ts), [`dev-login-config.test.ts`](./dev-login-config.test.ts) | Activation selon l'environnement et création du compte de développement. |
 | [`dev-account-guard.test.ts`](./dev-account-guard.test.ts) | Refus du compte de développement en production. |
+| [`SignOutButton.test.tsx`](./SignOutButton.test.tsx) | Fermeture de la session puis navigation complète vers `/`. |
 | [`e2e/comptes.spec.ts`](../../e2e/comptes.spec.ts) | Email non vérifié, connexion, déconnexion et mauvais mot de passe. |
 | [`e2e/dev-login.spec.ts`](../../e2e/dev-login.spec.ts), [`e2e/reinitialisation-mot-de-passe.spec.ts`](../../e2e/reinitialisation-mot-de-passe.spec.ts) | Bouton de développement et page de réinitialisation. |
 

@@ -50,6 +50,15 @@ Les constantes `geistSans`, `geistMono` et `metadata` configurent respectivement
 
 `PersonalCalendar` doit toujours filtrer les requêtes Prisma avec `session.user.id`.
 
+### `app/parametres/compte/page.tsx`
+
+| Fonction | Ligne | Exécution | Rôle |
+| --- | ---: | --- | --- |
+| [`AccountContent`](../app/parametres/compte/page.tsx:20) | 20 | Serveur | Vérifie la session, redirige vers `/connexion` sans session, affiche les informations du compte (email, nom, date de création) et les formulaires de la feature `account`. |
+| [`GestionComptePage`](../app/parametres/compte/page.tsx:91) | 91 | Serveur | Rend la page `/parametres/compte` et son état de chargement `Suspense`. |
+
+L'ancienne adresse `/compte` est redirigée vers `/parametres/compte` par `redirects()` dans [`next.config.ts`](../next.config.ts).
+
 ### `app/api/auth/[...all]/route.ts`
 
 | Handler | Rôle |
@@ -89,6 +98,44 @@ Le prop `mode` vaut `"signin"` ou `"signup"`. Les callbacks `onChange` mettent �
 | [`StartCalendarButton`](../features/auth/StartCalendarButton.tsx:8) | 8 | Affiche un accès direct au calendrier si l'utilisateur est connecté, sinon un choix entre connexion et inscription. |
 
 Le composant utilise `authClient.useSession()` et son état local `open` pour afficher le menu d'accès.
+
+### `features/auth/SignOutButton.tsx`
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| [`SignOutButton`](../features/auth/SignOutButton.tsx:7) | 7 | Bouton de déconnexion partagé (props `label` et `className`). Utilisé par `Navbar` et la page `/parametres/compte`. |
+| `handleSignOut` | 11 | Appelle `authClient.signOut()` puis fait une navigation complète vers `/`. |
+
+## Compte
+
+### `features/account/actions.ts`
+
+| Fonction | Ligne | Exécution | Rôle |
+| --- | ---: | --- | --- |
+| `ActionResult` | 13 | Type | `{ ok: true }` ou `{ ok: false; error: string }` : seule réponse renvoyée au navigateur. |
+| `requireSession` | 18 | Serveur | Vérifie la session et lève `Non connecté` si elle est absente. |
+| [`exportMyData`](../features/account/actions.ts:24) | 24 | Serveur | Lit le profil, les crises et la fiche d'urgence de l'utilisateur connecté et renvoie l'export filtré. |
+| [`updateMyProfile`](../features/account/actions.ts:46) | 46 | Serveur | Valide le nom puis le modifie avec `auth.api.updateUser`. Tout autre champ reçu est ignoré. |
+| [`changeMyPassword`](../features/account/actions.ts:62) | 62 | Serveur | Valide les mots de passe, refuse le compte de développement, puis appelle `auth.api.changePassword` (vérification de l'ancien, `revokeOtherSessions`). |
+| [`deleteMyAccount`](../features/account/actions.ts:90) | 90 | Serveur | Supprime le compte de la session après vérification du mot de passe par `auth.api.deleteUser`. |
+
+### `features/account/validate.ts`
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| [`validateName`](../features/account/validate.ts:15) | 15 | Nom non vide après `trim`, 50 caractères maximum, sans caractère de contrôle. |
+| [`validatePasswordChange`](../features/account/validate.ts:28) | 28 | Ancien mot de passe présent, nouveau entre 8 et 128 caractères et différent de l'ancien. Ne renvoie que ces deux champs. |
+
+Constantes exportées : `NAME_MAX_LENGTH`, `PASSWORD_MIN_LENGTH`, `PASSWORD_MAX_LENGTH`.
+
+### Composants de la page
+
+| Fonction | Ligne | Fichier | Rôle |
+| --- | ---: | --- | --- |
+| [`ProfileForm`](../features/account/ProfileForm.tsx:8) | 8 | `ProfileForm.tsx` | Formulaire du nom ; `handleSubmit` (16) valide, appelle `updateMyProfile`, affiche la confirmation ou l'erreur et rafraîchit la page. |
+| [`ChangePasswordForm`](../features/account/ChangePasswordForm.tsx:9) | 9 | `ChangePasswordForm.tsx` | Formulaire du mot de passe ; `handleSubmit` (21) contrôle la confirmation, appelle `changeMyPassword` et vide les champs après succès. |
+| [`ExportButton`](../features/account/ExportButton.tsx:6) | 6 | `ExportButton.tsx` | `handleExport` (10) appelle `exportMyData` et télécharge le fichier JSON. |
+| [`DeleteAccountForm`](../features/account/DeleteAccountForm.tsx:7) | 7 | `DeleteAccountForm.tsx` | Fenêtre de confirmation ; `handleConfirm` (19) appelle `deleteMyAccount` puis revient à `/`. |
 
 ## Calendrier et crises
 
@@ -173,8 +220,7 @@ Les callbacks `onClick`, `onChange` et les fonctions de rendu des tableaux sont 
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`Navbar`](../components/layout/Navbar.tsx:7) | 7 | Affiche la navigation et adapte les liens selon la session courante. |
-| `handleSignOut` | 10 | Déconnecte l'utilisateur puis actualise la page. |
+| [`Navbar`](../components/layout/Navbar.tsx:9) | 9 | Affiche la navigation et adapte les liens selon la session courante. La déconnexion utilise `SignOutButton`. |
 
 `Navbar` est un Client Component car il utilise `authClient.useSession()` et des événements navigateur.
 
@@ -201,9 +247,9 @@ Les callbacks `onClick`, `onChange` et les fonctions de rendu des tableaux sont 
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`proxy`](../proxy.ts:5) | 5 | Vérifie le cookie de session et redirige vers `/connexion` si `/calendrier` est demandé sans session. |
+| [`proxy`](../proxy.ts:5) | 5 | Vérifie le cookie de session et redirige vers `/connexion` si une page privée est demandée sans session. |
 
-La configuration `config.matcher` limite actuellement le proxy à `/calendrier`.
+La configuration `config.matcher` limite le proxy à `/calendrier`, `/statistiques`, `/parametres/:path*` et `/urgence/modifier`.
 
 ## Règles pour ajouter une fonction
 

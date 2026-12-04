@@ -41,7 +41,7 @@ Ce dossier regroupe les copies centralisées de la documentation du projet Calen
 | Document | Contenu |
 | --- | --- |
 | [`features.md`](./features.md) | Vue d'ensemble des features et de leurs dépendances. |
-| [`account.md`](./account.md) | Page `/compte` : export JSON et suppression du compte. |
+| [`account.md`](./account.md) | Page `/parametres/compte` : informations, nom, mot de passe, déconnexion, export JSON et suppression du compte. |
 | [`articles.md`](./articles.md) | Page d'articles : sources WordPress, nettoyage du HTML et fenêtre de lecture. |
 | [`auth.md`](./auth.md) | Better Auth, vérification d'email, mot de passe oublié, connexion de développement. |
 | [`calendar.md`](./calendar.md) | Calendrier, Server Actions, validation des dates et export PDF. |
