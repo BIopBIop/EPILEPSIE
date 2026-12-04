@@ -8,8 +8,8 @@ N'ouvrez pas d'issue, de pull request ou de discussion publique.
 
 Utilisez le signalement privé de GitHub :
 
-1. Ouvrez l'onglet [**Security**](https://github.com/Pousset/EPILEPSIE/security) du dépôt.
-2. Cliquez sur [**Report a vulnerability**](https://github.com/Pousset/EPILEPSIE/security/advisories/new).
+1. Ouvrez l'onglet [**Security**](https://github.com/BIopBIop/EPILEPSIE/security) du dépôt.
+2. Cliquez sur [**Report a vulnerability**](https://github.com/BIopBIop/EPILEPSIE/security/advisories/new).
 3. Décrivez :
    - la partie concernée (page, route, Server Action, fichier) ;
    - les étapes pour reproduire le problème ;
