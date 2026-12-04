@@ -15,7 +15,6 @@ Cette feature regroupe le contenu d'information statique du site : associations,
 | [`AssociationCard.tsx`](../features/information/AssociationCard.tsx) | Carte d'une association. |
 | [`DirectoryCard.tsx`](../features/information/DirectoryCard.tsx) | Carte d'un annuaire ou d'un centre. |
 | [`TreatmentCard.tsx`](../features/information/TreatmentCard.tsx) | Carte d'un traitement avec ses sources et l'état de sa relecture. |
-| [`centres.ts`](../features/information/centres.ts), [`InformationCard.tsx`](../features/information/InformationCard.tsx) | Fichiers vides, non utilisés pour l'instant. |
 
 ## Routes associées
 
