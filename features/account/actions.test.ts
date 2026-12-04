@@ -4,7 +4,10 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/features/auth/auth", () => ({
   auth: {
-    api: { getSession: vi.fn(), updateUser: vi.fn(), changePassword: vi.fn(), deleteUser: vi.fn() },
+    api: {
+      getSession: vi.fn(), updateUser: vi.fn(), changePassword: vi.fn(),
+      revokeOtherSessions: vi.fn(), deleteUser: vi.fn(),
+    },
   },
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
@@ -15,6 +18,7 @@ import { changeMyPassword, deleteMyAccount, updateMyProfile } from "@/features/a
 const getSession = vi.mocked(auth.api.getSession);
 const updateUser = vi.mocked(auth.api.updateUser);
 const changePassword = vi.mocked(auth.api.changePassword);
+const revokeOtherSessions = vi.mocked(auth.api.revokeOtherSessions);
 const deleteUser = vi.mocked(auth.api.deleteUser);
 
 const passwords = { currentPassword: "ancien-mdp-123", newPassword: "nouveau-mdp-456" };
@@ -24,6 +28,7 @@ beforeEach(() => {
   getSession.mockResolvedValue({ user: { id: "user-a", email: "a@test.local" } } as never);
   updateUser.mockResolvedValue({ status: true } as never);
   changePassword.mockResolvedValue({ token: null } as never);
+  revokeOtherSessions.mockResolvedValue({ status: true } as never);
   deleteUser.mockResolvedValue({ success: true } as never);
 });
 
@@ -70,14 +75,26 @@ describe("changeMyPassword", () => {
     expect(changePassword).not.toHaveBeenCalled();
   });
 
-  it("demande à Better Auth de vérifier l'ancien mot de passe et de révoquer les autres sessions", async () => {
+  it("fait vérifier l'ancien mot de passe sans remplacer la session courante, puis déconnecte les autres", async () => {
     expect(await changeMyPassword(passwords)).toEqual({ ok: true });
-    expect(changePassword.mock.calls[0][0]?.body).toEqual({ ...passwords, revokeOtherSessions: true });
+    // revokeOtherSessions: true recréerait la session courante : la page réaffichée par la
+    // Server Action lirait encore l'ancien cookie et redirigerait vers /connexion
+    expect(changePassword.mock.calls[0][0]?.body).toEqual({ ...passwords, revokeOtherSessions: false });
+    expect(revokeOtherSessions).toHaveBeenCalledOnce();
   });
 
-  it("renvoie un message générique quand l'ancien mot de passe est faux", async () => {
+  it("renvoie un message générique quand l'ancien mot de passe est faux, sans déconnecter les autres", async () => {
     changePassword.mockRejectedValue(new Error("INVALID_PASSWORD"));
     expect(await changeMyPassword(passwords)).toEqual({ ok: false, error: "Mot de passe actuel incorrect." });
+    expect(revokeOtherSessions).not.toHaveBeenCalled();
+  });
+
+  it("signale l'échec de la déconnexion des autres appareils", async () => {
+    revokeOtherSessions.mockRejectedValue(new Error("boom"));
+    expect(await changeMyPassword(passwords)).toEqual({
+      ok: false,
+      error: "Mot de passe modifié, mais la déconnexion de tes autres appareils a échoué.",
+    });
   });
 
   it("refuse pour le compte de développement", async () => {

@@ -72,19 +72,28 @@ export async function changeMyPassword(input: {
     return { ok: false, error: "Le mot de passe du compte de développement ne peut pas être modifié." };
   }
 
+  const requestHeaders = await headers();
   try {
     // Better Auth vérifie l'ancien mot de passe avant d'enregistrer le nouveau.
-    // revokeOtherSessions : les autres appareils sont déconnectés, la session courante
-    // est remplacée par une nouvelle (cookie posé par le plugin nextCookies).
+    // Pas de revokeOtherSessions ici : cette option supprime aussi la session courante et
+    // en crée une nouvelle, mais la page réaffichée dans la réponse de la Server Action lit
+    // encore l'ancien cookie dans headers() et redirigerait vers /connexion.
     await auth.api.changePassword({
-      body: { ...passwords.value, revokeOtherSessions: true },
-      headers: await headers(),
+      body: { ...passwords.value, revokeOtherSessions: false },
+      headers: requestHeaders,
     });
-    return { ok: true };
   } catch {
     // Message volontairement générique : pas de détail sur la cause de l'échec
     return { ok: false, error: "Mot de passe actuel incorrect." };
   }
+
+  try {
+    // Déconnecte les autres appareils et garde la session courante (cookie inchangé)
+    await auth.api.revokeOtherSessions({ headers: requestHeaders });
+  } catch {
+    return { ok: false, error: "Mot de passe modifié, mais la déconnexion de tes autres appareils a échoué." };
+  }
+  return { ok: true };
 }
 
 export async function deleteMyAccount(password: string): Promise<ActionResult> {

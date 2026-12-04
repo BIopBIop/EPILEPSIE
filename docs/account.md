@@ -54,7 +54,8 @@ Chaque formulaire affiche une confirmation (`role="status"`) ou une erreur (`rol
 ## Changement du mot de passe
 
 - `changeMyPassword({ currentPassword, newPassword })` valide les longueurs (8 à 128 caractères) et refuse un nouveau mot de passe identique à l'ancien.
-- `auth.api.changePassword` vérifie l'ancien mot de passe. L'option `revokeOtherSessions` déconnecte les autres appareils ; la session courante est remplacée par une nouvelle.
+- `auth.api.changePassword` vérifie l'ancien mot de passe, puis `auth.api.revokeOtherSessions` déconnecte les autres appareils. La session courante et son cookie restent inchangés.
+- L'option `revokeOtherSessions: true` de `changePassword` n'est pas utilisée : elle recrée aussi la session courante, alors que la page réaffichée dans la réponse de la Server Action lit encore l'ancien cookie dans `headers()`. L'utilisateur était alors redirigé vers `/connexion`.
 - En cas d'échec, le message reste générique (« Mot de passe actuel incorrect. »).
 - La confirmation du nouveau mot de passe est contrôlée dans le formulaire.
 - Le mot de passe du compte de développement (`dev@example.com`) ne peut pas être modifié : `devLogin` en dépend.

@@ -56,7 +56,7 @@ Fichier : [`../features/account/actions.ts`](../features/account/actions.ts). Ch
 | --- | --- | --- |
 | `exportMyData` | aucune | Renvoie le profil, les crises et la fiche d'urgence selon une liste blanche de champs. |
 | `updateMyProfile` | `{ name: string }` | Valide le nom (1 à 50 caractères, sans caractère de contrôle) puis appelle `auth.api.updateUser`. |
-| `changeMyPassword` | `{ currentPassword: string; newPassword: string }` | Valide les longueurs (8 à 128), puis `auth.api.changePassword` vérifie l'ancien mot de passe et révoque les autres sessions. Erreur générique en cas d'échec. |
+| `changeMyPassword` | `{ currentPassword: string; newPassword: string }` | Valide les longueurs (8 à 128), puis `auth.api.changePassword` vérifie l'ancien mot de passe et `auth.api.revokeOtherSessions` déconnecte les autres appareils en gardant la session courante. Erreur générique en cas d'échec. |
 | `deleteMyAccount` | `password: string` | `auth.api.deleteUser` vérifie le mot de passe et supprime le compte ; crises et fiche d'urgence partent en cascade. |
 
 ## Données renvoyées au calendrier
