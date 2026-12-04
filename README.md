@@ -55,7 +55,7 @@ Application web de suivi des crises d'épilepsie. Elle permet de consulter un ca
 ## Prérequis
 
 - Node.js 22 ou version compatible avec Next.js 16.
-- pnpm 11 recommandé, car le projet utilise `pnpm-lock.yaml`.
+- pnpm 11 : la version exacte (11.29.0) est fixée par le champ `packageManager` de `package.json`, et pnpm bascule automatiquement dessus. pnpm est le seul gestionnaire de paquets du projet : ne pas lancer `npm install`, qui recréerait un `package-lock.json`.
 - Un projet PostgreSQL, recommandé avec [Neon](https://neon.tech/), et une seconde base ou branche dédiée aux tests.
 - Un compte [Resend](https://resend.com/) pour envoyer de vrais emails (facultatif en développement).
 - Git pour récupérer le projet et versionner les migrations.

@@ -5,7 +5,8 @@ FROM node:22-slim AS base
 RUN apt-get update -y \
  && apt-get install -y --no-install-recommends openssl \
  && rm -rf /var/lib/apt/lists/*
-RUN npm install -g pnpm@11
+# Même version que le champ "packageManager" de package.json
+RUN npm install -g pnpm@11.29.0
 WORKDIR /app
 
 # ---------- 1. Dependances ----------

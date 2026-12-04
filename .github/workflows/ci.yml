@@ -32,8 +32,6 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: pnpm/action-setup@v4
-        with:
-          version: 11   # SUPPRIME cette ligne si package.json contient "packageManager"
 
       - uses: actions/setup-node@v4
         with:
@@ -73,8 +71,6 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: pnpm/action-setup@v4
-        with:
-          version: 11   # SUPPRIME cette ligne si package.json contient "packageManager"
 
       - uses: actions/setup-node@v4
         with:
@@ -128,8 +124,6 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: pnpm/action-setup@v4
-        with:
-          version: 11   # SUPPRIME cette ligne si package.json contient "packageManager"
 
       # Visible dans les logs, mais ne bloque pas les PR (une faille dans une
       # dépendance n'est pas forcément due à la PR en cours).
