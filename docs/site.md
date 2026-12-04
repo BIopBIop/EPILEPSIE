@@ -180,11 +180,17 @@ La branche par défaut est `main` : une issue est fermée lorsque la PR `Dev` �
 
 ### Envoyer `Dev` sur `main`
 
-1. Voir les commits qui partiront sur `main` :
+1. Voir les fichiers qui partiront sur `main` (rien n'est affiché s'il n'y a rien à envoyer) :
 
    ```bash
    git fetch origin
-   git log --oneline origin/main..origin/Dev
+   git diff --stat origin/main origin/Dev
+   ```
+
+   Ne pas se fier à `git log origin/main..origin/Dev` : les commits déjà envoyés en squash y restent toujours listés, car ils n'existent pas tels quels sur `main`. Pour ne voir que les commits arrivés depuis la dernière resynchronisation :
+
+   ```bash
+   git log --oneline --first-parent $(git log -1 --format=%H --merges --first-parent origin/Dev)..origin/Dev
    ```
 
 2. Sur GitHub, ouvrir une pull request avec **base : `main`** et **compare : `Dev`**. Le titre devient l'unique commit sur `main` ; la description liste les changements et un `Closes #N` par issue.
@@ -205,7 +211,7 @@ Après un « Squash and merge », `main` contient un commit que `Dev` ne connaî
    git log --oneline --graph --decorate -10
    ```
 
-`git log --oneline origin/main..origin/Dev` ne doit plus afficher d'ancien commit.
+`git diff --stat origin/main origin/Dev` ne doit plus rien afficher : les deux branches ont le même contenu.
 
 ## Architecture
 
