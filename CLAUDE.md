@@ -167,7 +167,6 @@ Les commandes destructives comme `prisma migrate reset`, `prisma db push --force
 - `.next/` est généré par Next.js et ignoré par Git. Ne pas le modifier manuellement.
 - `app/generated/prisma/` est généré par Prisma et ignoré par Git.
 - `.agents/` contient la documentation destinée aux assistants IA et est versionné.
-- `hello.ts` et `neon.ts` sont des fichiers de configuration/exemple Neon, indépendants du rendu Next.js principal.
 - Préserver les changements existants non liés à la tâche.
 
 ## Workflow de modification

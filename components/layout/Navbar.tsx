@@ -12,7 +12,7 @@ export default function Navbar() {
   return (
     <nav className="flex flex-wrap items-center justify-between gap-y-2 border-b px-6 py-4 print:hidden">
       <Link href="/" className="text-lg font-bold">
-        MonSite
+        Calendrier Épilepsie
       </Link>
 
       <ul className="flex flex-wrap items-center gap-x-6 gap-y-2">
@@ -60,7 +60,7 @@ export default function Navbar() {
                 href="/inscription"
                 className="rounded bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700"
               >
-                inscrire
+                S&apos;inscrire
               </Link>
             </li>
           </>

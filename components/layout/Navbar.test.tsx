@@ -16,6 +16,8 @@ vi.mock("@/features/auth/auth-client", () => ({
 vi.mock("@/components/layout/UserMenu", () => ({
   default: () => (
     <button aria-label="Menu de mon compte">
+      {/* Simple maquette de test : next/image n'apporte rien ici. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/utilisateur-connecte.svg"
         alt="Utilisateur connecté"
@@ -76,7 +78,7 @@ describe("Navbar", () => {
     ).toBeNull();
 
     expect(screen.getByRole("link", { name: "Connexion" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "inscrire" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "S'inscrire" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Déconnexion" })).toBeNull();
   });
 

@@ -42,14 +42,14 @@ export default function StartCalendarButton() {
             className="rounded-xl border p-6 text-center hover:bg-gray-100 dark:hover:bg-gray-900"
           >
             <p className="font-semibold">Connexion</p>
-            <p className="mt-1 text-sm text-gray-500">j ai un compte</p>
+            <p className="mt-1 text-sm text-gray-500">J&apos;ai un compte</p>
           </Link>
 
           <Link
             href="/inscription"
             className="rounded-xl border p-6 text-center hover:bg-gray-100 dark:hover:bg-gray-900"
           >
-            <p className="font-semibold">S inscrire</p>
+            <p className="font-semibold">S&apos;inscrire</p>
             <p className="mt-1 text-sm text-gray-500">Créer un compte</p>
           </Link>
         </div>

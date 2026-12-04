@@ -20,9 +20,9 @@ Ce document recense les fonctions nommées et les handlers principaux du dossier
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`RootLayout`](../app/layout.tsx:22) | 22 | Layout global de l'application : `<html>`, polices, `Navbar`, `<main>` et `Footer`. |
+| [`RootLayout`](../app/layout.tsx:12) | 12 | Layout global de l'application : `<html lang="fr">`, `Navbar`, `<main>` et `Footer`. |
 
-Les constantes `geistSans`, `geistMono` et `metadata` configurent respectivement les polices et les métadonnées globales.
+La constante `metadata` définit le titre (« Calendrier Épilepsie ») et la description globale du site. Aucune police web n'est chargée : le texte utilise la pile système définie dans `app/globals.css`.
 
 ### `app/page.tsx`
 

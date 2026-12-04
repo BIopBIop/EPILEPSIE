@@ -39,6 +39,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   experimental: {
+    // Option officielle de Next.js 16 (activée par create-next-app) : en `next dev` uniquement,
+    // permet à un assistant IA de préparer des rapports de bug Next.js soumis à relecture.
+    // Nécessite la télémétrie Next.js ; inactive en CI et en production.
     agentFeedback: true,
   },
   cacheComponents: true,

@@ -16,6 +16,7 @@ Ce dossier regroupe les copies centralisées de la documentation du projet Calen
 | [`functions.md`](./functions.md) | Référence des fonctions et handlers du site. |
 | [`e2e.md`](./e2e.md) | Tests unitaires, d'intégration et E2E. |
 | [`GOUVERNANCE.md`](./GOUVERNANCE.md) | Réglages GitHub du propriétaire : protection des branches, secrets, étiquettes. |
+| [`idees.md`](./idees.md) | Idées de fonctionnalités à transformer en issues. |
 
 ### Contribution
 
