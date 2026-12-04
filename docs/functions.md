@@ -74,7 +74,7 @@ Les deux handlers sont produits par `toNextJsHandler(auth)` et ne doivent pas ê
 
 | Export | Rôle |
 | --- | --- |
-| `auth` | Instance serveur Better Auth configurée avec l'adaptateur Prisma PostgreSQL et l'authentification email/mot de passe. |
+| `auth` | Instance serveur Better Auth configurée avec l'adaptateur Prisma PostgreSQL, l'authentification email/mot de passe et la limite de débit stockée en base (5 connexions/min par IP). |
 
 ### `features/auth/auth-client.ts`
 
@@ -143,11 +143,13 @@ Constantes exportées : `NAME_MAX_LENGTH`, `PASSWORD_MIN_LENGTH`, `PASSWORD_MAX_
 
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| `requireUserId` | 19 | Serveur | Vérifie la session et renvoie l'identifiant de l'utilisateur connecté. Lève une erreur si aucune session n'existe. |
-| [`addSeizure`](../features/calendar/actions.ts:25) | 25 | Serveur | Valide les champs, associe la crise à l'utilisateur courant et l'enregistre avec Prisma. |
-| [`deleteSeizure`](../features/calendar/actions.ts:48) | 48 | Serveur | Supprime uniquement la crise correspondant à l'id fourni et à l'utilisateur connecté. |
+| `requireUserId` | 35 | Serveur | Vérifie la session et renvoie l'identifiant de l'utilisateur connecté. Lève une erreur si aucune session n'existe. |
+| `validateInput` | 42 | Serveur | Valide et normalise les champs d'une crise (ajout et modification). |
+| [`addSeizure`](../features/calendar/actions.ts:57) | 57 | Serveur | Applique la limite de débit (30 appels/min), valide les champs, refuse au-delà de 10 000 crises, puis enregistre la crise de l'utilisateur courant. Renvoie `{ ok: true, seizure }` ou `{ ok: false, error }`. |
+| [`updateSeizure`](../features/calendar/actions.ts:77) | 77 | Serveur | Applique la limite de débit (30 appels/min, compteur distinct), valide les champs et modifie la crise filtrée par `id` + `userId`. Renvoie `{ ok: true, seizure }` ou `{ ok: false, error }`. |
+| [`deleteSeizure`](../features/calendar/actions.ts:94) | 94 | Serveur | Supprime uniquement la crise correspondant à l'id fourni et à l'utilisateur connecté. |
 
-`addSeizure` valide le format de la date, l'heure, le type et le déclencheur. La durée est limitée à 50 caractères et reçoit une valeur par défaut si elle est vide.
+`addSeizure` et `updateSeizure` valident le format de la date, l'heure, le type et le déclencheur. La durée est limitée à 50 caractères et reçoit une valeur par défaut si elle est vide. Une entrée invalide lève une erreur ; une limite atteinte est renvoyée (`ok: false`) pour que son message reste lisible en production.
 
 ### `features/calendar/SeizureCalendar.tsx`
 
@@ -158,7 +160,7 @@ Constantes exportées : `NAME_MAX_LENGTH`, `PASSWORD_MIN_LENGTH`, `PASSWORD_MAX_
 | `seizuresOn` | 64 | Filtre et trie les crises d'une journée par heure. |
 | `changeMonth` | 71 | Change le mois affiché et réinitialise la sélection et le formulaire. |
 | `selectDay` | 80 | Sélectionne une journée et prépare l'affichage de ses crises. |
-| `handleAdd` | 86 | Ajoute une crise en base en mode personnel ou en mémoire en mode démo. |
+| `handleSave` | 115 | Ajoute ou modifie une crise en base en mode personnel (affiche le message du serveur si une limite est atteinte) ou en mémoire en mode démo. |
 | `handleDelete` | 112 | Demande confirmation, supprime éventuellement en base puis retire la crise de l'état local. |
 | `handleExport` | 126 | Sélectionne la période, prépare les données et lance l'export PDF. |
 
@@ -183,6 +185,22 @@ Les callbacks `onClick`, `onChange` et les fonctions de rendu des tableaux sont 
 | `SEIZURE_TYPES` | [`options.ts`](../features/calendar/options.ts) | Types de crises disponibles dans le formulaire. |
 | `SEIZURE_TRIGGERS` | [`options.ts`](../features/calendar/options.ts) | Déclencheurs disponibles dans le formulaire. |
 | `Seizure` | [`types.ts`](../features/calendar/types.ts) | Type partagé d'une crise. |
+| `SeizureActionResult` | [`types.ts`](../features/calendar/types.ts) | Résultat de `addSeizure` et `updateSeizure` : `{ ok: true, seizure }` ou `{ ok: false, error }`. |
+| `MAX_SEIZURES_PER_USER`, `SEIZURE_LIMIT_MESSAGE`, `SEIZURE_WRITE_RATE_LIMIT` | [`limits.ts`](../features/calendar/limits.ts) | Plafond de 10 000 crises par utilisateur, son message, et limite de 30 écritures par minute. |
+
+## Fiche d'urgence
+
+### `features/emergency/actions.ts`
+
+| Fonction | Ligne | Exécution | Rôle |
+| --- | ---: | --- | --- |
+| [`saveEmergencyCard`](../features/emergency/actions.ts:26) | 26 | Serveur | Vérifie la session, applique la limite de débit (10 appels/min), valide les champs et enregistre la fiche (`upsert`). Renvoie `{ ok: true }` ou `{ ok: false, error }`. |
+
+| Export | Fichier | Rôle |
+| --- | --- | --- |
+| `EmergencyCardSaveResult` | [`types.ts`](../features/emergency/types.ts) | Résultat de `saveEmergencyCard`. |
+| `EMERGENCY_CARD_RATE_LIMIT` | [`limits.ts`](../features/emergency/limits.ts) | 10 enregistrements par minute et par utilisateur. |
+| [`EmergencyCardForm`](../features/emergency/EmergencyCardForm.tsx:21) | `EmergencyCardForm.tsx` | `handleSubmit` (26) appelle `saveEmergencyCard`, affiche le message en cas de refus, sinon revient à `/urgence`. |
 
 ## Information
 
@@ -240,6 +258,17 @@ Les callbacks `onClick`, `onChange` et les fonctions de rendu des tableaux sont 
 | Export | Rôle |
 | --- | --- |
 | `prisma` | Instance Prisma partagée, conservée sur `globalThis` en développement pour éviter les connexions multiples pendant le hot reload. |
+
+### `lib/rate-limit.ts`
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| [`consumeRateLimit`](../lib/rate-limit.ts:23) | 23 | Compte un appel `(userId, action)` dans la table `ActionRateLimit` (fenêtre fixe, requête SQL atomique, horloge de la base) et renvoie `true` si le nombre d'appels reste sous `max`. |
+
+| Export | Rôle |
+| --- | --- |
+| `RateLimitRule` | `{ max, windowSeconds }`. |
+| `RATE_LIMIT_MESSAGE` | Message affiché quand la limite de débit est atteinte. |
 
 ## Proxy
 

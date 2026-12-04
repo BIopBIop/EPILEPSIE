@@ -25,9 +25,9 @@ const input = {
 // Crée une crise au nom de l'utilisateur et renvoie son id
 async function createSeizureAs(userId: string, extra: object = {}): Promise<string> {
   connectedAs(userId);
-  const seizure = await addSeizure({ ...input, ...extra } as never);
-  if (!seizure.id) throw new Error("La crise créée n'a pas d'id");
-  return seizure.id;
+  const result = await addSeizure({ ...input, ...extra } as never);
+  if (!result.ok || !result.seizure.id) throw new Error("La crise créée n'a pas d'id");
+  return result.seizure.id;
 }
 
 async function cleanUp() {
@@ -93,7 +93,7 @@ describe("modification des crises", () => {
 
     const updated = await updateSeizure(id, { ...input, type: "Myoclonie", duration: "45 s" });
 
-    expect(updated.type).toBe("Myoclonie");
+    expect(updated.ok && updated.seizure.type).toBe("Myoclonie");
     const row = await prisma.seizure.findUnique({ where: { id } });
     expect(row?.type).toBe("Myoclonie");
     expect(row?.duration).toBe("45 s");
@@ -126,4 +126,21 @@ describe("modification des crises", () => {
     const row = await prisma.seizure.findUnique({ where: { id } });
     expect(row?.duration).toBe("Non précisée");
   });
+});
+
+describe("plafond de crises par utilisateur", () => {
+  it("refuse l'ajout quand l'utilisateur a déjà atteint le plafond", async () => {
+    const { MAX_SEIZURES_PER_USER } = await import("@/features/calendar/limits");
+    await prisma.seizure.deleteMany({ where: { userId: "test-user-b" } });
+    await prisma.seizure.createMany({
+      data: Array.from({ length: MAX_SEIZURES_PER_USER }, () => ({ ...input, userId: "test-user-b" })),
+    });
+
+    connectedAs("test-user-b");
+    const result = await addSeizure(input);
+
+    expect(result.ok).toBe(false);
+    expect(await prisma.seizure.count({ where: { userId: "test-user-b" } })).toBe(MAX_SEIZURES_PER_USER);
+    await prisma.seizure.deleteMany({ where: { userId: "test-user-b" } });
+  }, 60_000);
 });

@@ -10,7 +10,8 @@ Cette feature regroupe le calendrier de suivi des crises d'épilepsie, la persis
 | [`actions.ts`](../features/calendar/actions.ts) | Server Actions `addSeizure`, `updateSeizure` et `deleteSeizure`. |
 | [`validate-date.ts`](../features/calendar/validate-date.ts) | `isValidDateKey` et `assertValidSeizureDate` : date existante, année ≥ 1900, au plus 1 jour dans le futur. |
 | [`period.ts`](../features/calendar/period.ts) | `subtractMonths` : calcul des périodes d'export sans débordement de fin de mois. |
-| [`types.ts`](../features/calendar/types.ts) | Type partagé `Seizure`. |
+| [`types.ts`](../features/calendar/types.ts) | Type partagé `Seizure` et résultat des actions d'écriture `SeizureActionResult`. |
+| [`limits.ts`](../features/calendar/limits.ts) | Plafond de crises par utilisateur (`MAX_SEIZURES_PER_USER`) et limite de débit des écritures (`SEIZURE_WRITE_RATE_LIMIT`). |
 | [`options.ts`](../features/calendar/options.ts) | Types de crises (`SEIZURE_TYPES`) et déclencheurs (`SEIZURE_TRIGGERS`) proposés et acceptés. |
 | [`demo-data.ts`](../features/calendar/demo-data.ts) | Données fictives utilisées sur la page d'accueil. |
 | [`export-pdf.ts`](../features/calendar/export-pdf.ts) | Génération du journal PDF pour le médecin (`exportSeizuresPdf`, `buildSummaryLines`, `countBy`). |
@@ -72,6 +73,15 @@ Les données de santé sont sensibles. Les Server Actions doivent toujours :
 
 La modification et la suppression utilisent le couple `id` + `userId` afin d'empêcher d'agir sur une crise appartenant à un autre compte.
 
+## Limites
+
+Définies dans [`limits.ts`](../features/calendar/limits.ts), vérifiées côté serveur et détaillées dans [`docs/API.md`](./API.md#limites-de-débit-et-de-volume) :
+
+- **10 000 crises au maximum par utilisateur** : `addSeizure` compte les crises avant l'ajout ;
+- **30 appels par minute** pour `addSeizure`, et 30 pour `updateSeizure` (compteurs séparés), par utilisateur. Le compteur est stocké en base par [`lib/rate-limit.ts`](../lib/rate-limit.ts) pour être partagé entre les instances serverless.
+
+Une limite atteinte n'est pas levée comme une erreur : l'action renvoie `{ ok: false, error }`, car Next.js masque le message des erreurs levées en production. `SeizureCalendar` affiche ce message et garde le formulaire ouvert. Une entrée invalide continue de lever une erreur.
+
 ## Export PDF
 
 L'export (jsPDF et jspdf-autotable) est chargé dynamiquement uniquement lorsque l'utilisateur clique sur le bouton. Les périodes disponibles sont :
@@ -101,8 +111,8 @@ Le document contient un résumé (total, durée moyenne, détail par mois avec l
 | Fichier | Couverture |
 | --- | --- |
 | [`SeizureCalendar.test.tsx`](../features/calendar/SeizureCalendar.test.tsx) | Navigation entre les mois, compteur mensuel, ajout en mode démo et personnel. |
-| [`actions.test.ts`](../features/calendar/actions.test.ts) | Session obligatoire, normalisation de la durée, `userId` imposé par la session. |
-| [`actions.integration.test.ts`](../features/calendar/actions.integration.test.ts) | Isolation réelle des crises entre deux utilisateurs sur la base de test. |
+| [`actions.test.ts`](../features/calendar/actions.test.ts) | Session obligatoire, normalisation de la durée, `userId` imposé par la session, plafond de crises et limite de débit par minute. |
+| [`actions.integration.test.ts`](../features/calendar/actions.integration.test.ts) | Isolation réelle des crises entre deux utilisateurs et plafond de crises sur la base de test. |
 | [`validate-date.test.ts`](../features/calendar/validate-date.test.ts), [`period.test.ts`](../features/calendar/period.test.ts) | Dates invalides, tolérance de fuseau, fins de mois et années bissextiles. |
 | [`export-pdf.test.ts`](../features/calendar/export-pdf.test.ts), [`count-by.test.ts`](../features/calendar/count-by.test.ts) | Résumé du PDF et comptages. |
 | [`e2e/calendrier.spec.ts`](../e2e/calendrier.spec.ts), [`e2e/export-pdf.spec.ts`](../e2e/export-pdf.spec.ts) | Persistance, modification, suppression, isolation entre comptes et téléchargement du PDF. |

@@ -55,9 +55,15 @@ Stocke la fiche d'urgence d'un utilisateur : nom, personne à contacter, type d'
 
 `userId` est unique : un utilisateur a au plus une fiche. Elle est enregistrée par `upsert` dans [`features/emergency/actions.ts`](../features/emergency/actions.ts).
 
+### `ActionRateLimit`
+
+Compteur de la limite de débit des Server Actions, une ligne par couple `(userId, action)` : `count` et `windowStart` (début de la fenêtre). Écrit uniquement par [`lib/rate-limit.ts`](../lib/rate-limit.ts), supprimé en cascade avec l'utilisateur.
+
 ### Modèles Better Auth
 
 Les modèles `User`, `Session`, `Account` et `Verification` sont utilisés par Better Auth pour gérer les comptes, les sessions et l'authentification par email/mot de passe.
+
+`RateLimit` (table `rateLimit`) stocke les compteurs de la limite de débit de Better Auth : `key` (IP + route), `count` et `lastRequest` (horodatage en millisecondes). Better Auth supprime lui-même les lignes expirées.
 
 Les relations utilisent `onDelete: Cascade` : la suppression d'un utilisateur supprime également ses sessions, ses comptes associés, ses crises et sa fiche d'urgence. Ce comportement est utilisé par la suppression de compte de la page `/parametres/compte` et vérifié par [`features/account/cascade.integration.test.ts`](../features/account/cascade.integration.test.ts).
 

@@ -32,6 +32,9 @@ Ne jamais versionner les valeurs réelles de ces variables.
 | `Account` | Identifiants et données de compte Better Auth. |
 | `Verification` | Données de vérification Better Auth. |
 | `Seizure` | Crise enregistrée par un utilisateur. |
+| `EmergencyCard` | Fiche d'urgence d'un utilisateur. |
+| `RateLimit` | Compteurs de la limite de débit de Better Auth (par IP et par route). |
+| `ActionRateLimit` | Compteurs de la limite de débit des Server Actions (par utilisateur et par action). |
 
 `Seizure.userId` référence `User.id`. L'index `[userId, date]` accélère le chargement du calendrier personnel. Les relations utilisent `onDelete: Cascade` pour supprimer les données dépendantes avec leur propriétaire.
 
@@ -58,5 +61,6 @@ Les fichiers de migration doivent être relus, committés avec le schéma et app
 - Toute requête de crise doit être filtrée par `userId` côté serveur.
 - Ne jamais utiliser un `userId` fourni par le navigateur pour autoriser un accès.
 - Valider les entrées avant `create`, `update` ou `delete`.
+- Les écritures de crises et de fiche d'urgence sont limitées en débit et en volume (voir [`API.md`](./API.md#limites-de-débit-et-de-volume)).
 - Les commandes destructives comme `migrate reset` nécessitent une confirmation explicite.
 - Les données médicales ne doivent pas être journalisées.

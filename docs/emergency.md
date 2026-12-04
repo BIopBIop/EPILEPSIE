@@ -6,8 +6,9 @@ Cette feature gère la fiche d'urgence : un document imprimable qui indique aux 
 
 | Fichier | Rôle |
 | --- | --- |
-| [`types.ts`](../features/emergency/types.ts) | Type `EmergencyCardData`, gestes par défaut (`DEFAULT_DO_LIST`, `DEFAULT_DONT_LIST`) et fiche vierge `BLANK_EMERGENCY_CARD`. |
-| [`actions.ts`](../features/emergency/actions.ts) | Server Action `saveEmergencyCard` : vérifie la session, valide puis enregistre la fiche (`upsert`). |
+| [`types.ts`](../features/emergency/types.ts) | Type `EmergencyCardData`, résultat `EmergencyCardSaveResult`, gestes par défaut (`DEFAULT_DO_LIST`, `DEFAULT_DONT_LIST`) et fiche vierge `BLANK_EMERGENCY_CARD`. |
+| [`actions.ts`](../features/emergency/actions.ts) | Server Action `saveEmergencyCard` : vérifie la session, applique la limite de débit, valide puis enregistre la fiche (`upsert`). |
+| [`limits.ts`](../features/emergency/limits.ts) | Limite de débit de l'enregistrement (`EMERGENCY_CARD_RATE_LIMIT` : 10 appels par minute). |
 | [`EmergencyCardView.tsx`](../features/emergency/EmergencyCardView.tsx) | Affichage imprimable de la fiche. Avec `blank`, les champs vides deviennent des lignes à remplir à la main. |
 | [`EmergencyCardForm.tsx`](../features/emergency/EmergencyCardForm.tsx) | Client Component : formulaire de saisie de la fiche. |
 | [`PrintButton.tsx`](../features/emergency/PrintButton.tsx) | Client Component : bouton qui appelle `window.print()`. |
@@ -29,10 +30,13 @@ La fiche est stockée dans le modèle Prisma `EmergencyCard` (une fiche au maxim
 `saveEmergencyCard` :
 
 1. récupère l'utilisateur depuis la session serveur, jamais depuis le navigateur ;
-2. nettoie chaque champ (`trim`) et applique une longueur maximale par champ ;
-3. exige le nom complet ;
-4. vérifie le format des numéros de téléphone ;
-5. crée ou met à jour la fiche de l'utilisateur.
+2. applique la limite de 10 enregistrements par minute (compteur en base, voir [`lib/rate-limit.ts`](../lib/rate-limit.ts)) ;
+3. nettoie chaque champ (`trim`) et applique une longueur maximale par champ ;
+4. exige le nom complet ;
+5. vérifie le format des numéros de téléphone ;
+6. crée ou met à jour la fiche de l'utilisateur et renvoie `{ ok: true }`.
+
+Si la limite est atteinte, l'action renvoie `{ ok: false, error }` (un message levé serait masqué par Next.js en production) et `EmergencyCardForm` l'affiche.
 
 ## Impression
 
@@ -43,4 +47,5 @@ Les éléments d'interface (navigation, footer, boutons, invitation) utilisent `
 | Fichier | Couverture |
 | --- | --- |
 | [`EmergencyCardView.test.tsx`](../features/emergency/EmergencyCardView.test.tsx) | Rendu de la fiche remplie et de la fiche vierge. |
+| [`actions.test.ts`](../features/emergency/actions.test.ts) | Session obligatoire, validation, utilisateur de la session et limite de débit par minute. |
 | [`e2e/acces-prive.spec.ts`](../e2e/acces-prive.spec.ts) | Fiche vierge accessible aux visiteurs, modification protégée. |

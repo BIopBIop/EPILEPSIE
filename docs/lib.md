@@ -9,7 +9,10 @@ lib/
 ├─ README.md
 ├─ prisma.ts       # Client Prisma partagé (adaptateur Neon)
 ├─ email.ts        # Envoi d'emails avec Resend
-└─ email.test.ts
+├─ email.test.ts
+├─ rate-limit.ts   # Limite de débit des Server Actions, stockée en base
+├─ rate-limit.test.ts
+└─ rate-limit.integration.test.ts
 ```
 
 ## Client Prisma
@@ -58,6 +61,23 @@ Règles de sécurité :
 - `label` doit être un texte fixe écrit dans le code, jamais une donnée utilisateur.
 
 Pendant les tests E2E, `RESEND_API_KEY` et `EMAIL_FROM` sont vidés : aucun vrai email n'est envoyé.
+
+## Limite de débit des Server Actions
+
+Le fichier [`rate-limit.ts`](../lib/rate-limit.ts) compte les appels d'une action par utilisateur dans la table `ActionRateLimit`.
+
+```ts
+import { consumeRateLimit, RATE_LIMIT_MESSAGE } from "@/lib/rate-limit";
+
+if (!(await consumeRateLimit(userId, "addSeizure", { max: 30, windowSeconds: 60 }))) {
+  return { ok: false, error: RATE_LIMIT_MESSAGE };
+}
+```
+
+- Fenêtre fixe : le compteur repart à 1 quand la fenêtre est écoulée.
+- Une seule requête SQL lit et met à jour le compteur, avec l'horloge de la base : le résultat reste correct avec des appels simultanés et plusieurs instances serverless.
+- `userId` doit venir de la session serveur. Les compteurs sont supprimés en cascade avec le compte.
+- Les valeurs des limites restent dans la feature concernée (`features/*/limits.ts`).
 
 ## Variables d'environnement
 

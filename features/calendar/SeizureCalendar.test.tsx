@@ -107,12 +107,15 @@ describe("ajout d'une crise", () => {
   it("en mode personnel : appelle addSeizure puis affiche la crise créée", async () => {
     const user = userEvent.setup();
     vi.mocked(addSeizure).mockResolvedValue({
-      id: "n1",
-      date: "2026-11-01",
-      time: "12:00",
-      type: "Absence",
-      duration: "Non précisée",
-      trigger: "Aucun identifié",
+      ok: true,
+      seizure: {
+        id: "n1",
+        date: "2026-11-01",
+        time: "12:00",
+        type: "Absence",
+        duration: "Non précisée",
+        trigger: "Aucun identifié",
+      },
     });
     render(<SeizureCalendar mode="personal" initialSeizures={[]} initialYear={2026} initialMonth={10} />);
 
@@ -128,6 +131,20 @@ describe("ajout d'une crise", () => {
       trigger: "Aucun identifié",
     });
     expect(await screen.findByText("Absence à 12:00")).toBeTruthy();
+  });
+
+  it("affiche le message du serveur quand une limite est atteinte et garde le formulaire", async () => {
+    const user = userEvent.setup();
+    vi.mocked(addSeizure).mockResolvedValue({ ok: false, error: "Limite de 10 000 crises atteinte." });
+    render(<SeizureCalendar mode="personal" initialSeizures={[]} initialYear={2026} initialMonth={10} />);
+
+    await user.click(day(1));
+    await user.click(screen.getByRole("button", { name: "+ Noter une crise" }));
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe("Limite de 10 000 crises atteinte.");
+    expect(screen.queryByText("Absence à 12:00")).toBeNull();
+    expect(screen.getByRole("button", { name: "Enregistrer" })).toBeTruthy();
   });
 
   it("affiche une erreur quand l'enregistrement échoue", async () => {
@@ -321,7 +338,7 @@ describe("modification d'une crise", () => {
 
   it("en mode personnel : appelle updateSeizure et affiche les nouvelles valeurs", async () => {
     const user = userEvent.setup();
-    vi.mocked(updateSeizure).mockResolvedValue({ ...crise, duration: "45 s" });
+    vi.mocked(updateSeizure).mockResolvedValue({ ok: true, seizure: { ...crise, duration: "45 s" } });
     renderWithCrise();
 
     await startEditing(user);
