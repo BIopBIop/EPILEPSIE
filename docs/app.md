@@ -2,6 +2,8 @@
 
 Le dossier `app` contient les routes et les fichiers spécifiques à l'App Router de Next.js. Chaque dossier qui contient un `page.tsx` devient une route accessible depuis le navigateur.
 
+Les pages restent fines : elles vérifient la session si nécessaire, chargent les données côté serveur et délèguent l'affichage aux composants des [`../features/`](../features/).
+
 ## Arborescence
 
 ```text
@@ -11,9 +13,22 @@ app/
 ├─ globals.css
 ├─ about/page.tsx
 ├─ contact/page.tsx
+├─ articles/page.tsx
+├─ associations/page.tsx
+├─ annuaire/page.tsx
+├─ traitements/page.tsx
+├─ confidentialite/page.tsx
+├─ mentions-legales/page.tsx
 ├─ connexion/page.tsx
 ├─ inscription/page.tsx
+├─ mot-de-passe-oublie/page.tsx
+├─ reinitialiser-mot-de-passe/page.tsx
 ├─ calendrier/page.tsx
+├─ statistiques/page.tsx
+├─ compte/page.tsx
+├─ urgence/
+│  ├─ page.tsx
+│  └─ modifier/page.tsx
 ├─ api/auth/[...all]/route.ts
 └─ generated/prisma/       # client Prisma généré, ignoré par Git
 ```
@@ -22,58 +37,86 @@ app/
 
 | Fichier | Rôle |
 | --- | --- |
-| [`layout.tsx`](./layout.tsx) | Layout global : police, navigation, contenu principal et footer. |
-| [`page.tsx`](./page.tsx) | Page d'accueil avec le calendrier de démonstration. |
-| [`globals.css`](./globals.css) | Styles CSS globaux et styles Tailwind. |
-| [`calendrier/page.tsx`](./calendrier/page.tsx) | Page privée du calendrier personnel. |
-| [`api/auth/[...all]/route.ts`](./api/auth/[...all]/route.ts) | Route catch-all utilisée par Better Auth. |
-| [`generated/prisma/`](./generated/prisma/) | Client Prisma généré automatiquement. Ne pas modifier manuellement. |
+| [`layout.tsx`](../app/layout.tsx) | Layout global (`lang="fr"`) : navigation, contenu principal et footer. |
+| [`page.tsx`](../app/page.tsx) | Page d'accueil avec le calendrier de démonstration. |
+| [`globals.css`](../app/globals.css) | Styles CSS globaux et styles Tailwind. |
+| [`api/auth/[...all]/route.ts`](../app/api/auth/[...all]/route.ts) | Route catch-all utilisée par Better Auth. |
+| [`generated/prisma/`](../app/generated/prisma/) | Client Prisma généré automatiquement. Ne pas modifier manuellement. |
 
 ## Routes disponibles
 
-| URL | Fichier | Accès |
+### Pages publiques
+
+| URL | Fichier | Contenu |
 | --- | --- | --- |
-| `/` | [`page.tsx`](./page.tsx) | Public, calendrier de démonstration. |
-| `/about` | [`about/page.tsx`](./about/page.tsx) | Public. |
-| `/contact` | [`contact/page.tsx`](./contact/page.tsx) | Public. |
-| `/connexion` | [`connexion/page.tsx`](./connexion/page.tsx) | Public. |
-| `/inscription` | [`inscription/page.tsx`](./inscription/page.tsx) | Public. |
-| `/calendrier` | [`calendrier/page.tsx`](./calendrier/page.tsx) | Privé, réservé aux utilisateurs connectés. |
-| `/api/auth/*` | [`api/auth/[...all]/route.ts`](./api/auth/[...all]/route.ts) | API Better Auth. |
+| `/` | [`page.tsx`](../app/page.tsx) | Calendrier de démonstration avec des données fictives. |
+| `/about` | [`about/page.tsx`](../app/about/page.tsx) | À propos (titre seul pour l'instant). |
+| `/contact` | [`contact/page.tsx`](../app/contact/page.tsx) | Contact (titre seul pour l'instant). |
+| `/articles` | [`articles/page.tsx`](../app/articles/page.tsx) | Articles d'Épilepsie-France et de la FFRE. |
+| `/associations` | [`associations/page.tsx`](../app/associations/page.tsx) | Associations par pays. |
+| `/annuaire` | [`annuaire/page.tsx`](../app/annuaire/page.tsx) | Annuaires officiels et centres spécialisés. |
+| `/traitements` | [`traitements/page.tsx`](../app/traitements/page.tsx) | Familles de traitements. 404 en production tant qu'une fiche n'a pas de relecture médicale. |
+| `/confidentialite` | [`confidentialite/page.tsx`](../app/confidentialite/page.tsx) | Politique de confidentialité (des champs restent `[À COMPLÉTER]`). |
+| `/mentions-legales` | [`mentions-legales/page.tsx`](../app/mentions-legales/page.tsx) | Mentions légales (des champs restent `[À COMPLÉTER]`). |
+| `/urgence` | [`urgence/page.tsx`](../app/urgence/page.tsx) | Fiche d'urgence : vierge pour un visiteur, personnelle pour un utilisateur connecté. |
 
-## Calendrier personnel
+### Authentification
 
-La page [`calendrier/page.tsx`](./calendrier/page.tsx) est un Server Component. Elle :
+| URL | Fichier | Contenu |
+| --- | --- | --- |
+| `/connexion` | [`connexion/page.tsx`](../app/connexion/page.tsx) | Connexion, et bouton de connexion de développement si activé. |
+| `/inscription` | [`inscription/page.tsx`](../app/inscription/page.tsx) | Création de compte. |
+| `/mot-de-passe-oublie` | [`mot-de-passe-oublie/page.tsx`](../app/mot-de-passe-oublie/page.tsx) | Demande d'un lien de réinitialisation. |
+| `/reinitialiser-mot-de-passe` | [`reinitialiser-mot-de-passe/page.tsx`](../app/reinitialiser-mot-de-passe/page.tsx) | Nouveau mot de passe à partir du `token` de l'URL. |
+| `/api/auth/*` | [`api/auth/[...all]/route.ts`](../app/api/auth/[...all]/route.ts) | API Better Auth. |
 
-1. récupère la session avec Better Auth ;
-2. redirige vers `/connexion` si l'utilisateur n'est pas connecté ;
-3. récupère uniquement les crises appartenant à l'utilisateur connecté ;
-4. transmet les données initiales au composant client `SeizureCalendar`.
+### Pages privées
 
-La connexion à Prisma est centralisée dans [`../lib/prisma.ts`](../lib/prisma.ts). Ce fichier utilise l'adaptateur Neon et `DATABASE_URL` pour créer le client Prisma.
+| URL | Fichier | Contenu |
+| --- | --- | --- |
+| `/calendrier` | [`calendrier/page.tsx`](../app/calendrier/page.tsx) | Calendrier personnel et export PDF. |
+| `/statistiques` | [`statistiques/page.tsx`](../app/statistiques/page.tsx) | Statistiques personnelles. |
+| `/compte` | [`compte/page.tsx`](../app/compte/page.tsx) | Informations du compte, export JSON, suppression du compte. |
+| `/urgence/modifier` | [`urgence/modifier/page.tsx`](../app/urgence/modifier/page.tsx) | Saisie de la fiche d'urgence. |
+
+## Protection des pages privées
+
+La protection se fait en deux niveaux :
+
+1. [`../proxy.ts`](../proxy.ts) redirige vers `/connexion` toute requête sans cookie de session sur `/calendrier`, `/statistiques`, `/compte` et `/urgence/modifier`. Ce contrôle est rapide mais ne valide pas la session.
+2. Chaque page appelle `auth.api.getSession(...)` côté serveur et redirige vers `/connexion` si la session est absente ou invalide. C'est ce contrôle qui fait foi.
+
+Exemple avec [`calendrier/page.tsx`](../app/calendrier/page.tsx) :
 
 ```ts
+await connection(); // la page dépend de la requête : pas de pré-rendu
+
 const session = await auth.api.getSession({ headers: await headers() });
 if (!session) redirect("/connexion");
 
 const seizures = await prisma.seizure.findMany({
   where: { userId: session.user.id },
+  select: { id: true, date: true, time: true, type: true, duration: true, trigger: true },
+  orderBy: [{ date: "asc" }, { time: "asc" }],
 });
 ```
+
+Le projet active `cacheComponents` : le contenu qui dépend de la requête (session, cookies, `searchParams`) est placé dans un composant asynchrone entouré de `<Suspense>`.
 
 ## Conventions
 
 - Les composants sont des Server Components par défaut.
 - Ajouter `"use client"` uniquement lorsqu'un composant utilise un état, un effet ou des événements navigateur.
 - Les composants fonctionnels sont regroupés dans [`../features/`](../features/).
-- Les composants de structure partagée sont dans [`../components/layout/`](../components/layout/).
-- Les accès à Prisma et aux données privées restent côté serveur.
+- Les composants de structure partagée sont dans [`../components/`](../components/).
+- Les accès à Prisma et aux données privées restent côté serveur, avec un `select` explicite.
+- Une nouvelle page privée doit être ajoutée au `matcher` de [`../proxy.ts`](../proxy.ts) et vérifier elle-même la session.
 - Utiliser l'alias `@/` pour les imports internes.
 - Ne jamais exposer `DATABASE_URL`, `BETTER_AUTH_SECRET` ou une autre variable secrète au navigateur.
 
 ## Génération Prisma
 
-Le dossier [`generated/prisma/`](./generated/prisma/) est produit par `prisma generate` et ignoré par Git. Après une modification du schéma Prisma, régénérer le client avec :
+Le dossier [`generated/prisma/`](../app/generated/prisma/) est produit par `prisma generate` et ignoré par Git. Après une modification du schéma Prisma, régénérer le client avec :
 
 ```bash
 pnpm exec prisma generate

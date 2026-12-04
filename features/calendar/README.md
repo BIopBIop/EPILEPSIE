@@ -6,12 +6,14 @@ Cette feature regroupe le calendrier de suivi des crises d'épilepsie, la persis
 
 | Fichier | Rôle |
 | --- | --- |
-| [`SeizureCalendar.tsx`](./SeizureCalendar.tsx) | Composant client d'affichage et d'interaction avec le calendrier. |
-| [`actions.ts`](./actions.ts) | Server Actions pour ajouter, modifier et supprimer une crise. |
+| [`SeizureCalendar.tsx`](./SeizureCalendar.tsx) | Client Component d'affichage et d'interaction avec le calendrier. |
+| [`actions.ts`](./actions.ts) | Server Actions `addSeizure`, `updateSeizure` et `deleteSeizure`. |
+| [`validate-date.ts`](./validate-date.ts) | `isValidDateKey` et `assertValidSeizureDate` : date existante, année ≥ 1900, au plus 1 jour dans le futur. |
+| [`period.ts`](./period.ts) | `subtractMonths` : calcul des périodes d'export sans débordement de fin de mois. |
 | [`types.ts`](./types.ts) | Type partagé `Seizure`. |
-| [`options.ts`](./options.ts) | Types de crises et déclencheurs proposés dans les formulaires. |
+| [`options.ts`](./options.ts) | Types de crises (`SEIZURE_TYPES`) et déclencheurs (`SEIZURE_TRIGGERS`) proposés et acceptés. |
 | [`demo-data.ts`](./demo-data.ts) | Données fictives utilisées sur la page d'accueil. |
-| [`export-pdf.ts`](./export-pdf.ts) | Génération du journal PDF pour le médecin. |
+| [`export-pdf.ts`](./export-pdf.ts) | Génération du journal PDF pour le médecin (`exportSeizuresPdf`, `buildSummaryLines`, `countBy`). |
 
 ## Modes d'utilisation
 
@@ -20,6 +22,7 @@ Cette feature regroupe le calendrier de suivi des crises d'épilepsie, la persis
 La page d'accueil utilise le calendrier avec `mode="demo"` :
 
 - les données initiales viennent de [`demo-data.ts`](./demo-data.ts) ;
+- le calendrier s'ouvre sur novembre 2026 (valeurs fixes pour un rendu déterministe) ;
 - les ajouts, modifications et suppressions restent uniquement en mémoire ;
 - aucune donnée n'est enregistrée dans la base.
 
@@ -27,10 +30,10 @@ La page d'accueil utilise le calendrier avec `mode="demo"` :
 
 La page `/calendrier` utilise `mode="personal"` :
 
-- l'utilisateur doit être connecté ;
-- les crises sont chargées depuis PostgreSQL avec Prisma ;
+- l'utilisateur doit être connecté (le [`proxy.ts`](../../proxy.ts) vérifie le cookie, la page vérifie la session) ;
+- les crises sont chargées depuis PostgreSQL, filtrées par `userId` ;
 - les ajouts, modifications et suppressions passent par les Server Actions ;
-- l'utilisateur peut exporter les crises en PDF.
+- l'utilisateur peut exporter ses crises en PDF.
 
 ## Modèle `Seizure`
 
@@ -49,9 +52,14 @@ type Seizure = {
 
 - **Ajout** : le bouton « Noter une crise » ouvre le formulaire pour le jour sélectionné.
 - **Modification** : le bouton « Modifier » d'une crise ouvre le même formulaire, pré-rempli. L'heure, le type, la durée et le déclencheur sont modifiables ; la date ne l'est pas. Changer de jour ou de mois, ou cliquer sur « Annuler », abandonne la modification.
-- **Suppression** : le bouton « Supprimer » ouvre une fenêtre de confirmation basée sur le composant partagé [`Dialog`](../components/ui/Dialog.tsx), avec « Annuler » focalisé par défaut.
+- **Suppression** : le bouton « Supprimer » ouvre une fenêtre de confirmation basée sur le composant partagé [`Dialog`](../../components/ui/Dialog.tsx), avec « Annuler » focalisé par défaut.
 
-La validation des champs est centralisée dans `validateInput` (`actions.ts`) et partagée par l'ajout et la modification.
+La validation est centralisée dans `validateInput` (`actions.ts`) et partagée par l'ajout et la modification :
+
+- date valide via `assertValidSeizureDate` ;
+- heure au format `HH:MM` ;
+- type et déclencheur présents dans [`options.ts`](./options.ts) ;
+- durée tronquée à 50 caractères, « Non précisée » si vide.
 
 ## Sécurité des données
 
@@ -66,14 +74,14 @@ La modification et la suppression utilisent le couple `id` + `userId` afin d'emp
 
 ## Export PDF
 
-L'export est chargé dynamiquement uniquement lorsque l'utilisateur clique sur le bouton. Les périodes disponibles sont :
+L'export (jsPDF et jspdf-autotable) est chargé dynamiquement uniquement lorsque l'utilisateur clique sur le bouton. Les périodes disponibles sont :
 
 - le mois affiché ;
 - les trois derniers mois ;
 - les six derniers mois ;
 - toutes les crises.
 
-Le document contient un résumé par type et déclencheur, ainsi que le détail des crises.
+Le document contient un résumé (total, durée moyenne, détail par mois avec les mois vides, répartition par type et par déclencheur) puis le détail des crises. Un message s'affiche s'il n'y a aucune crise sur la période.
 
 ## Exemple d'utilisation
 
@@ -87,3 +95,14 @@ Le document contient un résumé par type et déclencheur, ainsi que le détail 
   initialMonth={10}
 />
 ```
+
+## Tests
+
+| Fichier | Couverture |
+| --- | --- |
+| [`SeizureCalendar.test.tsx`](./SeizureCalendar.test.tsx) | Navigation entre les mois, compteur mensuel, ajout en mode démo et personnel. |
+| [`actions.test.ts`](./actions.test.ts) | Session obligatoire, normalisation de la durée, `userId` imposé par la session. |
+| [`actions.integration.test.ts`](./actions.integration.test.ts) | Isolation réelle des crises entre deux utilisateurs sur la base de test. |
+| [`validate-date.test.ts`](./validate-date.test.ts), [`period.test.ts`](./period.test.ts) | Dates invalides, tolérance de fuseau, fins de mois et années bissextiles. |
+| [`export-pdf.test.ts`](./export-pdf.test.ts), [`count-by.test.ts`](./count-by.test.ts) | Résumé du PDF et comptages. |
+| [`e2e/calendrier.spec.ts`](../../e2e/calendrier.spec.ts), [`e2e/export-pdf.spec.ts`](../../e2e/export-pdf.spec.ts) | Persistance, modification, suppression, isolation entre comptes et téléchargement du PDF. |

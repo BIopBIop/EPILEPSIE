@@ -90,8 +90,24 @@ jobs:
       - name: Tests d'integration
         run: pnpm test:integration
 
+      # Pas de `--with-deps` : il passe par apt, dont le miroir Azure se fige au hasard
+      # en plein téléchargement et bloquait le job jusqu'à son timeout. Les bibliothèques
+      # système de Chromium sont déjà présentes sur ubuntu-latest ; seul le navigateur est
+      # téléchargé (CDN Playwright) et mis en cache par version. Si une bibliothèque venait
+      # à manquer, Playwright l'indique explicitement au lancement des tests e2e.
+      - name: Lire la version de Playwright
+        id: playwright
+        run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+      - name: Mettre en cache le navigateur Playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
       - name: Installer le navigateur Playwright
-        run: pnpm exec playwright install --with-deps chromium
+        timeout-minutes: 5
+        run: pnpm exec playwright install chromium
 
       - name: Tests e2e
         run: pnpm test:e2e

@@ -1,41 +1,63 @@
 # Calendrier Épilepsie
 
-Application web de suivi des crises d'épilepsie. Elle permet de consulter un calendrier de démonstration, de créer un compte, puis d'enregistrer ses crises dans un calendrier personnel et d'exporter un journal PDF pour son médecin.
+> **Statut :** le design n'est pas encore commencé, seules les fonctionnalités sont en place.
 
-> Les données manipulées peuvent être des données de santé sensibles. Cette application est un projet en développement et ne remplace pas un dispositif médical ni un avis médical.
+Application web de suivi des crises d'épilepsie. Elle permet de consulter un calendrier de démonstration, de créer un compte, d'enregistrer ses crises dans un calendrier personnel, de suivre ses statistiques, de préparer une fiche d'urgence imprimable et d'exporter un journal PDF pour son médecin.
+
+> Les données manipulées peuvent être des données de santé sensibles. Cette application est un projet en développement et ne remplace ni un dispositif médical ni un avis médical.
+
+**Vous souhaitez contribuer ?** Le projet est open source et accueille les contributions : commencez par [`CONTRIBUTING.md`](../CONTRIBUTING.md) et les issues [`good first issue`](https://github.com/Pousset/EPILEPSIE/labels/good%20first%20issue). Pour une faille de sécurité, suivez [`SECURITY.md`](../SECURITY.md).
 
 ## Fonctionnalités
 
-- Page d'accueil avec un calendrier de démonstration et des données fictives.
-- Inscription et connexion par email et mot de passe.
-- Calendrier personnel protégé par authentification.
-- Ajout d'une crise avec date, heure, type, durée et déclencheur.
-- Suppression d'une crise appartenant à l'utilisateur connecté.
-- Export PDF selon plusieurs périodes : mois affiché, trois mois, six mois ou toutes les crises.
-- Interface en français et responsive.
-- Navigation adaptée à l'état de la session.
-- Base PostgreSQL hébergée sur Neon avec Prisma.
-- Déploiement Docker possible grâce à une image Next.js standalone.
+### Suivi personnel (compte requis)
+
+- Calendrier personnel : ajout, modification et suppression de crises (date, heure, type, durée, déclencheur).
+- Export PDF du journal sur le mois affiché, trois mois, six mois ou toutes les crises, avec un résumé statistique.
+- Page de statistiques : total, répartition par type et déclencheur, crises par mois, durée moyenne, jours depuis la dernière crise.
+- Fiche d'urgence personnelle, modifiable et imprimable.
+- Page « Mon compte » : export de toutes ses données en JSON et suppression définitive du compte.
+
+### Accès public
+
+- Accueil avec un calendrier de démonstration et des données fictives.
+- Fiche d'urgence vierge à imprimer et à remplir à la main.
+- Articles d'Épilepsie-France et de la Fondation Française pour la Recherche sur l'Épilepsie.
+- Associations, annuaire des centres spécialisés et présentation des traitements (France, Belgique, Suisse).
+- Politique de confidentialité et mentions légales.
+
+### Compte et sécurité
+
+- Inscription et connexion par email et mot de passe, avec vérification obligatoire de l'adresse email.
+- Réinitialisation du mot de passe par email (Resend).
+- Connexion de développement en un clic, désactivée en production.
+- Pages privées protégées par un proxy et par une vérification de session côté serveur.
+- En-têtes de sécurité HTTP et politique de sécurité du contenu (CSP) restrictive.
 
 ## Stack technique
 
 | Technologie | Utilisation |
 | --- | --- |
-| [Next.js](https://nextjs.org/) 16 | Framework React et App Router. |
+| [Next.js](https://nextjs.org/) 16 | Framework React, App Router, `cacheComponents`. |
 | [React](https://react.dev/) 19 | Interface utilisateur. |
 | [TypeScript](https://www.typescriptlang.org/) | Typage du code. |
-| [Tailwind CSS](https://tailwindcss.com/) | Styles et mise en page. |
-| [Better Auth](https://www.better-auth.com/) | Inscription, connexion et sessions. |
+| [Tailwind CSS](https://tailwindcss.com/) 4 | Styles et mise en page. |
+| [Better Auth](https://www.better-auth.com/) | Inscription, connexion, sessions, vérification d'email, suppression de compte. |
 | [Prisma](https://www.prisma.io/) 7 | ORM et migrations PostgreSQL. |
 | [Neon](https://neon.tech/) | PostgreSQL serverless. |
-| [jsPDF](https://github.com/parallax/jsPDF) | Génération des exports PDF. |
+| [Resend](https://resend.com/) | Envoi des emails transactionnels. |
+| [jsPDF](https://github.com/parallax/jsPDF) + jspdf-autotable | Génération des exports PDF. |
+| [sanitize-html](https://github.com/apostrophecms/sanitize-html) | Nettoyage du HTML des articles externes. |
+| [Vitest](https://vitest.dev/) + Testing Library | Tests unitaires et d'intégration. |
+| [Playwright](https://playwright.dev/) | Tests de bout en bout (E2E). |
 | Docker | Construction et exécution en production. |
 
 ## Prérequis
 
 - Node.js 22 ou version compatible avec Next.js 16.
 - pnpm 11 recommandé, car le projet utilise `pnpm-lock.yaml`.
-- Un projet PostgreSQL, recommandé avec [Neon](https://neon.tech/).
+- Un projet PostgreSQL, recommandé avec [Neon](https://neon.tech/), et une seconde base ou branche dédiée aux tests.
+- Un compte [Resend](https://resend.com/) pour envoyer de vrais emails (facultatif en développement).
 - Git pour récupérer le projet et versionner les migrations.
 
 Vérifier les versions installées :
@@ -51,31 +73,27 @@ Depuis la racine du projet :
 
 ```bash
 pnpm install
-pnpm exec prisma generate
-pnpm dev
+pnpm exec prisma migrate deploy
 ```
-
-L'application est ensuite disponible à l'adresse [http://localhost:3000](http://localhost:3000).
 
 Le script `postinstall` lance automatiquement `prisma generate` après l'installation des dépendances.
 
 ## Variables d'environnement
 
-Créer un fichier `.env` à partir de [`.env.example`](./.env.example) :
+Créer un fichier `.env` à partir de [`.env.example`](../.env.example) et `.env.test` à partir de [`.env.test.example`](../.env.test.example).
 
-```env
-# URL avec pooler, utilisée par l'application
-DATABASE_URL="postgresql://utilisateur:motdepasse@hote-pooler.neon.tech/neondb?sslmode=require"
+| Variable | Fichier | Utilisation |
+| --- | --- | --- |
+| `DATABASE_URL` | `.env` | URL Neon avec pooler, utilisée par l'application. |
+| `DATABASE_URL_UNPOOLED` | `.env` | URL directe, utilisée par Prisma pour les migrations et Prisma Studio. |
+| `BETTER_AUTH_SECRET` | `.env` | Secret aléatoire de Better Auth. |
+| `BETTER_AUTH_URL` | `.env` | URL complète de l'application, par exemple `http://localhost:3000`. |
+| `RESEND_API_KEY` | `.env` | Clé Resend. Sans elle, aucun email n'est envoyé. |
+| `EMAIL_FROM` | `.env` | Expéditeur des emails, sur un domaine vérifié dans Resend. |
+| `ENABLE_DEV_LOGIN` | `.env` | `true` pour afficher la connexion de développement (jamais active en production). |
+| `DATABASE_URL_TEST` | `.env.test` | Base dédiée aux tests d'intégration et E2E. Doit être différente de `DATABASE_URL`. |
 
-# URL directe, utilisée par Prisma pour les migrations et Prisma Studio
-DATABASE_URL_UNPOOLED="postgresql://utilisateur:motdepasse@hote.neon.tech/neondb?sslmode=require"
-
-# Secret aléatoire pour Better Auth
-BETTER_AUTH_SECRET=""
-
-# URL complète de l'application
-BETTER_AUTH_URL="http://localhost:3000"
-```
+Les autres variables de `.env.example` (`NEON_*`, `AWS_*`) sont fournies par Neon et ne sont pas utilisées par le code actuel.
 
 Générer un secret Better Auth avec Node.js :
 
@@ -83,7 +101,15 @@ Générer un secret Better Auth avec Node.js :
 node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ```
 
-Ne jamais commiter `.env`, une URL PostgreSQL réelle ou un secret d'authentification.
+Ne jamais commiter `.env`, `.env.test`, une URL PostgreSQL réelle ou un secret.
+
+## Lancer le serveur en développement
+
+```bash
+pnpm dev
+```
+
+L'application est disponible à l'adresse [http://localhost:3000](http://localhost:3000). Le bouton « Connexion de développement » apparaît sur `/connexion` lorsque `ENABLE_DEV_LOGIN=true`.
 
 ## Commandes disponibles
 
@@ -93,15 +119,16 @@ Ne jamais commiter `.env`, une URL PostgreSQL réelle ou un secret d'authentific
 | `pnpm build` | Compile et génère le build de production. |
 | `pnpm start` | Lance le build de production. |
 | `pnpm lint` | Lance ESLint. |
-| `pnpm test` | Lance les tests unitaires Vitest. |
-| `pnpm run test:integration` | Lance les tests d'intÃ©gration avec la base de test. |
-| `pnpm run test:e2e` | Lance les parcours navigateur Playwright sur le port 3100. |
+| `pnpm test` | Lance les tests unitaires (Vitest). |
+| `pnpm test:watch` | Lance les tests unitaires en mode surveillance. |
+| `pnpm test:integration` | Lance les tests d'intégration sur la base `DATABASE_URL_TEST`. |
+| `pnpm test:e2e` | Lance les tests Playwright sur la base `DATABASE_URL_TEST`. |
 | `pnpm install` | Installe les dépendances et génère le client Prisma. |
 | `pnpm exec prisma generate` | Régénère le client Prisma. |
 | `pnpm exec prisma validate` | Vérifie le schéma Prisma. |
 | `pnpm exec prisma format` | Formate le schéma Prisma. |
 | `pnpm exec prisma migrate dev --name nom` | Crée et applique une migration en développement. |
-| `pnpm exec prisma migrate deploy` | Applique les migrations en production. |
+| `pnpm exec prisma migrate deploy` | Applique les migrations. |
 | `pnpm exec prisma migrate status` | Affiche l'état des migrations. |
 | `pnpm run prisma:studio` | Ouvre Prisma Studio. |
 
@@ -109,76 +136,166 @@ Avant une livraison, exécuter au minimum :
 
 ```bash
 pnpm lint
+pnpm test
 pnpm build
 ```
 
-Pour les modifications touchant l'authentification ou le calendrier, exÃ©cuter aussi `pnpm test`, puis `pnpm run test:e2e` avec un fichier `.env.test` configurÃ©. La stratÃ©gie complÃ¨te est dÃ©crite dans [`e2e.md`](./e2e.md).
+## Tests
+
+| Niveau | Outil | Emplacement | Configuration |
+| --- | --- | --- | --- |
+| Unitaires | Vitest + Testing Library | `**/*.test.ts(x)`, à côté du code | [`vitest.config.mts`](../vitest.config.mts) |
+| Intégration | Vitest + Prisma | `**/*.integration.test.ts` | [`vitest.integration.config.mts`](../vitest.integration.config.mts) |
+| E2E | Playwright (Chromium) | [`e2e/`](../e2e/) | [`playwright.config.ts`](../playwright.config.ts) |
+
+- Les tests d'intégration et E2E refusent de démarrer si `DATABASE_URL_TEST` manque ou est identique à la vraie base.
+- Les tests E2E lancent Next.js sur le port `3100`, avec un seul worker, `ENABLE_DEV_LOGIN=true` et l'envoi d'emails désactivé.
+- Les comptes créés pendant les tests E2E ont une adresse en `@e2e.local` et sont supprimés à la fin de la suite.
+
+Détails : [`docs/e2e.md`](./e2e.md).
+
+## Intégration continue
+
+Le workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) s'exécute sur les push et pull requests vers `Dev` et `main` :
+
+1. **Vérifications** : `prisma validate`, `pnpm lint`, `pnpm test` et `pnpm build`, avec des variables factices.
+2. **Tests d'intégration et E2E** : sur la base Neon de test (secret `DATABASE_URL_TEST`), une exécution à la fois. Ignoré pour les PR venant d'un fork.
+3. **Audit des dépendances** : `pnpm audit --prod`, non bloquant.
+
+Le workflow [`.github/workflows/main-source.yml`](../.github/workflows/main-source.yml) n'accepte que les pull requests de la branche `Dev` vers `main`. [Dependabot](../.github/dependabot.yml) propose les mises à jour de dépendances.
+
+## Workflow Git
+
+Les développements se font sur une branche d'issue créée depuis `Dev`, fusionnée dans `Dev` par pull request, puis `Dev` est fusionnée dans `main` par le propriétaire. Les deux branches sont protégées : PR obligatoire, CI verte et validation du propriétaire. Le circuit complet est décrit dans [`CONTRIBUTING.md`](../CONTRIBUTING.md), les réglages GitHub dans [`docs/GOUVERNANCE.md`](./GOUVERNANCE.md).
+
+### Les 3 méthodes de merge
+
+| Méthode | Résultat | Utilisation dans le projet |
+| --- | --- | --- |
+| `Rebase and merge` | Conserve tous les commits individuels, sans commit de merge. | Branche d'issue → `Dev` : tous les commits arrivent sur `Dev`. |
+| `Squash and merge` | Un seul commit avec le nom choisi. | `Dev` → `main` : tous les commits sont regroupés en un seul sur `main`. |
+| `Create a merge commit` | Ajoute un commit de merge. | `main` → `Dev`, uniquement pour la resynchronisation après un squash. |
+
+La branche par défaut est `main` : une issue est fermée lorsque la PR `Dev` → `main` qui contient `Closes #N` est fusionnée.
+
+### Envoyer `Dev` sur `main`
+
+1. Voir les commits qui partiront sur `main` :
+
+   ```bash
+   git fetch origin
+   git log --oneline origin/main..origin/Dev
+   ```
+
+2. Sur GitHub, ouvrir une pull request avec **base : `main`** et **compare : `Dev`**. Le titre devient l'unique commit sur `main` ; la description liste les changements et un `Closes #N` par issue.
+3. Attendre que la CI soit verte, puis fusionner avec **Squash and merge**. Ne pas supprimer la branche `Dev` si GitHub le propose.
+
+### Synchroniser `Dev` avec `main`
+
+Après un « Squash and merge », `main` contient un commit que `Dev` ne connaît pas. Sans resynchronisation, la PR suivante vers `main` reprendrait les anciens commits. `Dev` étant protégée, la synchronisation passe par une pull request :
+
+1. Sur GitHub, ouvrir une pull request avec **base : `Dev`** et **compare : `main`**, titre `ci: resynchroniser Dev avec main`.
+2. Fusionner avec **Create a merge commit** (jamais en squash ni en rebase).
+3. Mettre à jour `Dev` en local et vérifier :
+
+   ```bash
+   git switch Dev
+   git pull
+   git status -sb
+   git log --oneline --graph --decorate -10
+   ```
+
+`git log --oneline origin/main..origin/Dev` ne doit plus afficher d'ancien commit.
 
 ## Architecture
 
 ```text
-SITE/
+EPILEPSIE/
 ├─ app/                         # Routes Next.js App Router
-│  ├─ about/
 │  ├─ api/auth/[...all]/        # Route Better Auth
-│  ├─ calendrier/               # Calendrier personnel
-│  ├─ connexion/
-│  ├─ inscription/
+│  ├─ calendrier/ statistiques/ compte/ urgence/modifier/   # Pages privées
+│  ├─ urgence/ articles/ associations/ annuaire/ traitements/
+│  ├─ connexion/ inscription/ mot-de-passe-oublie/ reinitialiser-mot-de-passe/
+│  ├─ about/ contact/ confidentialite/ mentions-legales/
 │  ├─ layout.tsx
 │  ├─ page.tsx
 │  └─ globals.css
 ├─ features/                    # Fonctionnalités métier
-│  ├─ auth/
-│  └─ calendar/
+│  ├─ account/                  # Export et suppression du compte
+│  ├─ articles/                 # Articles externes
+│  ├─ auth/                     # Authentification
+│  ├─ calendar/                 # Calendrier et export PDF
+│  ├─ emergency/                # Fiche d'urgence
+│  ├─ information/              # Associations, annuaire, traitements
+│  └─ stats/                    # Statistiques
 ├─ components/                  # Composants d'interface partagés
-│  └─ layout/
+│  ├─ layout/                   # Navbar, UserMenu, Footer, EmergencyButton
+│  └─ ui/                       # Dialog
 ├─ lib/                         # Infrastructure partagée
-│  └─ prisma.ts
+│  ├─ prisma.ts
+│  └─ email.ts
 ├─ prisma/                      # Schéma et migrations
-│  ├─ schema.prisma
-│  └─ migrations/
+├─ e2e/                         # Tests Playwright
+├─ docs/                        # Documentation centralisée
+├─ .agents/                     # Skills destinés aux assistants IA
+├─ .github/                     # CI, Dependabot, CODEOWNERS, gabarits de PR et d'issues
+├─ public/                      # Fichiers statiques
 ├─ app/generated/prisma/        # Client généré, ignoré par Git
+├─ proxy.ts                     # Redirection des pages privées sans cookie
+├─ next.config.ts               # Standalone, cacheComponents, en-têtes de sécurité
+├─ prisma7.config.ts            # Configuration CLI Prisma
 ├─ Dockerfile
 ├─ compose.yaml
-├─ next.config.ts
-├─ prisma7.config.ts
-└─ proxy.ts
+├─ CONTRIBUTING.md              # Guide de contribution
+├─ SECURITY.md                  # Signalement des failles
+└─ CODE_OF_CONDUCT.md           # Code de conduite
 ```
 
 ## Rôle des dossiers
 
 | Dossier | Utilité | Ce qu'on y place |
 | --- | --- | --- |
-| [`app/`](./app/) | Routes Next.js et structure de l'application. | `page.tsx`, `layout.tsx`, routes API, styles globaux et fichiers propres à l'App Router. |
-| [`features/`](./features/) | Fonctionnalités métier autonomes. | Authentification, calendrier, composants métier, Server Actions, types et utilitaires propres à une feature. |
-| [`components/`](./components/) | Composants d'interface réutilisables. | Navigation, footer et composants partagés par plusieurs routes ou features. |
-| [`lib/`](./lib/) | Infrastructure technique partagée. | Client Prisma, clients externes, configurations et utilitaires techniques sans interface utilisateur. |
-| [`prisma/`](./prisma/) | Modèle et évolution de la base de données. | `schema.prisma`, migrations et configuration du fournisseur PostgreSQL. |
+| [`app/`](../app/) | Routes Next.js et structure de l'application. | `page.tsx`, `layout.tsx`, routes API, styles globaux et fichiers propres à l'App Router. |
+| [`features/`](../features/) | Fonctionnalités métier autonomes. | Composants métier, Server Actions, types, utilitaires et tests propres à une feature. |
+| [`components/`](../components/) | Composants d'interface réutilisables. | Navigation, footer, fenêtre modale et composants partagés par plusieurs routes ou features. |
+| [`lib/`](../lib/) | Infrastructure technique partagée. | Client Prisma, envoi d'emails et autres utilitaires techniques sans interface. |
+| [`prisma/`](../prisma/) | Modèle et évolution de la base de données. | `schema.prisma` et migrations. |
+| [`e2e/`](../e2e/) | Tests de bout en bout. | Parcours Playwright et utilitaires de base de test. |
 
 ### Frontières entre les dossiers
 
-- Une route et son chargement initial vont dans [`app/`](./app/).
-- Une logique métier liée à une fonctionnalité va dans [`features/`](./features/).
-- Un composant utilisé dans plusieurs contextes et sans logique métier spécifique va dans [`components/`](./components/).
-- Un accès technique partagé, comme la connexion à la base, va dans [`lib/`](./lib/).
-- La structure de la base et son historique vont dans [`prisma/`](./prisma/).
+- Une route et son chargement initial vont dans [`app/`](../app/).
+- Une logique métier liée à une fonctionnalité va dans [`features/`](../features/).
+- Un composant utilisé dans plusieurs contextes et sans logique métier spécifique va dans [`components/`](../components/).
+- Un accès technique partagé, comme la connexion à la base ou l'envoi d'emails, va dans [`lib/`](../lib/).
+- La structure de la base et son historique vont dans [`prisma/`](../prisma/).
 
-Par exemple, la page [`app/calendrier/page.tsx`](./app/calendrier/page.tsx) vérifie la session et charge les données. Le composant [`features/calendar/SeizureCalendar.tsx`](./features/calendar/SeizureCalendar.tsx) gère l'affichage et les interactions. Les Server Actions sont dans [`features/calendar/actions.ts`](./features/calendar/actions.ts), l'accès à la base est fourni par [`lib/prisma.ts`](./lib/prisma.ts), et les modèles sont définis dans [`prisma/schema.prisma`](./prisma/schema.prisma).
+Par exemple, la page [`app/calendrier/page.tsx`](../app/calendrier/page.tsx) vérifie la session et charge les données. Le composant [`features/calendar/SeizureCalendar.tsx`](../features/calendar/SeizureCalendar.tsx) gère l'affichage et les interactions. Les Server Actions sont dans [`features/calendar/actions.ts`](../features/calendar/actions.ts), l'accès à la base est fourni par [`lib/prisma.ts`](../lib/prisma.ts), et les modèles sont définis dans [`prisma/schema.prisma`](../prisma/schema.prisma).
 
-Documentation détaillée :
+## Documentation détaillée
 
-- [`app/README.md`](./app/README.md) — routes et App Router ;
-- [`features/README.md`](./features/README.md) — organisation métier ;
-- [`features/auth/README.md`](./features/auth/README.md) — authentification ;
-- [`features/calendar/README.md`](./features/calendar/README.md) — calendrier et export ;
-- [`components/README.md`](./components/README.md) — composants partagés ;
-- [`lib/README.md`](./lib/README.md) — infrastructure et client Prisma ;
-- [`prisma/README.md`](./prisma/README.md) — schéma et migrations ;
-- [`.agents/README.md`](./.agents/README.md) — documentation destinée aux assistants IA.
-
-## Feature articles
-
-La feature [`features/articles/`](../features/articles/) expose la page [`app/articles/page.tsx`](../app/articles/page.tsx). Elle récupère des articles depuis les API WordPress configurées, nettoie leur contenu distant avec `sanitize-html`, applique un cache d'une heure et tolère les indisponibilités partielles des sources.
+- [`app/README.md`](../app/README.md) — routes et App Router ;
+- [`features/README.md`](../features/README.md) — organisation métier ;
+- [`features/account/README.md`](../features/account/README.md) — export et suppression du compte ;
+- [`features/articles/README.md`](../features/articles/README.md) — articles externes ;
+- [`features/auth/README.md`](../features/auth/README.md) — authentification ;
+- [`features/calendar/README.md`](../features/calendar/README.md) — calendrier et export PDF ;
+- [`features/emergency/README.md`](../features/emergency/README.md) — fiche d'urgence ;
+- [`features/information/README.md`](../features/information/README.md) — associations, annuaire et traitements ;
+- [`features/stats/README.md`](../features/stats/README.md) — statistiques ;
+- [`components/README.md`](../components/README.md) — composants partagés ;
+- [`lib/README.md`](../lib/README.md) — client Prisma et emails ;
+- [`prisma/README.md`](../prisma/README.md) — schéma et migrations ;
+- [`docs/README.md`](./README.md) — index centralisé de la documentation ;
+- [`docs/functions.md`](./functions.md) — référence des fonctions et handlers ;
+- [`docs/ARCHITECTURE.md`](./ARCHITECTURE.md) — architecture technique et flux ;
+- [`docs/DATABASE.md`](./DATABASE.md) — base de données, modèles et migrations ;
+- [`docs/API.md`](./API.md) — routes, Server Actions et échanges de données ;
+- [`docs/CONVENTIONS.md`](./CONVENTIONS.md) — conventions de code et de contribution ;
+- [`docs/e2e.md`](./e2e.md) — tests ;
+- [`docs/GOUVERNANCE.md`](./GOUVERNANCE.md) — protection des branches, secrets et réglages GitHub ;
+- [`CONTRIBUTING.md`](../CONTRIBUTING.md), [`SECURITY.md`](../SECURITY.md), [`CODE_OF_CONDUCT.md`](../CODE_OF_CONDUCT.md) — contribution, sécurité et code de conduite ;
+- [`.agents/README.md`](../.agents/README.md) — documentation destinée aux assistants IA.
 
 ## Flux applicatifs
 
@@ -188,33 +305,34 @@ La feature [`features/articles/`](../features/articles/) expose la page [`app/ar
 2. Le calendrier affiche des données fictives provenant de `features/calendar/demo-data.ts`.
 3. Les modifications du calendrier de démonstration restent en mémoire.
 4. Le bouton de démarrage propose la connexion ou l'inscription.
+5. La fiche d'urgence vierge, les articles et les pages d'information restent accessibles sans compte.
 
 ### Inscription et connexion
 
-1. L'utilisateur ouvre `/inscription` ou `/connexion`.
-2. `AuthForm` appelle le client Better Auth.
-3. Better Auth utilise Prisma et PostgreSQL pour créer ou vérifier le compte.
-4. Après une authentification réussie, l'utilisateur est envoyé vers `/calendrier`.
+1. L'utilisateur ouvre `/inscription`. `AuthForm` appelle le client Better Auth.
+2. Better Auth crée le compte avec Prisma et envoie un email de vérification.
+3. Le lien de l'email confirme l'adresse et connecte l'utilisateur.
+4. Ensuite, `/connexion` envoie l'utilisateur vers `/calendrier`. Un compte non vérifié reçoit un nouveau lien.
+5. En cas d'oubli, `/mot-de-passe-oublie` envoie un lien valable 1 heure vers `/reinitialiser-mot-de-passe`.
 
-### Calendrier personnel
+### Pages privées
 
-1. `/calendrier` vérifie la session côté serveur.
-2. Un visiteur non connecté est redirigé vers `/connexion`.
-3. Les crises sont chargées avec un filtre `userId`.
-4. `SeizureCalendar` affiche les données et déclenche les actions d'ajout/suppression.
-5. Les Server Actions revérifient la session avant toute écriture.
+1. [`proxy.ts`](../proxy.ts) redirige vers `/connexion` les requêtes sans cookie de session sur `/calendrier`, `/statistiques`, `/compte` et `/urgence/modifier`.
+2. Chaque page revérifie la session côté serveur avec `auth.api.getSession`.
+3. Les données sont chargées avec un filtre `userId` issu de la session.
+4. Les Server Actions revérifient la session et valident les entrées avant toute écriture.
 
 ## Prisma et base de données
 
-Le schéma se trouve dans [`prisma/schema.prisma`](./prisma/schema.prisma). Les modèles principaux sont :
+Le schéma se trouve dans [`prisma/schema.prisma`](../prisma/schema.prisma). Les modèles sont :
 
 - `Seizure` : crise enregistrée par un utilisateur ;
-- `User` : compte utilisateur ;
-- `Session` : session Better Auth ;
-- `Account` : informations de compte d'authentification ;
-- `Verification` : données de vérification Better Auth.
+- `EmergencyCard` : fiche d'urgence, une au maximum par utilisateur ;
+- `User`, `Session`, `Account`, `Verification` : modèles Better Auth.
 
-Le client est généré dans [`app/generated/prisma/`](./app/generated/prisma/) et utilisé via [`lib/prisma.ts`](./lib/prisma.ts). Ce dossier généré ne doit pas être modifié manuellement.
+Toutes les données liées à un utilisateur sont supprimées en cascade avec son compte.
+
+Le client est généré dans `app/generated/prisma/` et utilisé via [`lib/prisma.ts`](../lib/prisma.ts). Ce dossier généré ne doit pas être modifié manuellement.
 
 Après une modification du schéma :
 
@@ -225,40 +343,65 @@ pnpm exec prisma migrate dev --name description_du_changement
 pnpm exec prisma generate
 ```
 
-Les migrations doivent être contrôlées avant d'être appliquées en production. Une commande destructive comme `prisma migrate reset` efface les données locales et nécessite une validation explicite.
+Les migrations doivent être contrôlées avant d'être appliquées en production. Une commande destructive comme `prisma migrate reset` efface les données et nécessite une validation explicite.
 
 ## Authentification et sécurité
 
 - Les secrets restent dans `.env` et ne sont jamais exposés au navigateur.
-- Les sessions sont vérifiées côté serveur avant l'accès aux données personnelles.
-- Les requêtes de crises filtrent par `userId`.
-- Les suppressions utilisent l'identifiant de la crise et l'utilisateur connecté.
-- Les mots de passe sont gérés par Better Auth et ne doivent jamais être journalisés.
-- Les données de santé doivent être protégées conformément aux exigences applicables, notamment le RGPD.
-- Avant un usage public avec de vraies données, étudier les exigences HDS et la sécurité de l'hébergement.
-- Sur un ordinateur partagé, prévenir l'utilisateur que les données présentes dans le stockage local ou le navigateur peuvent être accessibles à d'autres utilisateurs.
+- Les sessions sont vérifiées côté serveur avant l'accès aux données personnelles ; un `userId` envoyé par le navigateur n'est jamais utilisé.
+- Les modifications et suppressions de crises filtrent sur le couple `id` + `userId`.
+- L'adresse email doit être vérifiée avant la première connexion.
+- Les réponses de « mot de passe oublié » et d'envoi d'email ne révèlent pas si un compte existe.
+- Les journaux d'emails masquent adresses et liens ; les mots de passe ne sont jamais journalisés.
+- Le compte de développement est refusé en production.
+- [`next.config.ts`](../next.config.ts) ajoute une CSP restrictive, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy` et `Permissions-Policy`, et retire l'en-tête `X-Powered-By`.
+- Le HTML des articles externes est nettoyé avec `sanitize-html` avant affichage.
+- Les données de santé doivent être protégées conformément aux exigences applicables, notamment le RGPD. Avant un usage public avec de vraies données, étudier l'hébergement HDS, les sauvegardes et la rétention.
 
 ## Docker
 
-Le [Dockerfile](./Dockerfile) utilise un build multi-stage :
+Le [Dockerfile](../Dockerfile) utilise un build multi-stage :
 
-1. installation des dépendances ;
-2. génération du client Prisma et compilation Next.js ;
-3. exécution de l'image standalone avec un utilisateur non administrateur.
+1. installation des dépendances avec pnpm ;
+2. génération du client Prisma et compilation Next.js avec des variables factices ;
+3. exécution de l'image standalone (`node server.js`) avec un utilisateur non administrateur.
 
-Lancer l'application avec Docker Compose :
+Le fichier [`.dockerignore`](../.dockerignore) exclut notamment `node_modules`, `.next`, `.git`, `.env*`, le client Prisma généré, les fichiers Markdown et les tests E2E.
 
-```bash
-docker compose up --build
-```
+### Lancer l'application en production avec Docker Compose
 
-L'application est disponible sur [http://localhost:3000](http://localhost:3000). Les variables de production sont chargées par [compose.yaml](./compose.yaml) depuis `.env`.
+Depuis la racine du projet, après avoir configuré le fichier `.env` :
 
-Le fichier [`.dockerignore`](./.dockerignore) exclut notamment `node_modules`, `.next`, `.git`, `.env` et le client Prisma généré du contexte Docker.
+1. Vérifier la configuration :
 
-## Déploiement
+   ```bash
+   docker compose config
+   ```
 
-### Déploiement Node.js / Vercel
+2. Récupérer les images Docker :
+
+   ```bash
+   docker compose pull
+   ```
+
+3. Construire et démarrer les services :
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+4. Vérifier le fonctionnement :
+
+   ```bash
+   docker compose ps
+   docker compose logs -f
+   ```
+
+L'application est disponible sur [http://localhost:3000](http://localhost:3000). [compose.yaml](../compose.yaml) charge les variables depuis `.env`, redémarre le conteneur automatiquement et vérifie son état toutes les 30 secondes. La connexion de développement est désactivée en production.
+
+Les migrations ne sont pas appliquées par l'image : lancer `pnpm exec prisma migrate deploy` avant le déploiement.
+
+## Déploiement Node.js / Vercel
 
 1. Configurer les variables d'environnement de production.
 2. Installer les dépendances avec `pnpm install --frozen-lockfile`.
@@ -266,30 +409,32 @@ Le fichier [`.dockerignore`](./.dockerignore) exclut notamment `node_modules`, `
 4. Construire avec `pnpm build`.
 5. Démarrer avec `pnpm start` ou utiliser la plateforme de déploiement.
 
-### Déploiement Docker
-
-```bash
-docker compose up -d --build
-```
-
-La configuration Next.js utilise `output: "standalone"`, ce qui permet de produire une image finale plus légère contenant uniquement les fichiers nécessaires à l'exécution.
-
 ## Règles de contribution
 
+Le guide complet est [`CONTRIBUTING.md`](../CONTRIBUTING.md). Toute participation est soumise au [code de conduite](../CODE_OF_CONDUCT.md). En résumé :
+
+- Une PR, une issue ; les PR ciblent `Dev`.
+- Aucune donnée de santé réelle ni aucun secret dans les issues, les PR, les captures ou le code.
 - Écrire l'interface, les commentaires et les messages de commit en français.
 - Utiliser des noms de fichiers et de dossiers descriptifs.
-- Placer la logique métier dans la feature concernée.
-- Placer les composants réellement partagés dans `components/`.
+- Placer la logique métier dans la feature concernée et les composants réellement partagés dans `components/`.
 - Utiliser l'alias `@/` pour les imports internes.
 - Ne pas modifier les fichiers générés manuellement.
-- Ajouter ou mettre à jour la documentation lorsqu'une architecture ou une commande change.
-- Tester avec `pnpm lint` et `pnpm build` avant de considérer une étape terminée.
+- Mettre à jour le README concerné, sa copie dans `docs/` et [`docs/functions.md`](./functions.md) dans le même changement que le code.
+- Ajouter ou adapter les tests de la feature modifiée.
+- Lancer `pnpm lint`, `pnpm test` et `pnpm build` avant de considérer une étape terminée.
+
+Les règles de code détaillées sont dans [`docs/CONVENTIONS.md`](./CONVENTIONS.md) et [`CLAUDE.md`](../CLAUDE.md).
 
 ## Limites et prochaines étapes
 
-- Ajouter une gestion plus complète de la suppression et de la récupération de compte.
-- Prévoir l'import des données locales lors de l'inscription.
+- Commencer le design de l'interface.
+- Compléter les pages À propos et Contact, ainsi que les champs `[À COMPLÉTER]` des pages légales.
+- Faire relire les fiches de traitements par un professionnel de santé pour publier `/traitements`.
 - Ajouter éventuellement un export CSV.
-- Renforcer la validation des entrées et la gestion des erreurs.
 - Étudier la conformité HDS avant l'utilisation de données médicales réelles.
-- Préparer la supervision, les sauvegardes et la stratégie de suppression des données utilisateur.
+- Préparer la supervision, les sauvegardes et la politique de rétention des données.
+
+## Licence
+
+Voir [LICENSE](../LICENSE).

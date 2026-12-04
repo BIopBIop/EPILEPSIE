@@ -12,19 +12,27 @@ prisma/
    ├─ migration_lock.toml
    ├─ 20261123231953_init/
    │  └─ migration.sql
-   └─ 20261123233924_add_auth/
+   ├─ 20261123233924_add_auth/
+   │  └─ migration.sql
+   └─ 20261126034408_add_emergency_card/
       └─ migration.sql
 ```
+
+| Migration | Contenu |
+| --- | --- |
+| `20261123231953_init` | Table `Seizure`. |
+| `20261123233924_add_auth` | Tables Better Auth (`user`, `session`, `account`, `verification`) et relation avec les crises. |
+| `20261126034408_add_emergency_card` | Table `EmergencyCard` (une fiche par utilisateur). |
 
 ## Fichiers principaux
 
 | Fichier | Rôle |
 | --- | --- |
-| [`schema.prisma`](./schema.prisma) | Décrit les modèles, relations, index et générateur Prisma. |
-| [`migrations/`](./migrations/) | Contient l'historique versionné des changements de schéma. |
-| [`migrations/migration_lock.toml`](./migrations/migration_lock.toml) | Verrouille le fournisseur PostgreSQL utilisé par les migrations. |
+| [`schema.prisma`](../prisma/schema.prisma) | Décrit les modèles, relations, index et générateur Prisma. |
+| [`migrations/`](../prisma/migrations/) | Contient l'historique versionné des changements de schéma. |
+| [`migrations/migration_lock.toml`](../prisma/migrations/migration_lock.toml) | Verrouille le fournisseur PostgreSQL utilisé par les migrations. |
 
-La configuration CLI complémentaire se trouve dans [`../prisma7.config.ts`](../prisma7.config.ts).
+La configuration CLI complémentaire se trouve dans [`../prisma7.config.ts`](../prisma7.config.ts). Elle utilise `DATABASE_URL_UNPOOLED` (connexion directe) pour les migrations et Prisma Studio, tandis que l'application utilise `DATABASE_URL` (connexion poolée) via [`../lib/prisma.ts`](../lib/prisma.ts).
 
 ## Modèles actuels
 
@@ -41,11 +49,17 @@ Stocke une crise déclarée par un utilisateur :
 
 Un index est défini sur `userId` et `date` pour accélérer l'affichage du calendrier personnel.
 
+### `EmergencyCard`
+
+Stocke la fiche d'urgence d'un utilisateur : nom, personne à contacter, type d'épilepsie, durée habituelle des crises, gestes à faire et à éviter, médicaments, allergies et coordonnées du neurologue.
+
+`userId` est unique : un utilisateur a au plus une fiche. Elle est enregistrée par `upsert` dans [`features/emergency/actions.ts`](../features/emergency/actions.ts).
+
 ### Modèles Better Auth
 
 Les modèles `User`, `Session`, `Account` et `Verification` sont utilisés par Better Auth pour gérer les comptes, les sessions et l'authentification par email/mot de passe.
 
-Les relations utilisent `onDelete: Cascade` : la suppression d'un utilisateur supprime également ses sessions, ses comptes associés et ses crises.
+Les relations utilisent `onDelete: Cascade` : la suppression d'un utilisateur supprime également ses sessions, ses comptes associés, ses crises et sa fiche d'urgence. Ce comportement est utilisé par la suppression de compte de la page `/compte` et vérifié par [`features/account/cascade.integration.test.ts`](../features/account/cascade.integration.test.ts).
 
 ## Client généré
 
@@ -62,7 +76,7 @@ Ce dossier est généré automatiquement et ignoré par Git. Il ne doit pas êtr
 
 ## Commandes principales
 
-Après une modification de [`schema.prisma`](./schema.prisma) :
+Après une modification de [`schema.prisma`](../prisma/schema.prisma) :
 
 ```bash
 # Vérifier le schéma
@@ -92,7 +106,7 @@ pnpm exec prisma migrate status
 
 ## Workflow recommandé
 
-1. Modifier [`schema.prisma`](./schema.prisma).
+1. Modifier [`schema.prisma`](../prisma/schema.prisma).
 2. Exécuter `prisma format` et `prisma validate`.
 3. Créer une migration avec un nom explicite.
 4. Vérifier la migration générée.
@@ -105,7 +119,8 @@ Les migrations doivent être commitées avec le schéma. Elles constituent l'his
 ## Données et sécurité
 
 - La base utilise PostgreSQL via Neon.
-- La connexion est fournie par `DATABASE_URL`.
+- L'application se connecte avec `DATABASE_URL`, les migrations avec `DATABASE_URL_UNPOOLED`.
+- Les tests d'intégration et E2E utilisent une base séparée, `DATABASE_URL_TEST` (fichier `.env.test`), qui ne doit jamais être la base réelle.
 - Ne jamais commiter une URL de connexion contenant un secret.
 - Les requêtes de crises doivent toujours filtrer sur `userId` côté serveur.
-- Toute migration destructive doit être vérifiée et validée avant exécution.
+- Toute migration destructive doit être vérifiée et validée avant exécution. `prisma migrate reset`, `db push --force-reset` et `db push --accept-data-loss` ne doivent jamais être lancées sans confirmation explicite.

@@ -1,0 +1,44 @@
+name: Proposer une fonctionnalité
+description: Une idée d'amélioration ou de nouvelle fonctionnalité.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Le titre décrit le besoin en une phrase, **sans numéro** : GitHub numérote l'issue lui-même.
+        Exemple : « Ajouter un export CSV des crises ».
+        **N'ajoutez aucune donnée de santé réelle** ni aucune donnée personnelle.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Besoin
+      description: Quel problème cette fonctionnalité résout-elle, et pour qui ?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Solution proposée
+      description: Ce que l'application devrait faire.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Critères d'acceptation
+      description: Comment savoir que c'est terminé ?
+      placeholder: |
+        - [ ] …
+        - [ ] …
+  - type: textarea
+    id: privacy-impact
+    attributes:
+      label: Données personnelles concernées
+      description: La fonctionnalité lit-elle, stocke-t-elle ou exporte-t-elle des données personnelles ou de santé ? Lesquelles ?
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Confidentialité
+      options:
+        - label: Cette issue ne contient aucune donnée de santé réelle, aucun secret et aucune donnée personnelle.
+          required: true

@@ -82,7 +82,13 @@ Utiliser un préfixe explicite :
 - `fix:` correction ;
 - `refactor:` réorganisation ;
 - `docs:` documentation ;
-- `style:` styles ou formatage.
+- `style:` styles ou formatage ;
+- `test:` tests uniquement ;
+- `ci:` intégration continue et outillage.
+
+Ne pas ajouter de numéro d'issue à la main dans le message : le lien avec l'issue se fait dans la PR (`Closes #<numéro>`).
+
+Le circuit des branches et des pull requests est décrit dans [`../CONTRIBUTING.md`](../CONTRIBUTING.md).
 
 Toujours proposer un nom de commit précis, en français, décrivant le résultat :
 

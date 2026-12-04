@@ -1,49 +1,76 @@
 # Feature Auth
 
-Cette feature regroupe toute la logique d'inscription, de connexion et de gestion de session utilisateur.
+Cette feature regroupe l'inscription, la connexion, la vérification de l'adresse email, la réinitialisation du mot de passe, la session utilisateur et la connexion de développement.
 
 ## Fichiers
 
 | Fichier | Rôle |
 | --- | --- |
-| [`auth.ts`](./auth.ts) | Configure Better Auth avec l'adaptateur Prisma PostgreSQL. |
-| [`auth-client.ts`](./auth-client.ts) | Expose le client Better Auth utilisé côté navigateur. |
-| [`AuthForm.tsx`](./AuthForm.tsx) | Formulaire client partagé par `/connexion` et `/inscription`. |
-| [`StartCalendarButton.tsx`](./StartCalendarButton.tsx) | Affiche l'accès au calendrier ou les choix de connexion/inscription. |
-
-## Fonctionnement
-
-- L'inscription utilise `authClient.signUp.email(...)`.
-- La connexion utilise `authClient.signIn.email(...)`.
-- Après une authentification réussie, l'utilisateur est redirigé vers `/calendrier`.
-- La session est consultée avec `authClient.useSession()` côté client.
-- Côté serveur, la session est vérifiée avec `auth.api.getSession(...)`.
-- Les données d'authentification sont stockées via Prisma dans PostgreSQL.
+| [`auth.ts`](./auth.ts) | Configuration serveur de Better Auth : adaptateur Prisma, email/mot de passe, vérification d'email, réinitialisation, suppression de compte et garde du compte de développement. |
+| [`auth-client.ts`](./auth-client.ts) | Client Better Auth utilisé côté navigateur. |
+| [`AuthForm.tsx`](./AuthForm.tsx) | Formulaire client partagé par `/connexion` (`mode="signin"`) et `/inscription` (`mode="signup"`). |
+| [`ForgotPasswordForm.tsx`](./ForgotPasswordForm.tsx) | Demande d'un lien de réinitialisation. |
+| [`ResetPasswordForm.tsx`](./ResetPasswordForm.tsx) | Saisie du nouveau mot de passe à partir du token reçu par email. |
+| [`StartCalendarButton.tsx`](./StartCalendarButton.tsx) | Bouton de l'accueil : accès au calendrier si connecté, sinon choix entre connexion et inscription. |
+| [`dev-login-config.ts`](./dev-login-config.ts) | `DEV_USER_EMAIL`, `isDevLoginEnabled` et `isDevAccountBlocked`. |
+| [`dev-login.ts`](./dev-login.ts) | Server Action `devLogin` : crée si besoin, vérifie et connecte le compte de développement. |
+| [`DevLoginButton.tsx`](./DevLoginButton.tsx) | Bouton « Connexion de développement » affiché sur `/connexion`. |
+| [`dev-account-guard.ts`](./dev-account-guard.ts) | Middleware Better Auth qui refuse le compte de développement en production. |
 
 ## Routes associées
 
 | Route | Utilisation |
 | --- | --- |
-| `/connexion` | Connexion avec email et mot de passe. |
-| `/inscription` | Création d'un compte. |
-| `/api/auth/[...all]` | Point d'entrée des requêtes Better Auth. |
-| `/calendrier` | Page privée accessible après connexion. |
+| `/connexion` | Connexion avec email et mot de passe, lien « mot de passe oublié » et bouton de développement si activé. |
+| `/inscription` | Création d'un compte, avec lien vers la politique de confidentialité. |
+| `/mot-de-passe-oublie` | Demande de réinitialisation du mot de passe. |
+| `/reinitialiser-mot-de-passe?token=...` | Choix d'un nouveau mot de passe. Sans token, affiche un message et un lien de relance. |
+| `/api/auth/[...all]` | Point d'entrée HTTP de Better Auth. |
+
+## Fonctionnement
+
+- Mot de passe de 8 caractères minimum.
+- L'adresse email doit être vérifiée avant la première connexion (`requireEmailVerification`). Le lien est envoyé à l'inscription et renvoyé lors d'une tentative de connexion d'un compte non vérifié. `AuthForm` affiche alors un message dédié (réponse HTTP 403).
+- Après vérification, l'utilisateur est connecté automatiquement. Après inscription ou connexion, il est redirigé vers `/calendrier`.
+- Le lien de réinitialisation est valable 1 heure. Le message affiché est identique que le compte existe ou non.
+- Les emails sont envoyés par [`lib/email.ts`](../../lib/email.ts) (Resend) sans attendre la réponse, pour ne pas révéler l'existence d'un compte par le temps de réponse.
+- Côté client, la session est lue avec `authClient.useSession()`. Côté serveur, elle est vérifiée avec `auth.api.getSession({ headers })`.
+- La suppression de compte est activée ici (`user.deleteUser`) et utilisée par la feature [`account`](../account/README.md).
+
+## Connexion de développement
+
+- Disponible seulement si `NODE_ENV !== "production"` et `ENABLE_DEV_LOGIN=true`.
+- Le compte `dev@example.com` est créé si besoin et son email est marqué comme vérifié.
+- La vérification est faite côté serveur dans `devLogin`, pas seulement dans l'affichage du bouton.
+- En production, `dev-account-guard.ts` refuse ce compte sur la connexion, l'inscription et la demande de réinitialisation (erreur 401 générique).
 
 ## Configuration requise
-
-Les variables d'environnement utilisées par l'authentification doivent être définies dans `.env` :
 
 ```env
 DATABASE_URL=...
 BETTER_AUTH_SECRET=...
 BETTER_AUTH_URL=http://localhost:3000
+RESEND_API_KEY=...
+EMAIL_FROM=...
+ENABLE_DEV_LOGIN=false
 ```
 
-Ne jamais commiter les valeurs réelles de `.env`.
+Sans `RESEND_API_KEY` ou `EMAIL_FROM`, aucun email n'est envoyé et l'échec est journalisé sans adresse ni lien. Ne jamais commiter les valeurs réelles de `.env`.
+
+## Tests
+
+| Fichier | Couverture |
+| --- | --- |
+| [`AuthForm.test.tsx`](./AuthForm.test.tsx) | Champs selon le mode, appels Better Auth, erreurs et état de chargement. |
+| [`DevLoginButton.test.tsx`](./DevLoginButton.test.tsx) | Appel de `devLogin`, redirection et gestion d'erreur. |
+| [`dev-login.test.ts`](./dev-login.test.ts), [`dev-login-config.test.ts`](./dev-login-config.test.ts) | Activation selon l'environnement et création du compte de développement. |
+| [`dev-account-guard.test.ts`](./dev-account-guard.test.ts) | Refus du compte de développement en production. |
+| [`e2e/comptes.spec.ts`](../../e2e/comptes.spec.ts) | Email non vérifié, connexion, déconnexion et mauvais mot de passe. |
+| [`e2e/dev-login.spec.ts`](../../e2e/dev-login.spec.ts), [`e2e/reinitialisation-mot-de-passe.spec.ts`](../../e2e/reinitialisation-mot-de-passe.spec.ts) | Bouton de développement et page de réinitialisation. |
 
 ## Bonnes pratiques
 
-- Ne pas importer `authClient` dans un composant serveur.
-- Ne pas faire confiance à l'identifiant utilisateur envoyé par le navigateur : récupérer la session côté serveur.
+- Ne pas importer `auth` (serveur) dans un Client Component, ni `authClient` dans un Server Component.
+- Ne pas faire confiance à un identifiant utilisateur envoyé par le navigateur : récupérer la session côté serveur.
 - Vérifier la session avant toute lecture ou modification de données personnelles.
-- Ne jamais afficher ni journaliser les mots de passe ou les secrets d'authentification.
+- Ne jamais afficher ni journaliser les mots de passe, les tokens ou les liens envoyés par email.

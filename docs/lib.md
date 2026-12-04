@@ -7,12 +7,14 @@ Le dossier `lib` contient les modules d'infrastructure partagés par plusieurs p
 ```text
 lib/
 ├─ README.md
-└─ prisma.ts
+├─ prisma.ts       # Client Prisma partagé (adaptateur Neon)
+├─ email.ts        # Envoi d'emails avec Resend
+└─ email.test.ts
 ```
 
 ## Client Prisma
 
-Le fichier [`prisma.ts`](./prisma.ts) expose une instance partagée de `PrismaClient` configurée avec l'adaptateur Neon PostgreSQL.
+Le fichier [`prisma.ts`](../lib/prisma.ts) expose une instance partagée de `PrismaClient` configurée avec l'adaptateur Neon PostgreSQL.
 
 ```ts
 import { prisma } from "@/lib/prisma";
@@ -20,13 +22,11 @@ import { prisma } from "@/lib/prisma";
 
 La connexion utilise la variable d'environnement `DATABASE_URL`. Le client généré est importé depuis [`../app/generated/prisma/`](../app/generated/prisma/), un dossier produit automatiquement par Prisma.
 
-## Singleton en développement
+### Singleton en développement
 
-En développement, Next.js recharge régulièrement les modules pendant le hot reload. Le client est donc conservé sur `globalThis` afin d'éviter de créer trop de connexions à la base de données.
+En développement, Next.js recharge régulièrement les modules pendant le hot reload. Le client est donc conservé sur `globalThis` afin d'éviter de créer trop de connexions à la base de données. En production, une instance classique est utilisée.
 
-En production, une instance classique est utilisée.
-
-## Utilisation côté serveur
+### Utilisation côté serveur
 
 Prisma doit être utilisé uniquement dans du code serveur : Server Components, Server Actions ou routes API.
 
@@ -41,15 +41,33 @@ const seizures = await prisma.seizure.findMany({
 
 Ne pas importer `prisma` dans un Client Component ou dans un module envoyé au navigateur.
 
-## Variables d'environnement
+## Envoi d'emails
 
-Le fichier `.env` doit contenir une URL PostgreSQL valide :
+Le fichier [`email.ts`](../lib/email.ts) envoie les emails transactionnels (vérification d'adresse, réinitialisation du mot de passe) avec [Resend](https://resend.com/). Il est utilisé par [`features/auth/auth.ts`](../features/auth/auth.ts).
+
+| Fonction | Rôle |
+| --- | --- |
+| `sendEmail({ to, subject, text })` | Envoie un email texte. Lève une erreur si `RESEND_API_KEY` ou `EMAIL_FROM` manque, ou si Resend refuse l'envoi. |
+| `sendEmailInBackground(mail, label)` | Lance l'envoi sans l'attendre. Un échec est journalisé, jamais remonté. |
+
+Règles de sécurité :
+
+- l'envoi en arrière-plan évite de révéler l'existence d'un compte par le temps de réponse ;
+- les journaux masquent les URLs et les adresses email (`[lien masqué]`, `[adresse masquée]`) ;
+- seul un message texte est journalisé, jamais l'objet erreur ni sa stack ;
+- `label` doit être un texte fixe écrit dans le code, jamais une donnée utilisateur.
+
+Pendant les tests E2E, `RESEND_API_KEY` et `EMAIL_FROM` sont vidés : aucun vrai email n'est envoyé.
+
+## Variables d'environnement
 
 ```env
 DATABASE_URL=postgresql://...
+RESEND_API_KEY=...
+EMAIL_FROM=...
 ```
 
-Les vraies valeurs de `.env` ne doivent jamais être commitées. Utiliser `.env.example` pour documenter les variables nécessaires sans exposer de secrets.
+Les vraies valeurs de `.env` ne doivent jamais être commitées. Utiliser [`../.env.example`](../.env.example) pour documenter les variables nécessaires sans exposer de secrets.
 
 ## Génération du client
 
@@ -70,4 +88,4 @@ Ajouter un fichier dans `lib` lorsqu'il s'agit d'un utilitaire technique ou d'un
 - une configuration d'infrastructure ;
 - un utilitaire sans interface utilisateur.
 
-La logique métier spécifique à l'authentification ou au calendrier doit rester dans [`../features/`](../features/). Les composants d'interface partagés restent dans [`../components/`](../components/).
+La logique métier spécifique à une feature doit rester dans [`../features/`](../features/). Les composants d'interface partagés restent dans [`../components/`](../components/).

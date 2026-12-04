@@ -1,52 +1,41 @@
 # Dossier `features`
 
-Le dossier `features` regroupe les fonctionnalités métier de l'application. Chaque feature rassemble ses composants, sa logique, ses types et sa documentation afin de rester autonome et facilement maintenable.
+Le dossier `features` regroupe les fonctionnalités métier de l'application. Chaque feature rassemble ses composants, sa logique, ses types, ses tests et sa documentation afin de rester autonome et facilement maintenable.
 
 ## Arborescence
 
 ```text
 features/
 ├─ README.md
-├─ auth/
-│  ├─ README.md
-│  ├─ AuthForm.tsx
-│  ├─ StartCalendarButton.tsx
-│  ├─ auth.ts
-│  └─ auth-client.ts
-├─ calendar/
-│  ├─ README.md
-│  ├─ SeizureCalendar.tsx
-│  ├─ actions.ts
-│  ├─ demo-data.ts
-│  ├─ export-pdf.ts
-│  ├─ options.ts
-│  └─ types.ts
-└─ information/
-   ├─ README.md
-   ├─ AssociationCard.tsx
-   ├─ DirectoryCard.tsx
-   ├─ associations.ts
-   ├─ countries.ts
-   ├─ directory.ts
-   ├─ format.ts
-   └─ types.ts
+├─ account/        # Page /compte : export JSON et suppression du compte
+├─ articles/       # Page /articles : articles WordPress externes
+├─ auth/           # Better Auth, formulaires, mot de passe oublié, connexion de dev
+├─ calendar/       # Calendrier des crises, Server Actions, export PDF
+├─ emergency/      # Fiche d'urgence imprimable
+├─ information/    # Associations, annuaire et traitements
+└─ stats/          # Statistiques personnelles
 ```
 
-## Les 3 méthodes de merge
-
-| Méthode |	Résultat |
-| --- | --- |
-| `Create a merge commit` |	 Ajoute un commit Merge |
-| `Squash and merge` | 	 Un seul commit avec le nom choisi |
-| `Rebase and merge` |	Conserve tous les commits individuels, sans commit de merge |
+Le détail des fichiers est dans le README de chaque feature.
 
 ## Features disponibles
 
-| Feature | Responsabilité | Documentation |
-| --- | --- | --- |
-| `auth` | Inscription, connexion, session utilisateur et accès au calendrier privé. | [`auth/README.md`](./auth/README.md) |
-| `calendar` | Affichage du calendrier, ajout/suppression de crises, données de démonstration et export PDF. | [`calendar/README.md`](./calendar/README.md) |
-| `information` | Contenu d'information statique : associations et annuaire des centres spécialisés (France, Belgique, Suisse). | [`information/README.md`](./information/README.md) |
+| Feature | Responsabilité | Routes | Données personnelles | Documentation |
+| --- | --- | --- | --- | --- |
+| `account` | Informations du compte, export JSON des données, suppression définitive du compte. | `/compte` | Oui | [`account/README.md`](./account/README.md) |
+| `articles` | Agrégation d'articles publics (API WordPress), nettoyage du HTML et fenêtre de lecture. | `/articles` | Non | [`articles/README.md`](./articles/README.md) |
+| `auth` | Inscription, connexion, vérification d'email, réinitialisation du mot de passe, session, connexion de développement. | `/connexion`, `/inscription`, `/mot-de-passe-oublie`, `/reinitialiser-mot-de-passe` | Oui | [`auth/README.md`](./auth/README.md) |
+| `calendar` | Calendrier de démonstration et personnel, ajout/modification/suppression de crises, export PDF. | `/`, `/calendrier` | Oui | [`calendar/README.md`](./calendar/README.md) |
+| `emergency` | Fiche d'urgence : saisie, affichage, impression, fiche vierge pour les visiteurs. | `/urgence`, `/urgence/modifier` | Oui | [`emergency/README.md`](./emergency/README.md) |
+| `information` | Contenu statique : associations, annuaire des centres spécialisés et traitements (France, Belgique, Suisse). | `/associations`, `/annuaire`, `/traitements` | Non | [`information/README.md`](./information/README.md) |
+| `stats` | Calcul et affichage des statistiques personnelles. | `/statistiques` | Oui | [`stats/README.md`](./stats/README.md) |
+
+## Dépendances entre features
+
+- `account` lit les types de `calendar` et `emergency`, et s'appuie sur la suppression de compte configurée dans `auth`.
+- `calendar` utilise `stats` (`monthlyCounts`) pour le résumé de l'export PDF.
+- `stats` utilise le type `Seizure` de `calendar`.
+- Toutes les features privées utilisent `auth` pour vérifier la session côté serveur.
 
 ## Organisation d'une feature
 
@@ -57,6 +46,7 @@ Une feature peut contenir :
 - des types TypeScript partagés ;
 - des constantes et options d'interface ;
 - des données de démonstration ou des utilitaires métier ;
+- des tests unitaires (`*.test.ts(x)`) et d'intégration (`*.integration.test.ts`) placés à côté du code ;
 - un `README.md` expliquant son fonctionnement.
 
 Les composants génériques utilisés par plusieurs fonctionnalités restent dans [`../components/`](../components/). Les routes Next.js restent dans [`../app/`](../app/).
@@ -83,11 +73,11 @@ import SeizureCalendar from "@/features/calendar/SeizureCalendar";
 
 1. Créer un dossier sous `features/` avec un nom descriptif en anglais et en minuscules.
 2. Regrouper les composants et la logique propres à cette fonctionnalité dans ce dossier.
-3. Ajouter un `README.md` local.
-4. Ajouter les routes correspondantes dans [`../app/`](../app/).
-5. Mettre à jour ce README si la feature devient une partie importante de l'application.
-6. Vérifier le projet avec `pnpm build`.
+3. Ajouter un `README.md` local et sa copie dans [`../docs/`](../docs/).
+4. Ajouter les routes correspondantes dans [`../app/`](../app/) et, si elles sont privées, dans le `matcher` de [`../proxy.ts`](../proxy.ts).
+5. Mettre à jour ce README et [`../docs/functions.md`](../docs/functions.md).
+6. Vérifier le projet avec `pnpm lint`, `pnpm test` et `pnpm build`.
 
 ## Sécurité
 
-Les fonctionnalités Auth et Calendar manipulent des données potentiellement sensibles. Toute nouvelle feature qui accède à des données personnelles doit vérifier la session côté serveur, valider les entrées et limiter les requêtes à l'utilisateur concerné.
+Les features `account`, `auth`, `calendar`, `emergency` et `stats` manipulent des données potentiellement sensibles. Toute feature qui accède à des données personnelles doit vérifier la session côté serveur, valider les entrées et limiter les requêtes à l'utilisateur connecté. Une nouvelle table liée à l'utilisateur doit aussi être ajoutée à l'export de la feature `account` et supprimée en cascade avec le compte.

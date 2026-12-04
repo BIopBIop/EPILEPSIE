@@ -22,6 +22,10 @@ Le dossier `.agents` contient les instructions et références utilisées par le
 
 Chaque skill possède un fichier `SKILL.md` et, selon le sujet, des références complémentaires dans un dossier `references/`.
 
+Ces skills proviennent du dépôt GitHub `prisma/skills`. Leur source et leur empreinte sont verrouillées dans [`../skills-lock.json`](../skills-lock.json), à la racine du projet.
+
+Les instructions propres au projet (stack, sécurité, workflow, commits) sont dans [`../CLAUDE.md`](../CLAUDE.md).
+
 ## Rôle
 
 Ces fichiers documentent notamment :
