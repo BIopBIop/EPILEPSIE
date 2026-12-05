@@ -36,7 +36,11 @@ export async function deleteE2eUsers() {
     console.warn("Nettoyage E2E ignoré : table des utilisateurs introuvable.");
       return;
     }
-    await pool.query(`DELETE FROM "${table}" WHERE email LIKE $1`, ["%@e2e.local"]);
+    // Comptes par email (@e2e.local) et comptes par identifiant (préfixe e2e_)
+    await pool.query(`DELETE FROM "${table}" WHERE email LIKE $1 OR username LIKE $2`, [
+      "%@e2e.local",
+      "e2e\\_%", // \_ : tiret bas littéral dans LIKE
+    ]);
   } finally {
     await pool.end();
   }

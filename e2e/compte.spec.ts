@@ -28,6 +28,8 @@ test("affiche le compte, modifie le nom, change le mot de passe et déconnecte",
   // Informations du compte
   const infos = page.getByRole("region", { name: "Informations du compte" });
   await expect(infos.getByText(email)).toBeVisible();
+  // Compte avec email : pas de formulaire d'ajout d'adresse
+  await expect(page.getByRole("region", { name: "Ajouter une adresse e-mail" })).toHaveCount(0);
   await expect(infos.getByText("Alice", { exact: true })).toBeVisible();
   await expect(infos.locator("time")).toBeVisible();
 

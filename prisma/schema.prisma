@@ -25,18 +25,22 @@ model Seizure {
 }
 
 model User {
-  id            String            @id
-  name          String
-  email         String
-  emailVerified Boolean           @default(false)
-  image         String?
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
-  sessions      Session[]
-  accounts      Account[]
-  seizures      Seizure[]
-  emergencyCard EmergencyCard?
-  rateLimits    ActionRateLimit[]
+  id              String            @id
+  name            String
+  email           String
+  emailVerified   Boolean           @default(false)
+  // Plugin username de Better Auth : identifiant en minuscules (unique) et sa forme affichée.
+  // Null pour les comptes inscrits avec un email.
+  username        String?           @unique
+  displayUsername String?
+  image           String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  sessions        Session[]
+  accounts        Account[]
+  seizures        Seizure[]
+  emergencyCard   EmergencyCard?
+  rateLimits      ActionRateLimit[]
 
   @@unique([email])
   @@map("user")

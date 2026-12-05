@@ -54,8 +54,8 @@ La constante `metadata` définit le titre (« Calendrier Épilepsie ») et la de
 
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| [`AccountContent`](../app/parametres/compte/page.tsx:20) | 20 | Serveur | Vérifie la session, redirige vers `/connexion` sans session, affiche les informations du compte (email, nom, date de création) et les formulaires de la feature `account`. |
-| [`GestionComptePage`](../app/parametres/compte/page.tsx:91) | 91 | Serveur | Rend la page `/parametres/compte` et son état de chargement `Suspense`. |
+| [`AccountContent`](../app/parametres/compte/page.tsx:22) | 22 | Serveur | Vérifie la session, redirige vers `/connexion` sans session, affiche les informations du compte (identifiant s'il existe, email ou « Aucune » pour une adresse factice, nom, date de création), la section « Ajouter une adresse e-mail » pour un compte sans email et les formulaires de la feature `account`. |
+| [`GestionComptePage`](../app/parametres/compte/page.tsx:117) | 117 | Serveur | Rend la page `/parametres/compte` et son état de chargement `Suspense`. |
 
 L'ancienne adresse `/compte` est redirigée vers `/parametres/compte` par `redirects()` dans [`next.config.ts`](../next.config.ts).
 
@@ -74,22 +74,55 @@ Les deux handlers sont produits par `toNextJsHandler(auth)` et ne doivent pas ê
 
 | Export | Rôle |
 | --- | --- |
-| `auth` | Instance serveur Better Auth configurée avec l'adaptateur Prisma PostgreSQL, l'authentification email/mot de passe et la limite de débit stockée en base (5 connexions/min par IP). |
+| `auth` | Instance serveur Better Auth configurée avec l'adaptateur Prisma PostgreSQL, l'authentification email/mot de passe, le plugin `username` (inscription et connexion par identifiant), un hook `before` (`assertNotDevAccount` puis `withPlaceholderEmail`), un hook de base `user.create.before` qui vérifie d'office les comptes à adresse factice, et la limite de débit stockée en base (5 connexions/min, 10 inscriptions/h, 30 vérifications d'identifiant/min par IP). Aucun email n'est envoyé à une adresse factice. |
 
 ### `features/auth/auth-client.ts`
 
 | Export | Rôle |
 | --- | --- |
-| `authClient` | Instance Better Auth utilisable dans les Client Components. |
+| `authClient` | Instance Better Auth utilisable dans les Client Components, avec `usernameClient()` (`signIn.username`, `isUsernameAvailable`). |
+
+### `features/auth/username.ts`
+
+Module sans import serveur, utilisé par `auth.ts`, `AuthForm`, la page du compte et l'export.
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| [`isPlaceholderEmail`](../features/auth/username.ts:22) | 22 | Vrai pour une adresse `@no-email.invalid` (compte inscrit avec un identifiant). |
+| [`visibleEmail`](../features/auth/username.ts:27) | 27 | Email à afficher ou exporter : `null` pour une adresse factice. |
+| [`isAllowedUsername`](../features/auth/username.ts:32) | 32 | Validateur du plugin `username` : caractères autorisés et mots réservés refusés. |
+| [`usernameProblem`](../features/auth/username.ts:37) | 37 | Contrôle complet côté navigateur (longueur, caractères, mots réservés) : message en français ou `null`. |
+| [`authErrorMessage`](../features/auth/username.ts:60) | 60 | Traduit en français les codes d'erreur Better Auth (identifiant pris, invalide, `429`…). |
+
+Constantes exportées : `USERNAME_MIN_LENGTH` (3), `USERNAME_MAX_LENGTH` (30), `PLACEHOLDER_EMAIL_DOMAIN`.
+
+### `features/auth/username-signup.ts`
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| [`assertEmailChangeAllowed`](../features/auth/username-signup.ts:33) | 33 | Sur `/change-email` : refuse (`403`) un compte qui a déjà un vrai email et (`400`) une nouvelle adresse factice. Appelée par le hook `before` de `auth.ts` avec la session lue par `getSessionFromCtx`. |
+| [`withPlaceholderEmail`](../features/auth/username-signup.ts:12) | 12 | Sur `/sign-up/email` : ajoute une adresse factice `<uuid>@no-email.invalid` à une inscription par identifiant sans email, refuse (400) une adresse factice envoyée par le navigateur, sinon renvoie `null`. |
+
+### `features/auth/dev-account-guard.ts`
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| [`assertNotDevAccount`](../features/auth/dev-account-guard.ts:8) | 8 | Appelée par le hook `before` de `auth.ts` : refuse le compte de développement en production sur la connexion, l'inscription et la demande de réinitialisation (401 générique). |
 
 ### `features/auth/AuthForm.tsx`
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`AuthForm`](../features/auth/AuthForm.tsx:8) | 8 | Composant client partagé pour l'inscription et la connexion. |
-| `handleSubmit` | 17 | Soumet les identifiants à Better Auth, affiche les erreurs et redirige vers `/calendrier` après succès. |
+| [`AuthForm`](../features/auth/AuthForm.tsx:20) | 20 | Composant client partagé pour l'inscription et la connexion. |
+| `handleUsernameChange` | 45 | Met à jour l'identifiant, le contrôle localement puis vérifie sa disponibilité (`isUsernameAvailable`) 400 ms après la dernière frappe, en ignorant les réponses périmées. |
+| `signUpWithUsername` | 67 | Inscription sans email (`signUp.email` avec `email: ""` et `username`), puis ouverture de session avec `signIn.username`. |
+| `signUpWithEmail` | 82 | Inscription avec email : affiche le message « Vérifie ta boîte mail ». |
+| `signIn` | 88 | Connexion : `signIn.email` si le champ contient `@`, sinon `signIn.username` (message générique en cas d'échec). |
+| `openCalendar` | 114 | Navigation complète vers `/calendrier`. |
+| `handleSubmit` | 120 | Choisit l'inscription ou la connexion selon le mode et la méthode, gère l'état de chargement. |
+| `chooseMethod` | 134 | Bascule entre « Avec un identifiant » et « Avec un email » et efface les messages. |
 
-Le prop `mode` vaut `"signin"` ou `"signup"`. Les callbacks `onChange` mettent à jour le nom, l'email et le mot de passe.
+Le prop `mode` vaut `"signin"` ou `"signup"`. À l'inscription, la méthode par défaut est l'identifiant ; l'avertissement « pas de récupération possible sans email » est affiché dans ce cas.
 
 ### `features/auth/StartCalendarButton.tsx`
 
@@ -112,27 +145,32 @@ Le composant utilise `authClient.useSession()` et son état local `open` pour af
 
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| `ActionResult` | 13 | Type | `{ ok: true }` ou `{ ok: false; error: string }` : seule réponse renvoyée au navigateur. |
-| `requireSession` | 18 | Serveur | Vérifie la session et lève `Non connecté` si elle est absente. |
-| [`exportMyData`](../features/account/actions.ts:24) | 24 | Serveur | Lit le profil, les crises et la fiche d'urgence de l'utilisateur connecté et renvoie l'export filtré. |
-| [`updateMyProfile`](../features/account/actions.ts:46) | 46 | Serveur | Valide le nom puis le modifie avec `auth.api.updateUser`. Tout autre champ reçu est ignoré. |
-| [`changeMyPassword`](../features/account/actions.ts:62) | 62 | Serveur | Valide les mots de passe, refuse le compte de développement, puis appelle `auth.api.changePassword` (vérification de l'ancien) et `auth.api.revokeOtherSessions` (autres appareils déconnectés, session courante conservée). |
-| [`deleteMyAccount`](../features/account/actions.ts:99) | 99 | Serveur | Supprime le compte de la session après vérification du mot de passe par `auth.api.deleteUser`. |
+| `ActionResult` | 16 | Type | `{ ok: true }` ou `{ ok: false; error: string }` : seule réponse renvoyée au navigateur. |
+| `requireSession` | 21 | Serveur | Vérifie la session et lève `Non connecté` si elle est absente. |
+| [`exportMyData`](../features/account/actions.ts:27) | 27 | Serveur | Lit le profil, les crises et la fiche d'urgence de l'utilisateur connecté et renvoie l'export filtré. |
+| [`updateMyProfile`](../features/account/actions.ts:49) | 49 | Serveur | Valide le nom puis le modifie avec `auth.api.updateUser`. Tout autre champ reçu est ignoré. |
+| [`addMyEmail`](../features/account/actions.ts:68) | 68 | Serveur | Compte sans email uniquement : valide l'adresse, applique `ADD_EMAIL_RATE_LIMIT`, puis `auth.api.changeEmail` envoie un lien à la nouvelle adresse. L'email n'est enregistré qu'au clic. Réponse identique que l'adresse soit libre ou prise. |
+| [`changeMyPassword`](../features/account/actions.ts:92) | 92 | Serveur | Valide les mots de passe, refuse le compte de développement, puis appelle `auth.api.changePassword` (vérification de l'ancien) et `auth.api.revokeOtherSessions` (autres appareils déconnectés, session courante conservée). |
+| [`deleteMyAccount`](../features/account/actions.ts:129) | 129 | Serveur | Supprime le compte de la session après vérification du mot de passe par `auth.api.deleteUser`. |
 
 ### `features/account/validate.ts`
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`validateName`](../features/account/validate.ts:15) | 15 | Nom non vide après `trim`, 50 caractères maximum, sans caractère de contrôle. |
-| [`validatePasswordChange`](../features/account/validate.ts:28) | 28 | Ancien mot de passe présent, nouveau entre 8 et 128 caractères et différent de l'ancien. Ne renvoie que ces deux champs. |
+| [`validateName`](../features/account/validate.ts:17) | 17 | Nom non vide après `trim`, 50 caractères maximum, sans caractère de contrôle. |
+| [`validateEmail`](../features/account/validate.ts:33) | 33 | Adresse non vide après `trim`, en minuscules, 254 caractères maximum, format simple ; adresse factice `@no-email.invalid` refusée. |
+| [`validatePasswordChange`](../features/account/validate.ts:45) | 45 | Ancien mot de passe présent, nouveau entre 8 et 128 caractères et différent de l'ancien. Ne renvoie que ces deux champs. |
 
-Constantes exportées : `NAME_MAX_LENGTH`, `PASSWORD_MIN_LENGTH`, `PASSWORD_MAX_LENGTH`.
+Constantes exportées : `NAME_MAX_LENGTH`, `EMAIL_MAX_LENGTH`, `PASSWORD_MIN_LENGTH`, `PASSWORD_MAX_LENGTH`.
+
+`features/account/limits.ts` exporte `ADD_EMAIL_RATE_LIMIT` (5 demandes par heure).
 
 ### Composants de la page
 
 | Fonction | Ligne | Fichier | Rôle |
 | --- | ---: | --- | --- |
 | [`ProfileForm`](../features/account/ProfileForm.tsx:8) | 8 | `ProfileForm.tsx` | Formulaire du nom ; `handleSubmit` (16) valide, appelle `updateMyProfile`, affiche la confirmation ou l'erreur et rafraîchit la page. |
+| [`AddEmailForm`](../features/account/AddEmailForm.tsx:9) | 9 | `AddEmailForm.tsx` | Formulaire d'ajout d'email (comptes sans email) ; `handleSubmit` (15) valide, appelle `addMyEmail` et affiche « un lien de confirmation vient d'y être envoyé ». |
 | [`ChangePasswordForm`](../features/account/ChangePasswordForm.tsx:9) | 9 | `ChangePasswordForm.tsx` | Formulaire du mot de passe ; `handleSubmit` (21) contrôle la confirmation, appelle `changeMyPassword` et vide les champs après succès. |
 | [`ExportButton`](../features/account/ExportButton.tsx:6) | 6 | `ExportButton.tsx` | `handleExport` (10) appelle `exportMyData` et télécharge le fichier JSON. |
 | [`DeleteAccountForm`](../features/account/DeleteAccountForm.tsx:7) | 7 | `DeleteAccountForm.tsx` | Fenêtre de confirmation ; `handleConfirm` (19) appelle `deleteMyAccount` puis revient à `/`. |

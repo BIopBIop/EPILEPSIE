@@ -28,7 +28,7 @@ Application web de suivi des crises d'épilepsie. Elle permet de consulter un ca
 
 ### Compte et sécurité
 
-- Inscription et connexion par email et mot de passe, avec vérification obligatoire de l'adresse email.
+- Inscription et connexion avec un simple identifiant et un mot de passe (sans email ni vérification), ou avec un email et un mot de passe (adresse vérifiée par email).
 - Réinitialisation du mot de passe par email (Resend).
 - Connexion de développement en un clic, désactivée en production.
 - Pages privées protégées par un proxy et par une vérification de session côté serveur.
@@ -293,11 +293,11 @@ Par exemple, la page [`app/calendrier/page.tsx`](../app/calendrier/page.tsx) vé
 
 ### Inscription et connexion
 
-1. L'utilisateur ouvre `/inscription`. `AuthForm` appelle le client Better Auth.
-2. Better Auth crée le compte avec Prisma et envoie un email de vérification.
-3. Le lien de l'email confirme l'adresse et connecte l'utilisateur.
-4. Ensuite, `/connexion` envoie l'utilisateur vers `/calendrier`. Un compte non vérifié reçoit un nouveau lien.
-5. En cas d'oubli, `/mot-de-passe-oublie` envoie un lien valable 1 heure vers `/reinitialiser-mot-de-passe`.
+1. L'utilisateur ouvre `/inscription` et choisit « Avec un identifiant » ou « Avec un email ». `AuthForm` appelle le client Better Auth.
+2. Avec un identifiant : Better Auth crée le compte avec une adresse factice générée côté serveur (jamais affichée), le compte est utilisable tout de suite et l'utilisateur arrive sur `/calendrier`. Sans email, le mot de passe ne peut pas être récupéré : un avertissement l'indique.
+3. Avec un email : Better Auth crée le compte et envoie un email de vérification. Le lien confirme l'adresse et connecte l'utilisateur.
+4. Ensuite, `/connexion` accepte un identifiant ou un email dans le même champ et envoie l'utilisateur vers `/calendrier`. Un compte email non vérifié reçoit un nouveau lien.
+5. En cas d'oubli, `/mot-de-passe-oublie` envoie un lien valable 1 heure vers `/reinitialiser-mot-de-passe` (comptes avec email uniquement).
 
 ### Pages privées
 

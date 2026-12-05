@@ -8,6 +8,16 @@
 
 Les handlers sont créés avec `toNextJsHandler(auth)` dans [`../app/api/auth/[...all]/route.ts`](../app/api/auth/[...all]/route.ts). Ils gèrent les opérations d'inscription, de connexion, de session et de déconnexion.
 
+Routes utilisées par [`AuthForm`](../features/auth/AuthForm.tsx) :
+
+| Route | Utilisation |
+| --- | --- |
+| `POST /api/auth/sign-up/email` | Inscription. Avec un email : compte à vérifier. Avec `username` et `email: ""` : le hook `before` de [`auth.ts`](../features/auth/auth.ts) ajoute une adresse factice `@no-email.invalid` et le compte est vérifié d'office. Une adresse factice envoyée par le navigateur est refusée (400). |
+| `POST /api/auth/sign-in/email` | Connexion avec un email (`403` si l'adresse n'est pas vérifiée). |
+| `POST /api/auth/sign-in/username` | Connexion avec un identifiant, sans tenir compte des majuscules (`401` générique en cas d'échec). |
+| `POST /api/auth/is-username-available` | `{ available: boolean }` : vérification en direct d'un identifiant à l'inscription. |
+| `POST /api/auth/change-email` | Appelée par la Server Action `addMyEmail` : envoie un lien à la nouvelle adresse. Réservée aux comptes sans email (`403` sinon). L'adresse est enregistrée par `GET /api/auth/verify-email` au clic sur le lien. |
+
 ## Résultat commun des Server Actions
 
 Les actions du calendrier et de la fiche d'urgence renvoient toutes le type `ActionResult` de [`../lib/action-result.ts`](../lib/action-result.ts) et ne lèvent jamais d'erreur vers le navigateur :
@@ -91,7 +101,10 @@ Ces limites protègent la base contre les écritures en rafale (script, double-c
 | `saveEmergencyCard` | 10 appels par minute | utilisateur de la session | idem |
 | Crises par utilisateur | 10 000 au maximum | utilisateur de la session | `{ ok: false, error: { code: "limit_reached", message: "Limite de 10 000 crises atteinte…" } }` |
 | `/api/auth/sign-in/*` | 5 requêtes par minute | IP + route | HTTP `429` avec l'en-tête `X-Retry-After` |
-| `/api/auth/sign-up/*`, `/change-password`, `/change-email` | 3 requêtes par 10 s (règle par défaut de Better Auth) | IP + route | HTTP `429` |
+| `/api/auth/sign-up/email` | 10 requêtes par heure | IP + route | HTTP `429` |
+| `/api/auth/is-username-available` | 30 requêtes par minute | IP + route | HTTP `429` |
+| `/change-password`, `/change-email` | 3 requêtes par 10 s (règle par défaut de Better Auth) | IP + route | HTTP `429` |
+| `addMyEmail` | 5 appels par heure | utilisateur de la session | `{ ok: false, error: "Trop de demandes. Réessaie dans une heure." }` |
 | `/api/auth/request-password-reset`, `/send-verification-email` | 3 requêtes par minute (règle par défaut de Better Auth) | IP + route | HTTP `429` |
 | Autres routes `/api/auth/*` | 100 requêtes par minute | IP + route | HTTP `429` |
 

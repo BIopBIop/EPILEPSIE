@@ -2,6 +2,8 @@
 // Utilisée côté serveur par les Server Actions (contrôle de référence) et côté client
 // pour afficher l'erreur avant l'envoi. Aucune dépendance serveur : importable partout.
 
+import { isPlaceholderEmail } from "@/features/auth/username";
+
 export const NAME_MAX_LENGTH = 50;
 // Alignés sur Better Auth : minPasswordLength dans features/auth/auth.ts, maximum par défaut.
 export const PASSWORD_MIN_LENGTH = 8;
@@ -21,6 +23,21 @@ export function validateName(input: unknown): Validation<string> {
   }
   if (CONTROL_CHARS.test(name)) return { ok: false, error: "Le nom contient des caractères non autorisés." };
   return { ok: true, value: name };
+}
+
+export const EMAIL_MAX_LENGTH = 254;
+// Contrôle simple : Better Auth refait une validation complète, et seul le clic sur le
+// lien reçu prouve que l'adresse existe.
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function validateEmail(input: unknown): Validation<string> {
+  if (typeof input !== "string") return { ok: false, error: "Adresse email invalide." };
+  const email = input.trim().toLowerCase();
+  if (!email) return { ok: false, error: "Saisis ton adresse email." };
+  if (email.length > EMAIL_MAX_LENGTH || !EMAIL_PATTERN.test(email) || isPlaceholderEmail(email)) {
+    return { ok: false, error: "Adresse email invalide." };
+  }
+  return { ok: true, value: email };
 }
 
 export type PasswordChange = { currentPassword: string; newPassword: string };

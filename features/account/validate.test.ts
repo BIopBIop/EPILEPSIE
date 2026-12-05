@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateName, validatePasswordChange } from "@/features/account/validate";
+import { validateEmail, validateName, validatePasswordChange } from "@/features/account/validate";
 
 describe("validateName", () => {
   it("accepte un nom et retire les espaces autour", () => {
@@ -39,5 +39,23 @@ describe("validatePasswordChange", () => {
 
   it("refuse une entrée absente", () => {
     expect(validatePasswordChange(undefined).ok).toBe(false);
+  });
+});
+
+describe("validateEmail", () => {
+  it("accepte une adresse, retire les espaces et passe en minuscules", () => {
+    expect(validateEmail("  Camille@Exemple.FR ")).toEqual({ ok: true, value: "camille@exemple.fr" });
+  });
+
+  it.each([
+    ["vide", "  ", "Saisis ton adresse email."],
+    ["sans @", "camille.exemple.fr", "Adresse email invalide."],
+    ["sans domaine", "camille@exemple", "Adresse email invalide."],
+    ["avec espace", "cam ille@exemple.fr", "Adresse email invalide."],
+    ["trop longue", `${"a".repeat(250)}@x.fr`, "Adresse email invalide."],
+    ["adresse factice", "abc@no-email.invalid", "Adresse email invalide."],
+    ["pas une chaîne", 42, "Adresse email invalide."],
+  ])("refuse : %s", (_label, input, error) => {
+    expect(validateEmail(input)).toEqual({ ok: false, error });
   });
 });

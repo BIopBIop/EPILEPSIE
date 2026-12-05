@@ -1,17 +1,27 @@
 import type { Seizure } from "@/features/calendar/types";
 import type { EmergencyCardData } from "@/features/emergency/types";
+import { visibleEmail } from "@/features/auth/username";
 
 type ExportUser = {
   id: string;
   name: string;
   email: string;
   emailVerified: boolean;
+  username?: string | null;
   createdAt: Date;
 };
 
 export type AccountExport = {
   exportedAt: string;
-  user: { id: string; name: string; email: string; emailVerified: boolean; createdAt: string };
+  user: {
+    id: string;
+    name: string;
+    username: string | null;
+    // null pour un compte inscrit avec un identifiant : l'adresse factice n'est pas exportée
+    email: string | null;
+    emailVerified: boolean;
+    createdAt: string;
+  };
   seizures: Seizure[];
   emergencyCard: EmergencyCardData | null;
 };
@@ -29,13 +39,15 @@ export function buildAccountExport(
   now = new Date(),
 ): AccountExport {
   const { user } = input;
+  const email = visibleEmail(user.email);
   return {
     exportedAt: now.toISOString(),
     user: {
       id: user.id,
       name: user.name,
-      email: user.email,
-      emailVerified: user.emailVerified,
+      username: user.username ?? null,
+      email,
+      emailVerified: email !== null && user.emailVerified,
       createdAt: user.createdAt.toISOString(),
     },
     seizures: input.seizures.map((s) => {

@@ -14,7 +14,11 @@ prisma/
    │  └─ migration.sql
    ├─ 20261123233924_add_auth/
    │  └─ migration.sql
-   └─ 20261126034408_add_emergency_card/
+   ├─ 20261126034408_add_emergency_card/
+   │  └─ migration.sql
+   ├─ 20261204120000_add_rate_limits/
+   │  └─ migration.sql
+   └─ 20261205120000_add_username/
       └─ migration.sql
 ```
 
@@ -23,6 +27,8 @@ prisma/
 | `20261123231953_init` | Table `Seizure`. |
 | `20261123233924_add_auth` | Tables Better Auth (`user`, `session`, `account`, `verification`) et relation avec les crises. |
 | `20261126034408_add_emergency_card` | Table `EmergencyCard` (une fiche par utilisateur). |
+| `20261204120000_add_rate_limits` | Tables `rateLimit` (Better Auth) et `ActionRateLimit` (Server Actions). |
+| `20261205120000_add_username` | Colonnes facultatives `username` (unique) et `displayUsername` sur `user`, pour l'inscription par identifiant. |
 
 ## Fichiers principaux
 
@@ -61,7 +67,9 @@ Compteur de la limite de débit des Server Actions, une ligne par couple `(userI
 
 ### Modèles Better Auth
 
-Les modèles `User`, `Session`, `Account` et `Verification` sont utilisés par Better Auth pour gérer les comptes, les sessions et l'authentification par email/mot de passe.
+Les modèles `User`, `Session`, `Account` et `Verification` sont utilisés par Better Auth pour gérer les comptes, les sessions et l'authentification par email ou identifiant et mot de passe.
+
+`User.username` (unique, en minuscules) et `User.displayUsername` viennent du plugin `username` de Better Auth. Ils sont `null` pour un compte inscrit avec un email. Un compte inscrit avec un simple identifiant a une adresse factice `<uuid>@no-email.invalid` dans `email` (Better Auth exige un email) et `emailVerified = true` : cette adresse n'est jamais affichée, exportée ni utilisée pour envoyer un message (voir [`features/auth/README.md`](../features/auth/README.md#inscription-avec-un-identifiant)).
 
 `RateLimit` (table `rateLimit`) stocke les compteurs de la limite de débit de Better Auth : `key` (IP + route), `count` et `lastRequest` (horodatage en millisecondes). Better Auth supprime lui-même les lignes expirées.
 

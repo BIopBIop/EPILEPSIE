@@ -11,9 +11,22 @@ describe("buildAccountExport", () => {
   it("contient le profil, les crises et la fiche d'urgence", () => {
     const out = buildAccountExport({ user, seizures: [seizure], emergencyCard: null }, new Date("2026-11-26T00:00:00Z"));
     expect(out.user.email).toBe("alice@test.fr");
+    expect(out.user.username).toBeNull();
     expect(out.seizures).toEqual([seizure]);
     expect(out.emergencyCard).toBeNull();
     expect(out.exportedAt).toBe("2026-11-26T00:00:00.000Z");
+  });
+
+  it("compte inscrit avec un identifiant : exporte l'identifiant, jamais l'adresse factice", () => {
+    const out = buildAccountExport({
+      user: { ...user, username: "camille_42", email: "0b1c2d3e@no-email.invalid" },
+      seizures: [],
+      emergencyCard: null,
+    });
+    expect(out.user.username).toBe("camille_42");
+    expect(out.user.email).toBeNull();
+    expect(out.user.emailVerified).toBe(false);
+    expect(JSON.stringify(out)).not.toContain("no-email.invalid");
   });
 
   it("ne contient ni mot de passe ni token, même si l'entrée en contient", () => {

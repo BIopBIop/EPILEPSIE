@@ -27,7 +27,7 @@ Ne jamais versionner les valeurs réelles de ces variables.
 
 | Modèle | Rôle |
 | --- | --- |
-| `User` | Compte utilisateur Better Auth. |
+| `User` | Compte utilisateur Better Auth. `username` (unique) et `displayUsername` sont remplis pour un compte inscrit avec un simple identifiant, qui reçoit une adresse factice `@no-email.invalid` jamais affichée. |
 | `Session` | Session de connexion et expiration. |
 | `Account` | Identifiants et données de compte Better Auth. |
 | `Verification` | Données de vérification Better Auth. |
