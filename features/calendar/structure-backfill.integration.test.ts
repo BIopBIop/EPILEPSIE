@@ -240,10 +240,10 @@ describe("compatibilité et retour arrière", () => {
       type: "FOCAL",
       triggers: ["FATIGUE", "STRESS"],
     });
-    // Les crises jamais modifiées gardent leurs valeurs d'origine
-    for (const before of untouched.filter((r) => r.id !== created.id)) {
-      expect(await prisma.seizure.findUnique({ where: { id: before.id }, select: STRUCTURED })).toEqual(before);
-    }
+    // Les crises jamais modifiées gardent leurs valeurs d'origine (une seule requête : un
+    // aller-retour par crise dépassait le délai du test en CI)
+    const others = (rows: Awaited<ReturnType<typeof rowsOf>>) => rows.filter((r) => r.id !== created.id);
+    expect(others(await rowsOf())).toEqual(others(untouched));
   });
 
   it.each([
