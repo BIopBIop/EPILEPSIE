@@ -161,7 +161,7 @@ Détails : [`docs/e2e.md`](./docs/e2e.md).
 Le workflow [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) s'exécute sur les push et pull requests vers `main` :
 
 1. **Vérifications** : `prisma validate`, `pnpm lint`, `pnpm test` et `pnpm build`, avec des variables factices.
-2. **Tests d'intégration et E2E** : sur la base Neon de test (secret `DATABASE_URL_TEST`), une exécution à la fois. Les migrations y sont d'abord appliquées (`prisma migrate deploy`). Ignoré pour les PR venant d'un fork.
+2. **Tests d'intégration et E2E** : sur la base Neon de test (secret `DATABASE_URL_TEST`), une exécution à la fois. Les migrations y sont d'abord appliquées (`prisma migrate deploy`), par l'URL directe (sans `-pooler`) : à travers le pooler, le verrou de migration de Prisma peut rester bloqué. Ignoré pour les PR venant d'un fork.
 3. **Audit des dépendances** : `pnpm audit --prod`, non bloquant.
 
 [Dependabot](./.github/dependabot.yml) propose les mises à jour de dépendances.

@@ -34,6 +34,6 @@ Le fichier [`e2e/env.ts`](../e2e/env.ts) verifie cette separation. Le fichier [`
 - protection de `/rendez-vous`, ajout, modification et suppression d'un rendez-vous medical, encadre des prochains rendez-vous sur `/calendrier` ;
 - protection de `/mes-traitements`, ajout d'un traitement, rappel affiche, prise effectuee, historique apres rechargement, desactivation des rappels, modification, archivage et suppression, sur ordinateur et sur mobile (Pixel 7).
 
-En CI, le job d'integration applique d'abord les migrations sur la base de test (`prisma migrate deploy`) : les tests utilisent toujours le schema de la branche.
+En CI, le job d'integration applique d'abord les migrations sur la base de test (`prisma migrate deploy`), par l'URL directe de Neon (le secret sans `-pooler`) : les tests utilisent toujours le schema de la branche. Une migration passee par le pooler peut laisser le verrou de Prisma bloque (erreur P1002 aux executions suivantes).
 
 Les resultats temporaires sont places dans `test-results/` et ne doivent pas etre commites.
