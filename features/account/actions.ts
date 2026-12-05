@@ -6,7 +6,10 @@ import { auth } from "@/features/auth/auth";
 import { DEV_USER_EMAIL } from "@/features/auth/dev-login-config";
 import { prisma } from "@/lib/prisma";
 import { buildAccountExport, type AccountExport } from "@/features/account/export-data";
-import { validateName, validatePasswordChange } from "@/features/account/validate";
+import { validateEmail, validateName, validatePasswordChange } from "@/features/account/validate";
+import { isPlaceholderEmail } from "@/features/auth/username";
+import { consumeRateLimit } from "@/lib/rate-limit";
+import { ADD_EMAIL_RATE_LIMIT } from "@/features/account/limits";
 
 // Résultat renvoyé au navigateur : uniquement un statut et un message lisible,
 // jamais d'objet utilisateur, de session ou de détail technique.
@@ -56,6 +59,33 @@ export async function updateMyProfile(input: { name: string }): Promise<ActionRe
     return { ok: false, error: "Impossible d'enregistrer tes informations. Réessaie." };
   }
   revalidatePath(ACCOUNT_PATH);
+  return { ok: true };
+}
+
+// Compte inscrit avec un identifiant : envoie un lien de confirmation à la nouvelle adresse.
+// L'email n'est enregistré (et vérifié) qu'au clic sur ce lien. Réponse identique que
+// l'adresse soit libre ou déjà utilisée : rien ne révèle l'existence d'un autre compte.
+export async function addMyEmail(input: { email: string }): Promise<ActionResult> {
+  const { user } = await requireSession();
+  if (!isPlaceholderEmail(user.email)) return { ok: false, error: "Ton compte a déjà une adresse email." };
+
+  const email = validateEmail(input?.email);
+  if (!email.ok) return email;
+
+  // Chaque demande envoie un email : limite par utilisateur (les appels auth.api.* ne
+  // passent pas par la limite HTTP de Better Auth)
+  if (!(await consumeRateLimit(user.id, "addEmail", ADD_EMAIL_RATE_LIMIT))) {
+    return { ok: false, error: "Trop de demandes. Réessaie dans une heure." };
+  }
+
+  try {
+    await auth.api.changeEmail({
+      body: { newEmail: email.value, callbackURL: ACCOUNT_PATH },
+      headers: await headers(),
+    });
+  } catch {
+    return { ok: false, error: "Impossible d'envoyer le lien de confirmation. Réessaie." };
+  }
   return { ok: true };
 }
 

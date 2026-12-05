@@ -1,14 +1,16 @@
 # Feature Auth
 
-Cette feature regroupe l'inscription, la connexion, la vérification de l'adresse email, la réinitialisation du mot de passe, la session utilisateur et la connexion de développement.
+Cette feature regroupe l'inscription (avec un email ou un simple identifiant), la connexion, la vérification de l'adresse email, la réinitialisation du mot de passe, la session utilisateur et la connexion de développement.
 
 ## Fichiers
 
 | Fichier | Rôle |
 | --- | --- |
-| [`auth.ts`](../features/auth/auth.ts) | Configuration serveur de Better Auth : adaptateur Prisma, email/mot de passe, vérification d'email, réinitialisation, suppression de compte, limite de débit et garde du compte de développement. |
-| [`auth-client.ts`](../features/auth/auth-client.ts) | Client Better Auth utilisé côté navigateur. |
-| [`AuthForm.tsx`](../features/auth/AuthForm.tsx) | Formulaire client partagé par `/connexion` (`mode="signin"`) et `/inscription` (`mode="signup"`). |
+| [`auth.ts`](../features/auth/auth.ts) | Configuration serveur de Better Auth : adaptateur Prisma, email/mot de passe, plugin `username`, vérification d'email, réinitialisation, suppression de compte, limite de débit, hook `before` (compte de développement, adresse factice) et hook de base qui vérifie d'office les comptes sans email. |
+| [`auth-client.ts`](../features/auth/auth-client.ts) | Client Better Auth utilisé côté navigateur, avec `usernameClient()` (`signIn.username`, `isUsernameAvailable`). |
+| [`AuthForm.tsx`](../features/auth/AuthForm.tsx) | Formulaire client partagé par `/connexion` (`mode="signin"`, champ « Identifiant ou email ») et `/inscription` (`mode="signup"`, choix « Avec un identifiant » / « Avec un email »). |
+| [`username.ts`](../features/auth/username.ts) | Règles partagées serveur et navigateur : longueur, caractères et mots réservés de l'identifiant, domaine de l'adresse factice (`isPlaceholderEmail`, `visibleEmail`) et traduction des erreurs Better Auth (`authErrorMessage`). |
+| [`username-signup.ts`](../features/auth/username-signup.ts) | `withPlaceholderEmail` : ajoute l'adresse factice à une inscription par identifiant et refuse une adresse factice envoyée par le navigateur. `assertEmailChangeAllowed` : réserve `/change-email` aux comptes sans email. Serveur uniquement. |
 | [`ForgotPasswordForm.tsx`](../features/auth/ForgotPasswordForm.tsx) | Demande d'un lien de réinitialisation. |
 | [`ResetPasswordForm.tsx`](../features/auth/ResetPasswordForm.tsx) | Saisie du nouveau mot de passe à partir du token reçu par email. |
 | [`SignOutButton.tsx`](../features/auth/SignOutButton.tsx) | Bouton de déconnexion partagé par la barre de navigation et la page « Gestion du compte » : `authClient.signOut()` puis navigation complète vers `/`. |
@@ -16,14 +18,14 @@ Cette feature regroupe l'inscription, la connexion, la vérification de l'adress
 | [`dev-login-config.ts`](../features/auth/dev-login-config.ts) | `DEV_USER_EMAIL`, `isDevLoginEnabled` et `isDevAccountBlocked`. |
 | [`dev-login.ts`](../features/auth/dev-login.ts) | Server Action `devLogin` : crée si besoin, vérifie et connecte le compte de développement. |
 | [`DevLoginButton.tsx`](../features/auth/DevLoginButton.tsx) | Bouton « Connexion de développement » affiché sur `/connexion`. |
-| [`dev-account-guard.ts`](../features/auth/dev-account-guard.ts) | Middleware Better Auth qui refuse le compte de développement en production. |
+| [`dev-account-guard.ts`](../features/auth/dev-account-guard.ts) | `assertNotDevAccount`, appelée par le hook `before` de `auth.ts` : refuse le compte de développement en production. |
 
 ## Routes associées
 
 | Route | Utilisation |
 | --- | --- |
-| `/connexion` | Connexion avec email et mot de passe, lien « mot de passe oublié » et bouton de développement si activé. |
-| `/inscription` | Création d'un compte, avec lien vers la politique de confidentialité. |
+| `/connexion` | Connexion avec un identifiant ou un email (même champ) et le mot de passe, lien « mot de passe oublié » et bouton de développement si activé. |
+| `/inscription` | Création d'un compte avec un identifiant ou avec un email, avec lien vers la politique de confidentialité. |
 | `/mot-de-passe-oublie` | Demande de réinitialisation du mot de passe. |
 | `/reinitialiser-mot-de-passe?token=...` | Choix d'un nouveau mot de passe. Sans token, affiche un message et un lien de relance. |
 | `/api/auth/[...all]` | Point d'entrée HTTP de Better Auth. |
@@ -31,19 +33,34 @@ Cette feature regroupe l'inscription, la connexion, la vérification de l'adress
 ## Fonctionnement
 
 - Mot de passe de 8 caractères minimum.
-- L'adresse email doit être vérifiée avant la première connexion (`requireEmailVerification`). Le lien est envoyé à l'inscription et renvoyé lors d'une tentative de connexion d'un compte non vérifié. `AuthForm` affiche alors un message dédié (réponse HTTP 403).
+- Pour un compte inscrit avec un email, l'adresse doit être vérifiée avant la première connexion (`requireEmailVerification`). Le lien est envoyé à l'inscription et renvoyé lors d'une tentative de connexion d'un compte non vérifié. `AuthForm` affiche alors un message dédié (réponse HTTP 403).
 - Après vérification, l'utilisateur est connecté automatiquement. Après inscription ou connexion, il est redirigé vers `/calendrier`.
 - Le lien de réinitialisation est valable 1 heure. Le message affiché est identique que le compte existe ou non.
 - Les emails sont envoyés par [`lib/email.ts`](../lib/email.ts) (Resend) sans attendre la réponse, pour ne pas révéler l'existence d'un compte par le temps de réponse.
 - Côté client, la session est lue avec `authClient.useSession()`. Côté serveur, elle est vérifiée avec `auth.api.getSession({ headers })`.
 - La suppression de compte est activée ici (`user.deleteUser`) et utilisée par la feature [`account`](../features/account/README.md).
+- Le changement d'email (`user.changeEmail`) est activé uniquement pour qu'un compte sans email en ajoute un depuis la feature [`account`](../features/account/README.md#ajout-dune-adresse-e-mail) : le hook `before` (`assertEmailChangeAllowed`) refuse `/change-email` (`403`) pour un compte qui a déjà un vrai email.
+
+## Inscription avec un identifiant
+
+Deux façons de s'inscrire coexistent : **identifiant + mot de passe** (choix par défaut, sans email ni vérification) et **email + mot de passe** (avec vérification).
+
+- Better Auth exige un email par compte. Pour une inscription par identifiant, `AuthForm` envoie `signUp.email` avec `email: ""` et `username` ; le hook `before` de `auth.ts` (`withPlaceholderEmail`) remplace l'email vide par une adresse factice `<uuid>@no-email.invalid`, générée côté serveur. Une adresse `@no-email.invalid` envoyée par le navigateur est refusée (400).
+- Le hook de base `user.create.before` marque ces comptes comme vérifiés : ils sont utilisables tout de suite. `AuthForm` ouvre ensuite la session avec `signIn.username` puis va sur `/calendrier`.
+- L'adresse factice n'est jamais affichée (`visibleEmail` renvoie `null`) ni exportée, et aucun email n'y est envoyé (`sendVerificationEmail` et `sendResetPassword` l'ignorent). Le domaine `.invalid` est réservé (RFC 2606) : il ne peut recevoir aucun message.
+- Règles de l'identifiant : 3 à 30 caractères, lettres sans accent, chiffres, `.`, `-`, `_`, commençant par une lettre ou un chiffre, mots réservés refusés (`admin`, `support`…). Il est enregistré en minuscules (`username`) : la casse ne compte pas. La forme saisie est gardée dans `displayUsername`.
+- À l'inscription, la disponibilité est vérifiée en direct (`isUsernameAvailable`, 400 ms après la dernière frappe) et un identifiant pris est refusé avec un message clair (`USERNAME_IS_ALREADY_TAKEN`).
+- À la connexion, un `@` dans le champ désigne un email (`signIn.email`), sinon un identifiant (`signIn.username`). Les erreurs d'identifiant affichent un message générique « Identifiant ou mot de passe incorrect. ».
+- Sans email, le mot de passe ne peut pas être réinitialisé : l'avertissement est affiché à l'inscription et sur la page « Gestion du compte ». Un email peut être ajouté plus tard depuis cette page ; il n'est enregistré qu'après le clic sur le lien envoyé à la nouvelle adresse. La suppression de compte fonctionne de la même façon (confirmation par mot de passe, cascade Prisma).
 
 ## Limite de débit
 
 `rateLimit` limite les requêtes HTTP vers `/api/auth/*` par adresse IP et par route. Les compteurs sont stockés en base (`storage: "database"`, table `rateLimit`) : un stockage en mémoire ne serait pas partagé entre les instances serverless.
 
 - Connexion (`/sign-in/*`) : 5 requêtes par minute, la suivante reçoit une réponse `429`.
-- Inscription, changement de mot de passe ou d'email : 3 requêtes par 10 s (règle par défaut de Better Auth).
+- Inscription (`/sign-up/email`) : 10 requêtes par heure, puisque l'inscription par identifiant n'a plus la barrière de l'email.
+- Vérification de disponibilité (`/is-username-available`) : 30 requêtes par minute.
+- Changement de mot de passe ou ajout d'email (`/change-email`) : 3 requêtes par 10 s (règle par défaut de Better Auth). L'ajout d'email depuis la page du compte passe par une Server Action limitée à 5 demandes par heure et par utilisateur.
 - Demande de réinitialisation et renvoi de l'email de vérification : 3 requêtes par minute (règle par défaut).
 - Autres routes : 100 requêtes par minute.
 
@@ -73,13 +90,16 @@ Sans `RESEND_API_KEY` ou `EMAIL_FROM`, aucun email n'est envoyé et l'échec est
 
 | Fichier | Couverture |
 | --- | --- |
-| [`AuthForm.test.tsx`](../features/auth/AuthForm.test.tsx) | Champs selon le mode, appels Better Auth, erreurs et état de chargement. |
+| [`AuthForm.test.tsx`](../features/auth/AuthForm.test.tsx) | Champ unique de connexion (email ou identifiant), inscription par identifiant ou email, vérification en direct, erreurs traduites et état de chargement. |
+| [`username.test.ts`](../features/auth/username.test.ts), [`username-signup.test.ts`](../features/auth/username-signup.test.ts) | Règles de l'identifiant, adresse factice jamais affichée, refus d'une adresse factice venue du navigateur, `/change-email` réservé aux comptes sans email. |
+| [`username.integration.test.ts`](../features/auth/username.integration.test.ts) | Inscription par identifiant via le handler HTTP : compte vérifié d'office, connexion insensible à la casse, identifiant pris ou réservé refusé, crises supprimées avec le compte, inscription par email toujours à vérifier, ajout d'un email enregistré seulement après le lien puis connexion par email, `/change-email` refusé aux comptes avec email. |
 | [`DevLoginButton.test.tsx`](../features/auth/DevLoginButton.test.tsx) | Appel de `devLogin`, redirection et gestion d'erreur. |
 | [`dev-login.test.ts`](../features/auth/dev-login.test.ts), [`dev-login-config.test.ts`](../features/auth/dev-login-config.test.ts) | Activation selon l'environnement et création du compte de développement. |
 | [`dev-account-guard.test.ts`](../features/auth/dev-account-guard.test.ts) | Refus du compte de développement en production. |
 | [`SignOutButton.test.tsx`](../features/auth/SignOutButton.test.tsx) | Fermeture de la session puis navigation complète vers `/`. |
 | [`rate-limit.integration.test.ts`](../features/auth/rate-limit.integration.test.ts) | 10 connexions échouées depuis la même IP : 5 réponses `401` puis `429`, compteurs stockés en base. |
 | [`e2e/comptes.spec.ts`](../e2e/comptes.spec.ts) | Email non vérifié, connexion, déconnexion et mauvais mot de passe. |
+| [`e2e/inscription-identifiant.spec.ts`](../e2e/inscription-identifiant.spec.ts) | Inscription par identifiant jusqu'à `/calendrier`, avertissement, aucun faux email affiché, ajout d'un email depuis « Gestion du compte » (lien envoyé, adresse non enregistrée avant le clic), reconnexion en majuscules, identifiant déjà pris. |
 | [`e2e/dev-login.spec.ts`](../e2e/dev-login.spec.ts), [`e2e/reinitialisation-mot-de-passe.spec.ts`](../e2e/reinitialisation-mot-de-passe.spec.ts) | Bouton de développement et page de réinitialisation. |
 
 ## Bonnes pratiques

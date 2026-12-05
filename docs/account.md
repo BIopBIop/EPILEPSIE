@@ -6,10 +6,12 @@ Cette feature gère la page privée « Gestion du compte » (`/parametres/compte
 
 | Fichier | Rôle |
 | --- | --- |
-| [`actions.ts`](../features/account/actions.ts) | Server Actions `exportMyData`, `updateMyProfile`, `changeMyPassword` et `deleteMyAccount`, type `ActionResult`. |
-| [`validate.ts`](../features/account/validate.ts) | `validateName` et `validatePasswordChange` : validation partagée par le serveur (référence) et les formulaires. |
+| [`actions.ts`](../features/account/actions.ts) | Server Actions `exportMyData`, `updateMyProfile`, `addMyEmail`, `changeMyPassword` et `deleteMyAccount`, type `ActionResult`. |
+| [`validate.ts`](../features/account/validate.ts) | `validateName`, `validateEmail` et `validatePasswordChange` : validation partagée par le serveur (référence) et les formulaires. |
 | [`export-data.ts`](../features/account/export-data.ts) | `buildAccountExport` : construit l'export à partir d'une liste blanche de champs. |
 | [`ProfileForm.tsx`](../features/account/ProfileForm.tsx) | Client Component : modification du nom affiché. |
+| [`AddEmailForm.tsx`](../features/account/AddEmailForm.tsx) | Client Component : ajout d'une adresse e-mail par un compte inscrit avec un identifiant. |
+| [`limits.ts`](../features/account/limits.ts) | `ADD_EMAIL_RATE_LIMIT` : 5 demandes d'ajout d'email par heure et par utilisateur. |
 | [`ChangePasswordForm.tsx`](../features/account/ChangePasswordForm.tsx) | Client Component : mot de passe actuel, nouveau mot de passe et confirmation. |
 | [`ExportButton.tsx`](../features/account/ExportButton.tsx) | Client Component : appelle `exportMyData` et télécharge `mes-donnees-AAAA-MM-JJ.json`. |
 | [`DeleteAccountForm.tsx`](../features/account/DeleteAccountForm.tsx) | Client Component : fenêtre de confirmation ([`Dialog`](../components/ui/Dialog.tsx)) avec saisie du mot de passe. |
@@ -29,8 +31,9 @@ La page est accessible uniquement depuis le lien « Gestion du compte » du [men
 
 | Section | Contenu |
 | --- | --- |
-| Informations du compte | Adresse e-mail, nom affiché et date de création (fuseau `Europe/Paris`). |
-| Modifier mes informations | Nom affiché (1 à 50 caractères, sans caractère de contrôle). L'adresse e-mail n'est pas modifiable. |
+| Informations du compte | Identifiant (s'il existe), adresse e-mail (« Aucune » pour un compte inscrit avec un identifiant), nom affiché et date de création (fuseau `Europe/Paris`). |
+| Ajouter une adresse e-mail | Seulement pour un compte sans email : envoi d'un lien de confirmation à l'adresse saisie. |
+| Modifier mes informations | Nom affiché (1 à 50 caractères, sans caractère de contrôle). Une adresse e-mail existante n'est pas modifiable. |
 | Sécurité | Changement du mot de passe avec vérification de l'ancien. |
 | Session | Bouton « Me déconnecter ». |
 | Exporter mes données | Téléchargement JSON. |
@@ -60,9 +63,20 @@ Chaque formulaire affiche une confirmation (`role="status"`) ou une erreur (`rol
 - La confirmation du nouveau mot de passe est contrôlée dans le formulaire.
 - Le mot de passe du compte de développement (`dev@example.com`) ne peut pas être modifié : `devLogin` en dépend.
 
+## Ajout d'une adresse e-mail
+
+Un compte inscrit avec un simple identifiant n'a qu'une adresse factice (voir [`auth`](../features/auth/README.md#inscription-avec-un-identifiant)). Il peut ajouter une vraie adresse plus tard :
+
+- `AddEmailForm` contrôle l'adresse (`validateEmail`) puis appelle `addMyEmail`.
+- `addMyEmail` vérifie la session, refuse un compte qui a déjà un vrai email, revalide l'adresse, applique `ADD_EMAIL_RATE_LIMIT` (chaque demande envoie un message) puis appelle `auth.api.changeEmail` avec `callbackURL: "/parametres/compte"`.
+- Better Auth envoie un lien à la **nouvelle** adresse. L'email n'est enregistré, et marqué vérifié, qu'au clic sur ce lien. Le compte peut ensuite se connecter avec son identifiant ou son email, et réinitialiser son mot de passe.
+- La réponse est la même que l'adresse soit libre ou déjà utilisée par un autre compte : rien ne révèle son existence. Une adresse déjà prise n'est jamais enregistrée.
+- Côté serveur, le hook `before` de Better Auth refuse aussi `/change-email` (`403`) pour un compte qui a déjà un vrai email, même appelé directement.
+
 ## Export des données
 
 - `exportMyData` vérifie la session et lit uniquement les données de l'utilisateur connecté : profil, crises et fiche d'urgence.
+- Pour un compte inscrit avec un identifiant, l'export contient `username` et `email: null` : l'adresse factice générée par la feature Auth n'est jamais exportée ni affichée (voir `visibleEmail`).
 - `buildAccountExport` copie seulement des champs autorisés. Les sessions, les comptes Better Auth (mot de passe hashé), les tokens et les `userId` internes ne figurent jamais dans le fichier.
 - Le fichier JSON est généré dans le navigateur à partir de la réponse de la Server Action.
 
@@ -79,15 +93,16 @@ Chaque formulaire affiche une confirmation (`role="status"`) ou une erreur (`rol
 
 | Fichier | Couverture |
 | --- | --- |
-| [`validate.test.ts`](../features/account/validate.test.ts) | Règles de validation du nom et du changement de mot de passe. |
-| [`actions.test.ts`](../features/account/actions.test.ts) | Session obligatoire, champs injectés ignorés, appels Better Auth et messages d'erreur génériques. |
+| [`validate.test.ts`](../features/account/validate.test.ts) | Règles de validation du nom, de l'email et du changement de mot de passe. |
+| [`actions.test.ts`](../features/account/actions.test.ts) | Session obligatoire, champs injectés ignorés, appels Better Auth, ajout d'email réservé aux comptes sans email, limite de débit et messages d'erreur génériques. |
 | [`ProfileForm.test.tsx`](../features/account/ProfileForm.test.tsx) | Confirmation, erreur de validation et erreur serveur. |
+| [`AddEmailForm.test.tsx`](../features/account/AddEmailForm.test.tsx) | Bouton désactivé sans saisie, adresse nettoyée, message « lien envoyé », adresse invalide et erreur serveur. |
 | [`ChangePasswordForm.test.tsx`](../features/account/ChangePasswordForm.test.tsx) | Libellés, confirmation différente, mot de passe trop court, succès et erreur serveur. |
 | [`DeleteAccountForm.test.tsx`](../features/account/DeleteAccountForm.test.tsx) | Confirmation obligatoire, annulation et mot de passe refusé. |
-| [`export-data.test.ts`](../features/account/export-data.test.ts) | Liste blanche de l'export, absence de champs sensibles. |
+| [`export-data.test.ts`](../features/account/export-data.test.ts) | Liste blanche de l'export, absence de champs sensibles, adresse factice remplacée par `null`. |
 | [`account-settings.integration.test.ts`](../features/account/account-settings.integration.test.ts) | Base de test et vrai Better Auth : refus sans session, modification du nom, changement du mot de passe, révocation des autres sessions, suppression et isolation entre deux comptes. |
 | [`cascade.integration.test.ts`](../features/account/cascade.integration.test.ts) | Suppression en cascade des crises et de la fiche d'urgence sur la base de test. |
-| [`e2e/compte.spec.ts`](../e2e/compte.spec.ts) | Redirection des visiteurs, ancienne adresse, accès par le menu, nom, mot de passe, déconnexion, isolation de l'export et de la suppression entre deux comptes. |
+| [`e2e/compte.spec.ts`](../e2e/compte.spec.ts) | Redirection des visiteurs, ancienne adresse, accès par le menu, nom, mot de passe, déconnexion, isolation de l'export et de la suppression entre deux comptes, absence du formulaire d'ajout d'email pour un compte avec email. Le parcours d'ajout d'email est dans [`e2e/inscription-identifiant.spec.ts`](../e2e/inscription-identifiant.spec.ts). |
 
 ## Bonnes pratiques
 

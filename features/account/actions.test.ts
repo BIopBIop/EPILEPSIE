@@ -6,20 +6,24 @@ vi.mock("@/features/auth/auth", () => ({
   auth: {
     api: {
       getSession: vi.fn(), updateUser: vi.fn(), changePassword: vi.fn(),
-      revokeOtherSessions: vi.fn(), deleteUser: vi.fn(),
+      revokeOtherSessions: vi.fn(), deleteUser: vi.fn(), changeEmail: vi.fn(),
     },
   },
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
+vi.mock("@/lib/rate-limit", () => ({ consumeRateLimit: vi.fn() }));
 
 import { auth } from "@/features/auth/auth";
-import { changeMyPassword, deleteMyAccount, updateMyProfile } from "@/features/account/actions";
+import { consumeRateLimit } from "@/lib/rate-limit";
+import { addMyEmail, changeMyPassword, deleteMyAccount, updateMyProfile } from "@/features/account/actions";
 
 const getSession = vi.mocked(auth.api.getSession);
 const updateUser = vi.mocked(auth.api.updateUser);
 const changePassword = vi.mocked(auth.api.changePassword);
 const revokeOtherSessions = vi.mocked(auth.api.revokeOtherSessions);
 const deleteUser = vi.mocked(auth.api.deleteUser);
+const changeEmail = vi.mocked(auth.api.changeEmail);
+const rateLimit = vi.mocked(consumeRateLimit);
 
 const passwords = { currentPassword: "ancien-mdp-123", newPassword: "nouveau-mdp-456" };
 
@@ -30,6 +34,8 @@ beforeEach(() => {
   changePassword.mockResolvedValue({ token: null } as never);
   revokeOtherSessions.mockResolvedValue({ status: true } as never);
   deleteUser.mockResolvedValue({ success: true } as never);
+  changeEmail.mockResolvedValue({ status: true } as never);
+  rateLimit.mockResolvedValue(true);
 });
 
 describe("updateMyProfile", () => {
@@ -125,5 +131,55 @@ describe("deleteMyAccount", () => {
   it("renvoie un message générique en cas d'échec", async () => {
     deleteUser.mockRejectedValue(new Error("INVALID_PASSWORD"));
     expect(await deleteMyAccount("faux")).toEqual({ ok: false, error: "Mot de passe incorrect." });
+  });
+});
+
+describe("addMyEmail", () => {
+  const noEmailUser = { user: { id: "user-b", email: "0b1c@no-email.invalid" } };
+
+  beforeEach(() => getSession.mockResolvedValue(noEmailUser as never));
+
+  it("refuse sans session", async () => {
+    getSession.mockResolvedValue(null as never);
+    await expect(addMyEmail({ email: "b@test.local" })).rejects.toThrow("Non connecté");
+    expect(changeEmail).not.toHaveBeenCalled();
+  });
+
+  it("refuse un compte qui a déjà un vrai email", async () => {
+    getSession.mockResolvedValue({ user: { id: "user-a", email: "a@test.local" } } as never);
+    expect(await addMyEmail({ email: "b@test.local" })).toEqual({
+      ok: false,
+      error: "Ton compte a déjà une adresse email.",
+    });
+    expect(changeEmail).not.toHaveBeenCalled();
+  });
+
+  it("refuse une adresse invalide sans appeler Better Auth ni consommer la limite", async () => {
+    expect(await addMyEmail({ email: "pas-une-adresse" })).toEqual({ ok: false, error: "Adresse email invalide." });
+    expect(rateLimit).not.toHaveBeenCalled();
+    expect(changeEmail).not.toHaveBeenCalled();
+  });
+
+  it("envoie le lien de confirmation pour l'utilisateur de la session", async () => {
+    expect(await addMyEmail({ email: " B@Test.local ", userId: "pirate" } as never)).toEqual({ ok: true });
+    expect(rateLimit).toHaveBeenCalledWith("user-b", "addEmail", { max: 5, windowSeconds: 3600 });
+    expect(changeEmail.mock.calls[0][0]?.body).toEqual({ newEmail: "b@test.local", callbackURL: "/parametres/compte" });
+  });
+
+  it("refuse au-delà de la limite de débit", async () => {
+    rateLimit.mockResolvedValue(false);
+    expect(await addMyEmail({ email: "b@test.local" })).toEqual({
+      ok: false,
+      error: "Trop de demandes. Réessaie dans une heure.",
+    });
+    expect(changeEmail).not.toHaveBeenCalled();
+  });
+
+  it("renvoie un message générique si Better Auth échoue", async () => {
+    changeEmail.mockRejectedValue(new Error("boom"));
+    expect(await addMyEmail({ email: "b@test.local" })).toEqual({
+      ok: false,
+      error: "Impossible d'envoyer le lien de confirmation. Réessaie.",
+    });
   });
 });

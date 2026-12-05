@@ -49,7 +49,7 @@ docs/                        # Documentation du projet
 
 ### Authentification
 
-1. `AuthForm` appelle `authClient` depuis le navigateur.
+1. `AuthForm` appelle `authClient` depuis le navigateur (email ou identifiant, plugin `username`).
 2. Better Auth reçoit les requêtes via `app/api/auth/[...all]/route.ts`.
 3. L'adaptateur Prisma enregistre les utilisateurs, sessions et comptes dans PostgreSQL.
 4. Les routes serveur utilisent `auth.api.getSession(...)` pour contrôler l'accès.

@@ -44,7 +44,7 @@ test("un mauvais mot de passe est refusé", async ({ page }) => {
   await markEmailVerified(email);
 
   await page.goto("/connexion");
-  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Identifiant ou email").fill(email);
   await page.getByLabel(/Mot de passe/).fill("pas-le-bon-mot-de-passe");
   await page.getByRole("button", { name: "Se connecter" }).click();
 

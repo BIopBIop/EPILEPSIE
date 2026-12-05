@@ -1,4 +1,6 @@
-// lib/auth-client.ts
+// features/auth/auth-client.ts
 import { createAuthClient } from "better-auth/react";
+import { usernameClient } from "better-auth/client/plugins";
 
-export const authClient = createAuthClient();
+// usernameClient ajoute signIn.username et isUsernameAvailable
+export const authClient = createAuthClient({ plugins: [usernameClient()] });

@@ -7,9 +7,15 @@ export function uniqueEmail(label: string) {
   return `${label}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@e2e.local`;
 }
 
-// Inscription par le formulaire. On attend la réponse de l'API plutôt qu'un affichage précis.
+// Identifiant unique de 3 à 30 caractères ; le préfixe e2e_ sert au nettoyage (db.ts)
+export function uniqueUsername() {
+  return `e2e_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+// Inscription par email. On attend la réponse de l'API plutôt qu'un affichage précis.
 export async function signUp(page: Page, name: string, email: string) {
   await page.goto("/inscription");
+  await page.getByLabel("Avec un email").check();
   await page.getByLabel("Prénom").fill(name);
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel(/Mot de passe/).fill(PASSWORD);
@@ -21,9 +27,19 @@ export async function signUp(page: Page, name: string, email: string) {
   expect((await response).ok()).toBe(true);
 }
 
+// Inscription avec un simple identifiant : la session est ouverte, on arrive sur /calendrier
+export async function signUpWithUsername(page: Page, username: string) {
+  await page.goto("/inscription");
+  await page.getByLabel("Identifiant", { exact: true }).fill(username);
+  await page.getByLabel(/Mot de passe/).fill(PASSWORD);
+  await page.getByRole("button", { name: "S'inscrire" }).click();
+  await expect(page).toHaveURL(/\/calendrier$/);
+}
+
+// Connexion avec un email ou un identifiant (même champ)
 export async function submitSignIn(page: Page, email: string) {
   await page.goto("/connexion");
-  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Identifiant ou email").fill(email);
   await page.getByLabel(/Mot de passe/).fill(PASSWORD);
   await page.getByRole("button", { name: "Se connecter" }).click();
 }
