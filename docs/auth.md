@@ -69,6 +69,7 @@ La limite est désactivée seulement avec `next dev` (développement local et te
 ## Connexion de développement
 
 - Disponible seulement si `NODE_ENV !== "production"` et `ENABLE_DEV_LOGIN=true`.
+- Le même garde-fou (`isDevLoginEnabled`) active les outils de test des statistiques globales (feature `community-stats`).
 - Le compte `dev@example.com` est créé si besoin et son email est marqué comme vérifié.
 - La vérification est faite côté serveur dans `devLogin`, pas seulement dans l'affichage du bouton.
 - En production, `dev-account-guard.ts` refuse ce compte sur la connexion, l'inscription et la demande de réinitialisation (erreur 401 générique).

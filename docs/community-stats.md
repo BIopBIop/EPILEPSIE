@@ -39,6 +39,9 @@ La page publique ne lit **jamais** les tables des utilisateurs : seulement le de
 | [`ConsentInfo.tsx`](../features/community-stats/ConsentInfo.tsx) | Texte expliquant ce qui est partagé, réutilisé par l'invitation et la gestion du compte. |
 | [`ConsentPrompt.tsx`](../features/community-stats/ConsentPrompt.tsx) | Server Component : invitation affichée sur `/calendrier` et `/statistiques` tant que l'utilisateur n'a pas répondu. |
 | [`charts.tsx`](../features/community-stats/charts.tsx) | Graphiques SVG rendus côté serveur : anneau (`DonutChart`), barres (`BarChart`), colonnes mensuelles (`MonthlyChart`), tableau trimestriel (`QuarterTable`). |
+| [`dev-seed-data.ts`](../features/community-stats/dev-seed-data.ts) | Outil de développement : `buildFakeUsers` génère des utilisateurs fictifs reproductibles (graine fixe) avec crises, traitements et consentements. |
+| [`dev-tools.ts`](../features/community-stats/dev-tools.ts) | Server Actions de développement : `devSeedCommunityUsers`, `devRefreshCommunityStats`, `devRemoveCommunityUsers`. |
+| [`DevStatsTools.tsx`](../features/community-stats/DevStatsTools.tsx) | Client Component : les trois boutons de développement de `/statistiques-globales`. |
 | [`CommunityStatsDashboard.tsx`](../features/community-stats/CommunityStatsDashboard.tsx) | Server Component : tableau de bord public (indicateurs, filtres, graphiques, méthode). |
 
 Route HTTP associée : [`app/api/statistiques-globales/actualiser/route.ts`](../app/api/statistiques-globales/actualiser/route.ts). Tâche planifiée : [`vercel.json`](../vercel.json).
@@ -109,12 +112,26 @@ L'invitation au consentement est affichée sur `/calendrier` et `/statistiques`,
   curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://<domaine>/api/statistiques-globales/actualiser
   ```
 
-- **Relance manuelle** en cas de problème : la même commande. Le recalcul est idempotent.
+- **Relance manuelle** en cas de problème : la même commande. Le recalcul est idempotent. En développement, le bouton « Actualiser les statistiques maintenant » fait la même chose (voir [Outils de développement](#outils-de-développement)).
 - **Pas de doublon** : `CommunityStatsSnapshot.day` est unique (jour UTC) ; un second calcul le même jour remplace le premier (`upsert`).
 - **Date de dernière actualisation** : `computedAt`, affichée en haut de la page.
 - **Erreurs** : la route renvoie `500` avec un message générique ; le journal ne contient que le type de l'erreur, jamais de donnée. L'ancien instantané reste affiché.
 - **Performance** : le calcul tourne dans la tâche planifiée, jamais pendant la navigation des utilisateurs. La page publique ne fait qu'une lecture d'une ligne.
 - **Secret** : `CRON_SECRET`, 32 caractères au moins (`openssl rand -hex 32`). Sans secret configuré, la route refuse tout (`503`). Comparaison en temps constant.
+
+## Outils de développement
+
+Pour tester sans attendre la tâche planifiée ni réunir 10 vrais participants, `/statistiques-globales` affiche un encadré « 🛠 Outils de développement » quand la connexion de développement est active (`NODE_ENV` différent de `production` **et** `ENABLE_DEV_LOGIN=true`, le même garde-fou que [`devLogin`](./auth.md)).
+
+| Bouton | Action | Effet |
+| --- | --- | --- |
+| Ajouter des utilisateurs fictifs | `devSeedCommunityUsers` | Remplace les comptes fictifs par 40 nouveaux (identifiants `dev-stats-01`…, emails `@dev-stats.invalid`, sans mot de passe donc impossibles à utiliser pour se connecter) : 36 acceptent, 2 refusent, 2 n'ont pas répondu ; 3 à 14 crises chacun sur 400 jours, traitements écrits de façons variées, trois tranches d'âge. Une seule transaction ; cliquer deux fois ne crée pas de doublon. |
+| Actualiser les statistiques maintenant | `devRefreshCommunityStats` | Lance le même calcul que la tâche planifiée (`refreshCommunityStats`) et remplace l'instantané du jour. |
+| Supprimer les utilisateurs fictifs | `devRemoveCommunityUsers` | Supprime les comptes dont l'identifiant commence par `dev-stats-` **et** dont l'email finit par `@dev-stats.invalid` ; leurs données partent en cascade. Actualiser ensuite pour mettre la page à jour. |
+
+- Chaque action revérifie le garde-fou côté serveur : appelée directement, elle répond « Outils de développement désactivés. » en production ou sans `ENABLE_DEV_LOGIN=true`.
+- Les données sont **entièrement fictives**. Elles sont écrites dans la base de `DATABASE_URL` : vérifier que `.env` pointe vers une base de développement, jamais vers la production.
+- Sans `CRON_SECRET`, le bouton d'actualisation fonctionne quand même : il appelle directement le calcul, sans passer par la route HTTP.
 
 ## Conservation des données
 
@@ -146,8 +163,11 @@ L'invitation au consentement est affichée sur `/calendrier` et `/statistiques`,
 | [`route.test.ts`](../app/api/statistiques-globales/actualiser/route.test.ts) | Codes `503`, `401`, `200` et `500`, message et journal sans donnée. |
 | [`ConsentForm.test.tsx`](../features/community-stats/ConsentForm.test.tsx) | Aucun choix présélectionné, accord avec année, retrait, année invalide. |
 | [`CommunityStatsDashboard.test.tsx`](../features/community-stats/CommunityStatsDashboard.test.tsx) | Indicateurs, graphiques, traitements, moins de 10 participants, filtres désactivés et croisement signalé. |
+| [`dev-seed-data.test.ts`](../features/community-stats/dev-seed-data.test.ts) | Données fictives reproductibles, identifiants réservés, crises passées, seuils dépassés (répartitions, tranches d'âge, traitements). |
+| [`dev-tools.test.ts`](../features/community-stats/dev-tools.test.ts) | Outils refusés sans `ENABLE_DEV_LOGIN=true` et en production, suppression limitée aux comptes fictifs, génération en une transaction. |
+| [`dev-tools.integration.test.ts`](../features/community-stats/dev-tools.integration.test.ts) | Base de test : génération sans doublon, recalcul immédiat sans identifiant dans l'instantané, suppression en cascade. |
 | [`community-stats.integration.test.ts`](../features/community-stats/community-stats.integration.test.ts) | Base de test : consentement et retrait, lecture des seuls consentants sans identifiant ni note, instantané sans doublon, purge à 30 jours, cascade. |
-| [`e2e/statistiques-globales.spec.ts`](../e2e/statistiques-globales.spec.ts) | Page publique ; invitation sur le calendrier, accord, gestion du compte, retrait. |
+| [`e2e/statistiques-globales.spec.ts`](../e2e/statistiques-globales.spec.ts) | Page publique ; invitation sur le calendrier, accord, gestion du compte, retrait ; boutons de développement (génération, recalcul, suppression). |
 | [`e2e/en-tetes-securite.spec.ts`](../e2e/en-tetes-securite.spec.ts) | Absence de violation CSP sur `/statistiques-globales`. |
 
 ## Bonnes pratiques

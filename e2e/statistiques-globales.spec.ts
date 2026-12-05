@@ -40,3 +40,24 @@ test("le consentement est demandé, enregistré, puis retiré depuis la gestion 
   await page.goto("/calendrier");
   await expect(page.getByRole("region", { name: "Aider la communauté avec des statistiques anonymes" })).toHaveCount(0);
 });
+
+test("outils de développement : utilisateurs fictifs, recalcul immédiat puis suppression", async ({ page }) => {
+  test.setTimeout(90_000);
+  // playwright.config.ts active ENABLE_DEV_LOGIN : les outils sont visibles
+  await page.goto("/statistiques-globales");
+  const tools = page.getByRole("region", { name: /Outils de développement/ });
+
+  await tools.getByRole("button", { name: "Ajouter des utilisateurs fictifs" }).click();
+  await expect(tools.getByRole("status")).toContainText("40 utilisateurs fictifs créés (36 consentants");
+
+  await tools.getByRole("button", { name: "Actualiser les statistiques maintenant" }).click();
+  await expect(tools.getByRole("status")).toContainText("Statistiques recalculées");
+  await expect(page.getByRole("img", { name: "Répartition des types de crises" })).toBeVisible();
+  await page.screenshot({ path: "test-results/statistiques-globales-dev.png", fullPage: true });
+
+  await tools.getByRole("button", { name: "Supprimer les utilisateurs fictifs" }).click();
+  await expect(tools.getByRole("status")).toContainText("40 utilisateur(s) fictif(s) supprimé(s)");
+  // Remet la page dans l'état sans les fictifs
+  await tools.getByRole("button", { name: "Actualiser les statistiques maintenant" }).click();
+  await expect(tools.getByRole("status")).toContainText("Statistiques recalculées");
+});

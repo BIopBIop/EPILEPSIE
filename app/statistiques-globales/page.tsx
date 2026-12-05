@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import CommunityStatsDashboard from "@/features/community-stats/CommunityStatsDashboard";
 import { parseFilters } from "@/features/community-stats/filters";
 import { getLatestSnapshot } from "@/features/community-stats/repository";
+import DevStatsTools from "@/features/community-stats/DevStatsTools";
+import { isDevLoginEnabled } from "@/features/auth/dev-login-config";
 
 export const metadata: Metadata = {
   title: "Statistiques globales anonymisées",
@@ -16,10 +18,17 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 async function GlobalStats({ searchParams }: { searchParams: SearchParams }) {
   const filters = parseFilters(await searchParams);
   const snapshot = await getLatestSnapshot();
-  if (!snapshot) {
-    return <p>Les statistiques globales n&apos;ont pas encore été calculées. Reviens demain.</p>;
-  }
-  return <CommunityStatsDashboard snapshot={snapshot} filters={filters} />;
+  return (
+    <>
+      {/* Développement uniquement : données fictives et recalcul immédiat */}
+      {isDevLoginEnabled() && <DevStatsTools />}
+      {snapshot ? (
+        <CommunityStatsDashboard snapshot={snapshot} filters={filters} />
+      ) : (
+        <p>Les statistiques globales n&apos;ont pas encore été calculées. Reviens demain.</p>
+      )}
+    </>
+  );
 }
 
 export default function StatistiquesGlobalesPage({ searchParams }: { searchParams: SearchParams }) {

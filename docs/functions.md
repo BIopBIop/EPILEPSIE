@@ -87,8 +87,8 @@ L'ancienne adresse `/compte` est redirigée vers `/parametres/compte` par `redir
 
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| [`GlobalStats`](../app/statistiques-globales/page.tsx:16) | 16 | Serveur | Lit les filtres de l'URL (`parseFilters`) et le dernier instantané (`getLatestSnapshot`), puis rend `CommunityStatsDashboard` ; message d'attente si aucun instantané n'existe. Ne lit jamais les tables des utilisateurs. |
-| [`StatistiquesGlobalesPage`](../app/statistiques-globales/page.tsx:25) | 25 | Serveur | Page publique `/statistiques-globales` : titre, avertissement (pas un avis médical) et `Suspense`. |
+| [`GlobalStats`](../app/statistiques-globales/page.tsx:18) | 18 | Serveur | Lit les filtres de l'URL (`parseFilters`) et le dernier instantané (`getLatestSnapshot`), puis rend `CommunityStatsDashboard` ; message d'attente si aucun instantané n'existe. Affiche `DevStatsTools` si `isDevLoginEnabled()`. Ne lit jamais les tables des utilisateurs. |
+| [`StatistiquesGlobalesPage`](../app/statistiques-globales/page.tsx:34) | 34 | Serveur | Page publique `/statistiques-globales` : titre, avertissement (pas un avis médical) et `Suspense`. |
 
 ### `app/api/statistiques-globales/actualiser/route.ts`
 
@@ -443,6 +443,19 @@ Documentation complète : [`community-stats.md`](./community-stats.md).
 | [`BarChart`](../features/community-stats/charts.tsx:104) | 104 | `charts.tsx` | Barres horizontales avec valeur et pourcentage écrits. |
 | [`MonthlyChart`](../features/community-stats/charts.tsx:141) | 141 | `charts.tsx` | Colonnes mensuelles ; mois masqué indiqué par « — » et un texte pour lecteur d'écran. |
 | [`QuarterTable`](../features/community-stats/charts.tsx:188) | 188 | `charts.tsx` | Tableau des parts par trimestre. |
+
+### Outils de développement
+
+| Fonction | Ligne | Fichier | Rôle |
+| --- | ---: | --- | --- |
+| [`seededRandom`](../features/community-stats/dev-seed-data.ts:13) | 13 | `dev-seed-data.ts` | Générateur pseudo-aléatoire à graine (mulberry32) : données fictives reproductibles. |
+| [`buildFakeUsers`](../features/community-stats/dev-seed-data.ts:68) | 68 | `dev-seed-data.ts` | 40 utilisateurs fictifs (`dev-stats-NN`, `@dev-stats.invalid`) : consentements variés, crises passées, traitements, trois tranches d'âge. |
+| [`devSeedCommunityUsers`](../features/community-stats/dev-tools.ts:31) | 31 | `dev-tools.ts` | Server Action de dev : remplace les comptes fictifs en une transaction (utilisateurs, consentements, crises, traitements). |
+| [`devRemoveCommunityUsers`](../features/community-stats/dev-tools.ts:84) | 84 | `dev-tools.ts` | Server Action de dev : supprime les seuls comptes fictifs (préfixe et domaine), données en cascade. |
+| [`devRefreshCommunityStats`](../features/community-stats/dev-tools.ts:93) | 93 | `dev-tools.ts` | Server Action de dev : `refreshCommunityStats` immédiat, sans attendre la tâche planifiée. |
+| [`DevStatsTools`](../features/community-stats/DevStatsTools.tsx:13) | 13 | `DevStatsTools.tsx` | Client : les trois boutons, message de confirmation ou d'erreur, rafraîchissement de la page. |
+
+Les trois actions refusent tout si `isDevLoginEnabled()` est faux (production ou `ENABLE_DEV_LOGIN` différent de `true`).
 
 ### Scripts de migration des crises
 
