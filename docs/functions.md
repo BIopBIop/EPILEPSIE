@@ -10,10 +10,11 @@ Ce document recense les fonctions nommées et les handlers principaux du dossier
 | Authentification | [`features/auth/`](../features/auth/) | Crée les clients Better Auth et gère les formulaires/session. |
 | Calendrier | [`features/calendar/`](../features/calendar/) | Affiche, valide, ajoute, supprime et exporte les crises. |
 | Rendez-vous | [`features/appointments/`](../features/appointments/) | Gère les rendez-vous médicaux, leur historique et le récapitulatif de consultation. |
+| Traitements | [`features/medications/`](../features/medications/) | Gère les traitements, les prises, leur historique et les rappels affichés dans la page. |
 | Information | [`features/information/`](../features/information/) | Affiche les associations et l'annuaire des centres spécialisés. |
 | Interface partagée | [`components/layout/`](../components/layout/) | Navigation et pied de page. |
 | Infrastructure | [`lib/`](../lib/) | Connexion partagée à Prisma/Neon. |
-| Proxy | [`proxy.ts`](../proxy.ts) | Protège les pages privées (`/calendrier`, `/rendez-vous`, etc.) grâce au cookie de session. |
+| Proxy | [`proxy.ts`](../proxy.ts) | Protège les pages privées (`/calendrier`, `/rendez-vous`, `/mes-traitements`, etc.) grâce au cookie de session. |
 
 ## Routes et pages
 
@@ -57,6 +58,13 @@ La constante `metadata` définit le titre (« Calendrier Épilepsie ») et la de
 | --- | ---: | --- | --- |
 | [`PersonalAppointments`](../app/rendez-vous/page.tsx:17) | 17 | Serveur | Vérifie la session, charge les rendez-vous (`listAppointments`) et les crises (date, heure, type, déclencheur) de l'utilisateur, calcule `localNow()` et rend `AppointmentCalendar`. |
 | [`RendezVousPage`](../app/rendez-vous/page.tsx:45) | 45 | Serveur | Rend la page `/rendez-vous` et son état de chargement `Suspense`. |
+
+### `app/mes-traitements/page.tsx`
+
+| Fonction | Ligne | Exécution | Rôle |
+| --- | ---: | --- | --- |
+| [`PersonalMedications`](../app/mes-traitements/page.tsx:18) | 18 | Serveur | Vérifie la session, calcule `localNow()`, charge les traitements (`listMedications`) et les prises des `INTAKE_HISTORY_DAYS` derniers jours (`listIntakesFrom`) de l'utilisateur, puis rend `MedicationTracker`. |
+| [`MesTraitementsPage`](../app/mes-traitements/page.tsx:43) | 43 | Serveur | Rend la page `/mes-traitements`, son avertissement (le suivi ne remplace ni la prescription ni l'avis médical) et son état de chargement `Suspense`. |
 
 ### `app/parametres/compte/page.tsx`
 
@@ -155,11 +163,11 @@ Le composant utilise `authClient.useSession()` et son état local `open` pour af
 | --- | ---: | --- | --- |
 | `ActionResult` | 17 | Type | `{ ok: true }` ou `{ ok: false; error: string }` : seule réponse renvoyée au navigateur. |
 | `requireSession` | 22 | Serveur | Vérifie la session et lève `Non connecté` si elle est absente. |
-| [`exportMyData`](../features/account/actions.ts:28) | 28 | Serveur | Lit le profil, les crises, les rendez-vous (`listAppointments`) et la fiche d'urgence de l'utilisateur connecté et renvoie l'export filtré. |
-| [`updateMyProfile`](../features/account/actions.ts:51) | 51 | Serveur | Valide le nom puis le modifie avec `auth.api.updateUser`. Tout autre champ reçu est ignoré. |
-| [`addMyEmail`](../features/account/actions.ts:70) | 70 | Serveur | Compte sans email uniquement : valide l'adresse, applique `ADD_EMAIL_RATE_LIMIT`, puis `auth.api.changeEmail` envoie un lien à la nouvelle adresse. L'email n'est enregistré qu'au clic. Réponse identique que l'adresse soit libre ou prise. |
-| [`changeMyPassword`](../features/account/actions.ts:94) | 94 | Serveur | Valide les mots de passe, refuse le compte de développement, puis appelle `auth.api.changePassword` (vérification de l'ancien) et `auth.api.revokeOtherSessions` (autres appareils déconnectés, session courante conservée). |
-| [`deleteMyAccount`](../features/account/actions.ts:131) | 131 | Serveur | Supprime le compte de la session après vérification du mot de passe par `auth.api.deleteUser`. |
+| [`exportMyData`](../features/account/actions.ts:29) | 29 | Serveur | Lit le profil, les crises, les rendez-vous (`listAppointments`), les traitements (`listMedications`), toutes les prises (`listAllIntakes`) et la fiche d'urgence de l'utilisateur connecté et renvoie l'export filtré par `buildAccountExport`. |
+| [`updateMyProfile`](../features/account/actions.ts:54) | 54 | Serveur | Valide le nom puis le modifie avec `auth.api.updateUser`. Tout autre champ reçu est ignoré. |
+| [`addMyEmail`](../features/account/actions.ts:73) | 73 | Serveur | Compte sans email uniquement : valide l'adresse, applique `ADD_EMAIL_RATE_LIMIT`, puis `auth.api.changeEmail` envoie un lien à la nouvelle adresse. L'email n'est enregistré qu'au clic. Réponse identique que l'adresse soit libre ou prise. |
+| [`changeMyPassword`](../features/account/actions.ts:97) | 97 | Serveur | Valide les mots de passe, refuse le compte de développement, puis appelle `auth.api.changePassword` (vérification de l'ancien) et `auth.api.revokeOtherSessions` (autres appareils déconnectés, session courante conservée). |
+| [`deleteMyAccount`](../features/account/actions.ts:134) | 134 | Serveur | Supprime le compte de la session après vérification du mot de passe par `auth.api.deleteUser`. Crises, rendez-vous, traitements, prises et fiche d'urgence partent en cascade. |
 
 ### `features/account/validate.ts`
 
@@ -341,6 +349,52 @@ Toute erreur inattendue devient `internal` via `runAction`, journalisée sans le
 | [`AppointmentForm`](../features/appointments/AppointmentForm.tsx:23) | 23 | Client | Formulaire labellisé ; `handleSubmit` (39) valide avec `appointmentInputSchema` puis transmet l'entrée au parent et affiche son message d'erreur. Le champ « Observations » n'apparaît qu'en modification. |
 | [`UpcomingAppointments`](../features/appointments/UpcomingAppointments.tsx:8) | 8 | Serveur | Encadré « Prochains rendez-vous » avec lien vers `/rendez-vous`. |
 
+## Traitements médicamenteux
+
+### `features/medications/actions.ts`
+
+| Fonction | Ligne | Exécution | Rôle |
+| --- | ---: | --- | --- |
+| `withUser` | 30 | Serveur | Lit l'utilisateur de la session (`unauthenticated` sinon), applique la limite de débit de l'action (`rate_limited`), puis exécute le corps dans `runAction`. |
+| [`addMedication`](../features/medications/actions.ts:44) | 44 | Serveur | 30 appels/min, puis `createMedication`. Renvoie `ActionResult<Medication>`. |
+| [`updateMedication`](../features/medications/actions.ts:48) | 48 | Serveur | 30 appels/min (compteur distinct), puis `editMedication`. |
+| [`setMedicationArchived`](../features/medications/actions.ts:55) | 55 | Serveur | Archive (`true`) ou réactive (`false`) ; 30 appels/min, puis `changeMedicationArchive`. |
+| [`deleteMedication`](../features/medications/actions.ts:61) | 61 | Serveur | 30 appels/min, puis `removeMedication` (prises supprimées en cascade). Renvoie `ActionResult` (`data: null`). |
+| [`recordIntake`](../features/medications/actions.ts:65) | 65 | Serveur | 60 appels/min, puis `recordMedicationIntake` avec `localNow()` calculé par le serveur. Renvoie `ActionResult<MedicationIntake>`. |
+| [`cancelIntake`](../features/medications/actions.ts:72) | 72 | Serveur | 60 appels/min, puis `cancelMedicationIntake`. |
+
+Toute erreur inattendue devient `internal` via `runAction`, journalisée sans le contenu du traitement.
+
+### Logique métier, calculs et données
+
+| Export | Fichier | Rôle |
+| --- | --- | --- |
+| [`createMedication`](../features/medications/service.ts:48) | [`service.ts`](../features/medications/service.ts) | Valide avec `medicationInputSchema` (`invalid_input`), refuse au-delà de `MAX_MEDICATIONS_PER_USER` (`limit_reached`), puis crée via le dépôt. |
+| [`editMedication`](../features/medications/service.ts:63) | [`service.ts`](../features/medications/service.ts) | Valide l'`id` et l'entrée, puis modifie le traitement de l'utilisateur ; `not_found` sinon. Les prises déjà enregistrées ne changent pas. |
+| [`changeMedicationArchive`](../features/medications/service.ts:80) | [`service.ts`](../features/medications/service.ts) | Valide l'`id` et le booléen, puis archive ou réactive le traitement de l'utilisateur ; `not_found` sinon. |
+| [`removeMedication`](../features/medications/service.ts:94) | [`service.ts`](../features/medications/service.ts) | Valide l'`id` puis supprime le traitement de l'utilisateur ; `not_found` sinon. |
+| [`recordMedicationIntake`](../features/medications/service.ts:116) | [`service.ts`](../features/medications/service.ts) | Vérifie que le traitement appartient à l'utilisateur et n'est pas archivé ; prise prévue à cette date et cet horaire, ni future ni de plus de 7 jours ; « si besoin » : prise effectuée datée de `now` ; plafond `MAX_INTAKES_PER_USER` ; puis `upsertIntake` (pas de doublon). |
+| [`cancelMedicationIntake`](../features/medications/service.ts:158) | [`service.ts`](../features/medications/service.ts) | Supprime la prise de l'utilisateur ; `not_found` sinon. |
+| `MedicationRepository`, `IntakeData` | [`service.ts`](../features/medications/service.ts) | Contrat d'accès aux données : `countMedications`, `createMedication`, `findMedicationOwned`, `updateMedicationOwned`, `setArchivedOwned`, `deleteMedicationOwned`, `countIntakes`, `upsertIntake`, `deleteIntakeOwned`. |
+| [`prismaMedicationRepository`](../features/medications/repository.ts:59) | [`repository.ts`](../features/medications/repository.ts) | Implémentation Prisma, chaque requête filtrée par `id` et `userId` ; `P2025` converti en `null` (`updateOrNull`, ligne 50) ; `toMedication` (37) remplace `archivedAt` par `archived`, `toIntake` (41) convertit `recordedAt` en ISO. |
+| [`listMedications`](../features/medications/repository.ts:116), [`listIntakesFrom`](../features/medications/repository.ts:126), [`listAllIntakes`](../features/medications/repository.ts:136) | [`repository.ts`](../features/medications/repository.ts) | Traitements d'un utilisateur (ordre alphabétique), ses prises à partir d'une date ou toutes ses prises (export), sans `userId`. |
+| [`dosesOn`](../features/medications/schedule.ts:81), [`isScheduledOn`](../features/medications/schedule.ts:66), [`isWithinPeriod`](../features/medications/schedule.ts:60) | [`schedule.ts`](../features/medications/schedule.ts) | Prises prévues d'un traitement un jour donné selon sa fréquence et sa période ; aucune pour un traitement archivé ou « si besoin ». |
+| [`nextDoses`](../features/medications/schedule.ts:87) | [`schedule.ts`](../features/medications/schedule.ts) | Prochaines prises strictement après `now` (3 par défaut, 400 jours examinés au plus). |
+| [`dueReminders`](../features/medications/schedule.ts:129), [`reminderTime`](../features/medications/schedule.ts:115), [`doseKey`](../features/medications/schedule.ts:106), [`intakeKey`](../features/medications/schedule.ts:110) | [`schedule.ts`](../features/medications/schedule.ts) | Rappels dus à `now` : prises du jour atteintes (avance comprise) et non renseignées, au plus un par clé `traitement\|date\|horaire`, sans rien modifier. |
+| [`addDays`](../features/medications/schedule.ts:32), [`daysBetween`](../features/medications/schedule.ts:37), [`isoWeekday`](../features/medications/schedule.ts:42), [`toMinutes`](../features/medications/schedule.ts:48), [`fromMinutes`](../features/medications/schedule.ts:54) | [`schedule.ts`](../features/medications/schedule.ts) | Arithmétique sur les clés `AAAA-MM-JJ` en UTC (indépendante des changements d'heure) et sur les horaires `HH:MM`. |
+| [`medicationInputSchema`](../features/medications/schemas.ts:34), [`normalizeDose`](../features/medications/schemas.ts:23), [`intakeInputSchema`](../features/medications/schemas.ts:114), [`recordIdSchema`](../features/medications/schemas.ts:107) | [`schemas.ts`](../features/medications/schemas.ts) | Validation partagée : dose positive normalisée, unité, fréquence, jours, 1 à 6 horaires distincts, dates, consignes, rappels ; statut de prise `taken` ou `missed`. |
+| [`formatDose`](../features/medications/format.ts:8), [`describeSchedule`](../features/medications/format.ts:13), [`describePeriod`](../features/medications/format.ts:30), [`formatRecordedAt`](../features/medications/format.ts:47) | [`format.ts`](../features/medications/format.ts) | Textes d'affichage ; l'instant d'enregistrement est formaté dans `APP_TIME_ZONE`. |
+| `FREQUENCY_OPTIONS`, [`frequencyLabel`](../features/medications/options.ts:14), `DOSE_UNITS`, `WEEKDAY_OPTIONS`, `REMINDER_OFFSET_OPTIONS`, [`reminderOffsetLabel`](../features/medications/options.ts:52), `INTAKE_STATUS_LABELS` | [`options.ts`](../features/medications/options.ts) | Listes fermées du formulaire et libellés. |
+| `MAX_MEDICATIONS_PER_USER`, `MAX_INTAKES_PER_USER`, `INTAKE_RECORD_WINDOW_DAYS`, `INTAKE_HISTORY_DAYS`, `MEDICATION_WRITE_RATE_LIMIT`, `INTAKE_WRITE_RATE_LIMIT` | [`limits.ts`](../features/medications/limits.ts) | 200 traitements, 100 000 prises, 7 jours de saisie, 30 jours d'historique, 30 et 60 écritures par minute. |
+| `Medication`, `MedicationIntake`, `IntakeStatus`, `ScheduledDose` | [`types.ts`](../features/medications/types.ts) | Types échangés entre serveur et navigateur. |
+
+### Composants
+
+| Composant | Ligne | Exécution | Rôle |
+| --- | ---: | --- | --- |
+| [`MedicationTracker`](../features/medications/MedicationTracker.tsx:80) | 80 | Client | Rappels, prises du jour (dont « si besoin »), traitements actifs et archivés, historique groupé par jour, fenêtres `Dialog` d'ajout/modification et de suppression. Un minuteur met à jour l'heure chaque minute. Handlers : `replaceMedication` (114), `run` (119, bloque les boutons et affiche le refus), `record` (133, appelle `recordIntake`), `cancel` (144, `cancelIntake`), `toggleArchive` (153, `setMedicationArchived`), `handleSubmit` (162, `addMedication` ou `updateMedication`), `confirmDelete` (177, `deleteMedication`), `renderDose` (195), `renderMedication` (235). Helpers `emptyInput` (37), `toInput` (54) et `StatusLabel` (71, icône et libellé). |
+| [`MedicationForm`](../features/medications/MedicationForm.tsx:31) | 31 | Client | Formulaire labellisé ; `set` (37), `setTime` (41), `toggleDay` (45) ; `handleSubmit` (49) valide avec `medicationInputSchema` puis transmet l'entrée au parent et affiche son message d'erreur. Jours de la semaine, horaires et rappels n'apparaissent que si la fréquence les utilise. |
+
 ## Fiche d'urgence
 
 ### `features/emergency/actions.ts`
@@ -394,7 +448,7 @@ Toute erreur inattendue devient `internal` via `runAction`, journalisée sans le
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`Navbar`](../components/layout/Navbar.tsx:9) | 9 | Affiche la navigation et adapte les liens selon la session courante (connecté : Mon calendrier, Rendez-vous, Statistiques). La déconnexion utilise `SignOutButton`. |
+| [`Navbar`](../components/layout/Navbar.tsx:9) | 9 | Affiche la navigation et adapte les liens selon la session courante (connecté : Mon calendrier, Rendez-vous, Mes traitements, Statistiques). La déconnexion utilise `SignOutButton`. |
 
 `Navbar` est un Client Component car il utilise `authClient.useSession()` et des événements navigateur.
 
@@ -455,7 +509,7 @@ Aucune dépendance serveur : importable par les Client Components.
 | --- | ---: | --- |
 | [`proxy`](../proxy.ts:5) | 5 | Vérifie le cookie de session et redirige vers `/connexion` si une page privée est demandée sans session. |
 
-La configuration `config.matcher` limite le proxy à `/calendrier`, `/rendez-vous`, `/statistiques`, `/parametres/:path*` et `/urgence/modifier`.
+La configuration `config.matcher` limite le proxy à `/calendrier`, `/rendez-vous`, `/mes-traitements`, `/statistiques`, `/parametres/:path*` et `/urgence/modifier`.
 
 ## Règles pour ajouter une fonction
 

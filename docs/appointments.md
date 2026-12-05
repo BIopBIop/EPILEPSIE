@@ -62,7 +62,7 @@ Le bouton « Préparer la consultation » génère, dans le navigateur, un réca
 - nombre de crises, 5 dernières crises, types déclarés, évolution par mois, facteurs associés (déclencheurs) ;
 - questions préparées par l'utilisateur.
 
-Le texte peut être modifié puis copié. Il n'est ni enregistré ni envoyé. Les changements de traitement et prises oubliées sont signalés comme non disponibles tant que le suivi des traitements n'existe pas.
+Le texte peut être modifié puis copié. Il n'est ni enregistré ni envoyé. Les changements de traitement et prises oubliées n'y sont pas encore repris : le récapitulatif renvoie vers la page « Mes traitements » (feature `medications`).
 
 ## Hors périmètre (issues séparées)
 

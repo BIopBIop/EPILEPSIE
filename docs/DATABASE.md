@@ -33,13 +33,15 @@ Ne jamais versionner les valeurs réelles de ces variables.
 | `Verification` | Données de vérification Better Auth. |
 | `Seizure` | Crise enregistrée par un utilisateur. La durée est stockée en secondes (`durationSeconds`, `null` si non précisée), saisie avec des chiffres uniquement, et en texte affiché (`duration`) généré par le serveur. |
 | `Appointment` | Rendez-vous médical d'un utilisateur (consultation, examen, hospitalisation), avec notes, observations et délai de rappel. |
+| `Medication` | Traitement d'un utilisateur : nom, dose et unité, fréquence, jours, horaires, période, consignes, rappels, date d'archivage. |
+| `MedicationIntake` | Prise renseignée (effectuée ou oubliée) d'un traitement, une seule par prise prévue, avec son instant d'enregistrement. |
 | `EmergencyCard` | Fiche d'urgence d'un utilisateur. |
 | `RateLimit` | Compteurs de la limite de débit de Better Auth (par IP et par route). |
 | `ActionRateLimit` | Compteurs de la limite de débit des Server Actions (par utilisateur et par action). |
 
-`Seizure.userId` et `Appointment.userId` référencent `User.id`. Leurs index `[userId, date]` accélèrent le chargement du calendrier personnel et de la page des rendez-vous. Les relations utilisent `onDelete: Cascade` pour supprimer les données dépendantes avec leur propriétaire.
+`Seizure.userId` et `Appointment.userId` référencent `User.id`. Leurs index `[userId, date]` accélèrent le chargement du calendrier personnel et de la page des rendez-vous. `Medication.userId` (index `[userId]`) et `MedicationIntake.userId` (index `[userId, scheduledDate]`) référencent aussi `User.id` ; `MedicationIntake.medicationId` référence `Medication.id`. Les relations utilisent `onDelete: Cascade` pour supprimer les données dépendantes avec leur propriétaire : supprimer un traitement supprime ses prises, supprimer un compte supprime tout.
 
-Nommage des tables : les tables de Better Auth sont en minuscules (`@@map` : `user`, `session`, `account`, `verification`, `rateLimit`), les tables métier gardent le nom du modèle en PascalCase (`Seizure`, `Appointment`, `EmergencyCard`, `ActionRateLimit`). Ce choix est conservé volontairement, sans renommage ; le détail et les règles pour un nouveau modèle sont dans [`prisma.md`](./prisma.md#nommage-des-tables).
+Nommage des tables : les tables de Better Auth sont en minuscules (`@@map` : `user`, `session`, `account`, `verification`, `rateLimit`), les tables métier gardent le nom du modèle en PascalCase (`Seizure`, `Appointment`, `Medication`, `MedicationIntake`, `EmergencyCard`, `ActionRateLimit`). Ce choix est conservé volontairement, sans renommage ; le détail et les règles pour un nouveau modèle sont dans [`prisma.md`](./prisma.md#nommage-des-tables).
 
 ## Workflow de modification
 

@@ -50,22 +50,71 @@ model Appointment {
   @@index([userId, date])
 }
 
+// Traitements médicamenteux (issue #105). Les horaires et les dates sont l'heure locale
+// du fuseau de l'application (Europe/Paris), comme pour les crises et les rendez-vous.
+model Medication {
+  id                    String             @id @default(cuid())
+  name                  String
+  dose                  String // quantité normalisée, ex. "500" ou "12.5"
+  doseUnit              String // "mg", "comprimé(s)"…
+  // "daily", "every_other_day", "weekly" ou "as_needed"
+  frequency             String
+  weekDays              Int[] // 1 = lundi … 7 = dimanche, utilisé par "weekly"
+  times                 String[] // horaires HH:MM triés, vide pour "as_needed"
+  startDate             String // AAAA-MM-JJ
+  endDate               String? // AAAA-MM-JJ incluse, null si sans fin prévue
+  instructions          String // consignes notées par l'utilisateur
+  remindersEnabled      Boolean            @default(false)
+  // Avance du rappel sur l'horaire de prise : 0, 15, 30 ou 60 minutes
+  reminderMinutesBefore Int                @default(0)
+  // Date d'archivage : un traitement archivé n'a plus de prise prévue ni de rappel
+  archivedAt            DateTime?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+  intakes               MedicationIntake[]
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// Prise enregistrée (effectuée ou oubliée). Une seule ligne par prise prévue :
+// l'unicité médicament + date + horaire empêche les doublons.
+model MedicationIntake {
+  id            String     @id @default(cuid())
+  scheduledDate String // AAAA-MM-JJ de la prise prévue
+  scheduledTime String // HH:MM de la prise prévue (heure réelle pour une prise « si besoin »)
+  status        String // "taken" ou "missed"
+  recordedAt    DateTime   @default(now()) // instant de l'enregistrement
+  medicationId  String
+  medication    Medication @relation(fields: [medicationId], references: [id], onDelete: Cascade)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([medicationId, scheduledDate, scheduledTime])
+  @@index([userId, scheduledDate])
+}
+
 model User {
-  id              String            @id
+  id              String             @id
   name            String
   email           String
-  emailVerified   Boolean           @default(false)
+  emailVerified   Boolean            @default(false)
   // Plugin username de Better Auth : identifiant en minuscules (unique) et sa forme affichée.
   // Null pour les comptes inscrits avec un email.
-  username        String?           @unique
+  username        String?            @unique
   displayUsername String?
   image           String?
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
   sessions        Session[]
   accounts        Account[]
   seizures        Seizure[]
   appointments    Appointment[]
+  medications     Medication[]
+  intakes         MedicationIntake[]
   emergencyCard   EmergencyCard?
   rateLimits      ActionRateLimit[]
 

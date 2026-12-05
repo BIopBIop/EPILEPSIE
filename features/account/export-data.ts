@@ -1,6 +1,7 @@
 import type { Appointment } from "@/features/appointments/types";
 import type { Seizure } from "@/features/calendar/types";
 import type { EmergencyCardData } from "@/features/emergency/types";
+import type { Medication, MedicationIntake } from "@/features/medications/types";
 import { visibleEmail } from "@/features/auth/username";
 
 type ExportUser = {
@@ -25,6 +26,8 @@ export type AccountExport = {
   };
   seizures: Seizure[];
   appointments: Appointment[];
+  medications: Medication[];
+  medicationIntakes: MedicationIntake[];
   emergencyCard: EmergencyCardData | null;
 };
 
@@ -33,6 +36,11 @@ const APPOINTMENT_KEYS = [
   "id", "date", "time", "type", "professional", "address", "description",
   "notes", "questions", "observations", "reminder",
 ] as const;
+const MEDICATION_KEYS = [
+  "id", "name", "dose", "doseUnit", "frequency", "weekDays", "times", "startDate", "endDate",
+  "instructions", "remindersEnabled", "reminderMinutesBefore", "archived",
+] as const;
+const INTAKE_KEYS = ["id", "medicationId", "scheduledDate", "scheduledTime", "status", "recordedAt"] as const;
 const CARD_KEYS = [
   "fullName", "contactName", "contactPhone", "epilepsyType", "usualDuration",
   "doList", "dontList", "medications", "allergies", "neurologistName", "neurologistPhone",
@@ -45,6 +53,8 @@ export function buildAccountExport(
     user: ExportUser;
     seizures: Seizure[];
     appointments: Appointment[];
+    medications: Medication[];
+    medicationIntakes: MedicationIntake[];
     emergencyCard: EmergencyCardData | null;
   },
   now = new Date(),
@@ -68,6 +78,12 @@ export function buildAccountExport(
     }),
     appointments: input.appointments.map(
       (a) => Object.fromEntries(APPOINTMENT_KEYS.map((k) => [k, a[k]])) as Appointment,
+    ),
+    medications: input.medications.map(
+      (m) => Object.fromEntries(MEDICATION_KEYS.map((k) => [k, m[k]])) as Medication,
+    ),
+    medicationIntakes: input.medicationIntakes.map(
+      (i) => Object.fromEntries(INTAKE_KEYS.map((k) => [k, i[k]])) as MedicationIntake,
     ),
     emergencyCard: input.emergencyCard
       ? (Object.fromEntries(

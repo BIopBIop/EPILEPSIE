@@ -6,6 +6,7 @@ import Link from "next/link";
 const MENU_ITEMS = [
   { href: "/calendrier", label: "Calendrier des crises" },
   { href: "/rendez-vous", label: "Rendez-vous médicaux" },
+  { href: "/mes-traitements", label: "Mes traitements" },
   { href: "/statistiques", label: "Statistiques" },
   { href: "/urgence", label: "Fiche d'urgence" },
   { href: "/articles", label: "Articles et informations" },

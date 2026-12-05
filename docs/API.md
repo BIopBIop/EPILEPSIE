@@ -106,6 +106,23 @@ Fichier : [`../features/appointments/actions.ts`](../features/appointments/actio
 
 La page [`../app/rendez-vous/page.tsx`](../app/rendez-vous/page.tsx) transmet au navigateur les rendez-vous de l'utilisateur (sans `userId`) et, pour le récapitulatif de consultation, la date, l'heure, le type et le déclencheur de ses crises. Le récapitulatif est calculé dans le navigateur et n'est ni enregistré ni envoyé.
 
+## Server Actions des traitements
+
+Fichier : [`../features/medications/actions.ts`](../features/medications/actions.ts). Logique métier dans [`../features/medications/service.ts`](../features/medications/service.ts), calculs des prises et rappels dans [`../features/medications/schedule.ts`](../features/medications/schedule.ts), accès aux données dans [`../features/medications/repository.ts`](../features/medications/repository.ts).
+
+| Action | Entrée | Sortie | Comportement |
+| --- | --- | --- | --- |
+| `addMedication` | `MedicationInput` | `ActionResult<Medication>` | Session (`unauthenticated`), limite de débit (`rate_limited`), validation `medicationInputSchema` (`invalid_input`), plafond de 200 traitements (`limit_reached`), puis création au nom de l'utilisateur de la session. |
+| `updateMedication` | `id: string`, `MedicationInput` | `ActionResult<Medication>` | Même contrôle, puis modification du seul traitement dont l'`id` et le `userId` correspondent, sinon `not_found`. Les prises enregistrées ne changent pas. |
+| `setMedicationArchived` | `id: string`, `archived: boolean` | `ActionResult<Medication>` | Archive ou réactive le traitement de l'utilisateur, sinon `not_found`. Un traitement archivé n'a plus de prise prévue ni de rappel. |
+| `deleteMedication` | `id: string` | `ActionResult` (`data: null`) | Suppression filtrée par `id` et `userId` (prises supprimées en cascade), sinon `not_found`. |
+| `recordIntake` | `{ medicationId, date?, time?, status }` | `ActionResult<MedicationIntake>` | Vérifie que le traitement appartient à l'utilisateur et n'est pas archivé. Traitement à horaires : la prise doit être prévue à `date` et `time`, au plus 7 jours avant aujourd'hui et pas dans le futur. « Si besoin » : `status` doit valoir `taken`, la prise est datée de l'heure du serveur. Plafond de 100 000 prises. Une même prise enregistrée deux fois remplace la première. |
+| `cancelIntake` | `id: string` | `ActionResult` (`data: null`) | Suppression de la prise filtrée par `id` et `userId`, sinon `not_found`. |
+
+`MedicationInput` contient `name` (1 à 120 caractères), `dose` (nombre positif, virgule ou point, normalisé en `"12.5"`), `doseUnit` (liste fermée), `frequency` (`daily`, `every_other_day`, `weekly`, `as_needed`), `weekDays` (1 à 7), `times` (1 à 6 horaires `HH:MM` distincts, vide pour `as_needed`), `startDate`, `endDate` (`""` si aucune, sinon après le début), `instructions` (500), `remindersEnabled` et `reminderMinutesBefore` (0, 15, 30 ou 60). Les champs inconnus, dont `userId`, sont retirés.
+
+La page [`../app/mes-traitements/page.tsx`](../app/mes-traitements/page.tsx) transmet au navigateur les traitements de l'utilisateur et ses prises des 30 derniers jours (sans `userId`), avec l'instant de référence `localNow()` du fuseau `Europe/Paris`. Les rappels sont calculés dans le navigateur à partir de ces données ; aucun email ni notification n'est envoyé.
+
 ## Limites de débit et de volume
 
 Ces limites protègent la base contre les écritures en rafale (script, double-clic répété, compte compromis) et contre le remplissage illimité d'un compte. Elles sont toutes vérifiées côté serveur et stockées en base PostgreSQL : sur un hébergement serverless, chaque instance a sa propre mémoire, un compteur en mémoire ne serait donc pas partagé.
@@ -115,9 +132,13 @@ Ces limites protègent la base contre les écritures en rafale (script, double-c
 | `addSeizure` | 30 appels par minute | utilisateur de la session | `{ ok: false, error: { code: "rate_limited", message: "Trop de demandes en peu de temps…" } }` |
 | `updateSeizure` | 30 appels par minute | utilisateur de la session | idem |
 | `addAppointment`, `updateAppointment`, `deleteAppointment` | 30 appels par minute chacune | utilisateur de la session | idem |
+| `addMedication`, `updateMedication`, `setMedicationArchived`, `deleteMedication` | 30 appels par minute chacune | utilisateur de la session | idem |
+| `recordIntake`, `cancelIntake` | 60 appels par minute chacune | utilisateur de la session | idem |
 | `saveEmergencyCard` | 10 appels par minute | utilisateur de la session | idem |
 | Crises par utilisateur | 10 000 au maximum | utilisateur de la session | `{ ok: false, error: { code: "limit_reached", message: "Limite de 10 000 crises atteinte…" } }` |
 | Rendez-vous par utilisateur | 2 000 au maximum | utilisateur de la session | `{ ok: false, error: { code: "limit_reached", message: "Limite de 2 000 rendez-vous atteinte…" } }` |
+| Traitements par utilisateur | 200 au maximum | utilisateur de la session | `{ ok: false, error: { code: "limit_reached", message: "Limite de 200 traitements atteinte…" } }` |
+| Prises par utilisateur | 100 000 au maximum | utilisateur de la session | `{ ok: false, error: { code: "limit_reached", message: "Limite de 100 000 prises enregistrées atteinte…" } }` |
 | `/api/auth/sign-in/*` | 5 requêtes par minute | IP + route | HTTP `429` avec l'en-tête `X-Retry-After` |
 | `/api/auth/sign-up/email` | 10 requêtes par heure | IP + route | HTTP `429` |
 | `/api/auth/is-username-available` | 30 requêtes par minute | IP + route | HTTP `429` |
@@ -139,10 +160,10 @@ Fichier : [`../features/account/actions.ts`](../features/account/actions.ts). Ch
 
 | Action | Entrée | Comportement |
 | --- | --- | --- |
-| `exportMyData` | aucune | Renvoie le profil, les crises, les rendez-vous et la fiche d'urgence selon une liste blanche de champs. |
+| `exportMyData` | aucune | Renvoie le profil, les crises, les rendez-vous, les traitements, les prises et la fiche d'urgence selon une liste blanche de champs. |
 | `updateMyProfile` | `{ name: string }` | Valide le nom (1 à 50 caractères, sans caractère de contrôle) puis appelle `auth.api.updateUser`. |
 | `changeMyPassword` | `{ currentPassword: string; newPassword: string }` | Valide les longueurs (8 à 128), puis `auth.api.changePassword` vérifie l'ancien mot de passe et `auth.api.revokeOtherSessions` déconnecte les autres appareils en gardant la session courante. Erreur générique en cas d'échec. |
-| `deleteMyAccount` | `password: string` | `auth.api.deleteUser` vérifie le mot de passe et supprime le compte ; crises, rendez-vous et fiche d'urgence partent en cascade. |
+| `deleteMyAccount` | `password: string` | `auth.api.deleteUser` vérifie le mot de passe et supprime le compte ; crises, rendez-vous, traitements, prises et fiche d'urgence partent en cascade. |
 
 ## Données renvoyées au calendrier
 
@@ -164,7 +185,7 @@ Les secrets, mots de passe et données internes Better Auth ne sont jamais trans
 
 ## Proxy de protection
 
-Le fichier [`../proxy.ts`](../proxy.ts) contrôle la présence du cookie de session pour `/calendrier`, `/rendez-vous`, `/statistiques`, `/parametres/*` et `/urgence/modifier`. La vérification de sécurité complète reste faite côté serveur dans la page et les Server Actions : le proxy ne remplace pas le contrôle d'autorisation.
+Le fichier [`../proxy.ts`](../proxy.ts) contrôle la présence du cookie de session pour `/calendrier`, `/rendez-vous`, `/mes-traitements`, `/statistiques`, `/parametres/*` et `/urgence/modifier`. La vérification de sécurité complète reste faite côté serveur dans la page et les Server Actions : le proxy ne remplace pas le contrôle d'autorisation.
 
 ## Ajouter une nouvelle API
 

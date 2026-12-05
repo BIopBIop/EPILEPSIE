@@ -29,6 +29,9 @@ export default function Navbar() {
               <Link href="/rendez-vous">Rendez-vous</Link>
             </li>
             <li>
+              <Link href="/mes-traitements">Mes traitements</Link>
+            </li>
+            <li>
               <Link href="/statistiques">Statistiques</Link>
             </li>
           </>
