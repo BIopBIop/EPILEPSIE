@@ -9,10 +9,11 @@ Ce document recense les fonctions nommées et les handlers principaux du dossier
 | Routes | [`app/`](../app/) | Rend les pages et compose les layouts Next.js. |
 | Authentification | [`features/auth/`](../features/auth/) | Crée les clients Better Auth et gère les formulaires/session. |
 | Calendrier | [`features/calendar/`](../features/calendar/) | Affiche, valide, ajoute, supprime et exporte les crises. |
+| Rendez-vous | [`features/appointments/`](../features/appointments/) | Gère les rendez-vous médicaux, leur historique et le récapitulatif de consultation. |
 | Information | [`features/information/`](../features/information/) | Affiche les associations et l'annuaire des centres spécialisés. |
 | Interface partagée | [`components/layout/`](../components/layout/) | Navigation et pied de page. |
 | Infrastructure | [`lib/`](../lib/) | Connexion partagée à Prisma/Neon. |
-| Proxy | [`proxy.ts`](../proxy.ts) | Protège la route `/calendrier` grâce au cookie de session. |
+| Proxy | [`proxy.ts`](../proxy.ts) | Protège les pages privées (`/calendrier`, `/rendez-vous`, etc.) grâce au cookie de session. |
 
 ## Routes et pages
 
@@ -45,10 +46,17 @@ La constante `metadata` définit le titre (« Calendrier Épilepsie ») et la de
 
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| [`PersonalCalendar`](../app/calendrier/page.tsx:9) | 9 | Serveur | Vérifie la session, charge les crises de l'utilisateur avec Prisma et prépare le calendrier personnel. |
-| [`CalendrierPage`](../app/calendrier/page.tsx:32) | 32 | Serveur | Rend la page `/calendrier` et son état de chargement `Suspense`. |
+| [`PersonalCalendar`](../app/calendrier/page.tsx:12) | 12 | Serveur | Vérifie la session, charge les crises et les prochains rendez-vous de l'utilisateur (`listAppointmentsFrom`, filtrés par `isUpcoming`), puis affiche le calendrier personnel et l'encadré `UpcomingAppointments` (3 rendez-vous au plus). |
+| [`CalendrierPage`](../app/calendrier/page.tsx:48) | 48 | Serveur | Rend la page `/calendrier` et son état de chargement `Suspense`. |
 
 `PersonalCalendar` doit toujours filtrer les requêtes Prisma avec `session.user.id`.
+
+### `app/rendez-vous/page.tsx`
+
+| Fonction | Ligne | Exécution | Rôle |
+| --- | ---: | --- | --- |
+| [`PersonalAppointments`](../app/rendez-vous/page.tsx:17) | 17 | Serveur | Vérifie la session, charge les rendez-vous (`listAppointments`) et les crises (date, heure, type, déclencheur) de l'utilisateur, calcule `localNow()` et rend `AppointmentCalendar`. |
+| [`RendezVousPage`](../app/rendez-vous/page.tsx:45) | 45 | Serveur | Rend la page `/rendez-vous` et son état de chargement `Suspense`. |
 
 ### `app/parametres/compte/page.tsx`
 
@@ -145,13 +153,13 @@ Le composant utilise `authClient.useSession()` et son état local `open` pour af
 
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| `ActionResult` | 16 | Type | `{ ok: true }` ou `{ ok: false; error: string }` : seule réponse renvoyée au navigateur. |
-| `requireSession` | 21 | Serveur | Vérifie la session et lève `Non connecté` si elle est absente. |
-| [`exportMyData`](../features/account/actions.ts:27) | 27 | Serveur | Lit le profil, les crises et la fiche d'urgence de l'utilisateur connecté et renvoie l'export filtré. |
-| [`updateMyProfile`](../features/account/actions.ts:49) | 49 | Serveur | Valide le nom puis le modifie avec `auth.api.updateUser`. Tout autre champ reçu est ignoré. |
-| [`addMyEmail`](../features/account/actions.ts:68) | 68 | Serveur | Compte sans email uniquement : valide l'adresse, applique `ADD_EMAIL_RATE_LIMIT`, puis `auth.api.changeEmail` envoie un lien à la nouvelle adresse. L'email n'est enregistré qu'au clic. Réponse identique que l'adresse soit libre ou prise. |
-| [`changeMyPassword`](../features/account/actions.ts:92) | 92 | Serveur | Valide les mots de passe, refuse le compte de développement, puis appelle `auth.api.changePassword` (vérification de l'ancien) et `auth.api.revokeOtherSessions` (autres appareils déconnectés, session courante conservée). |
-| [`deleteMyAccount`](../features/account/actions.ts:129) | 129 | Serveur | Supprime le compte de la session après vérification du mot de passe par `auth.api.deleteUser`. |
+| `ActionResult` | 17 | Type | `{ ok: true }` ou `{ ok: false; error: string }` : seule réponse renvoyée au navigateur. |
+| `requireSession` | 22 | Serveur | Vérifie la session et lève `Non connecté` si elle est absente. |
+| [`exportMyData`](../features/account/actions.ts:28) | 28 | Serveur | Lit le profil, les crises, les rendez-vous (`listAppointments`) et la fiche d'urgence de l'utilisateur connecté et renvoie l'export filtré. |
+| [`updateMyProfile`](../features/account/actions.ts:51) | 51 | Serveur | Valide le nom puis le modifie avec `auth.api.updateUser`. Tout autre champ reçu est ignoré. |
+| [`addMyEmail`](../features/account/actions.ts:70) | 70 | Serveur | Compte sans email uniquement : valide l'adresse, applique `ADD_EMAIL_RATE_LIMIT`, puis `auth.api.changeEmail` envoie un lien à la nouvelle adresse. L'email n'est enregistré qu'au clic. Réponse identique que l'adresse soit libre ou prise. |
+| [`changeMyPassword`](../features/account/actions.ts:94) | 94 | Serveur | Valide les mots de passe, refuse le compte de développement, puis appelle `auth.api.changePassword` (vérification de l'ancien) et `auth.api.revokeOtherSessions` (autres appareils déconnectés, session courante conservée). |
+| [`deleteMyAccount`](../features/account/actions.ts:131) | 131 | Serveur | Supprime le compte de la session après vérification du mot de passe par `auth.api.deleteUser`. |
 
 ### `features/account/validate.ts`
 
@@ -262,6 +270,46 @@ Les callbacks `onClick`, `onChange` et les fonctions de rendu des tableaux sont 
 | `Seizure` | [`types.ts`](../features/calendar/types.ts) | Type partagé d'une crise. |
 | `MAX_SEIZURES_PER_USER`, `SEIZURE_LIMIT_MESSAGE`, `SEIZURE_WRITE_RATE_LIMIT` | [`limits.ts`](../features/calendar/limits.ts) | Plafond de 10 000 crises par utilisateur, son message, et limite de 30 écritures par minute. |
 
+## Rendez-vous médicaux
+
+### `features/appointments/actions.ts`
+
+| Fonction | Ligne | Exécution | Rôle |
+| --- | ---: | --- | --- |
+| `sessionUserId` | 22 | Serveur | Renvoie l'identifiant de l'utilisateur de la session serveur, ou `null`. |
+| [`addAppointment`](../features/appointments/actions.ts:27) | 27 | Serveur | `unauthenticated` sans session, `rate_limited` au-delà de 30 appels/min, puis `createAppointment`. Renvoie `ActionResult<Appointment>`. |
+| [`updateAppointment`](../features/appointments/actions.ts:39) | 39 | Serveur | Même contrôle (compteur distinct), puis `editAppointment`. |
+| [`deleteAppointment`](../features/appointments/actions.ts:53) | 53 | Serveur | Même contrôle (compteur distinct), puis `removeAppointment`. Renvoie `ActionResult` (`data: null`). |
+
+Toute erreur inattendue devient `internal` via `runAction`, journalisée sans le contenu du rendez-vous.
+
+### Logique métier, données et utilitaires
+
+| Export | Fichier | Rôle |
+| --- | --- | --- |
+| [`createAppointment`](../features/appointments/service.ts:27) | [`service.ts`](../features/appointments/service.ts) | Valide avec `appointmentInputSchema` (`invalid_input`), refuse au-delà de `MAX_APPOINTMENTS_PER_USER` (`limit_reached`), puis crée via le dépôt. |
+| [`editAppointment`](../features/appointments/service.ts:42) | [`service.ts`](../features/appointments/service.ts) | Valide l'`id` et l'entrée, puis modifie le rendez-vous de l'utilisateur ; `not_found` sinon. |
+| [`removeAppointment`](../features/appointments/service.ts:58) | [`service.ts`](../features/appointments/service.ts) | Valide l'`id` puis supprime le rendez-vous de l'utilisateur ; `not_found` sinon. |
+| `AppointmentRepository` | [`service.ts`](../features/appointments/service.ts) | Contrat d'accès aux données : `countByUser`, `create`, `updateOwned`, `deleteOwned`. |
+| [`prismaAppointmentRepository`](../features/appointments/repository.ts:26) | [`repository.ts`](../features/appointments/repository.ts) | Implémentation Prisma, chaque requête filtrée par `id` et `userId` ; `P2025` converti en `null`. |
+| [`listAppointments`](../features/appointments/repository.ts:55) | [`repository.ts`](../features/appointments/repository.ts) | Rendez-vous d'un utilisateur, triés par date et heure, sans `userId` (`APPOINTMENT_SELECT`). |
+| [`listAppointmentsFrom`](../features/appointments/repository.ts:64) | [`repository.ts`](../features/appointments/repository.ts) | Premiers rendez-vous d'un utilisateur à partir d'une date, pour l'encadré du calendrier. |
+| [`appointmentInputSchema`](../features/appointments/schemas.ts:36) | [`schemas.ts`](../features/appointments/schemas.ts) | Schéma Zod partagé : date réelle (1900 à 5 ans dans le futur, `isWithinYearsAhead` ligne 23), heure, type, rappel, textes `trim` et limités (`APPOINTMENT_TEXT_LIMITS`), champs inconnus retirés. |
+| `appointmentIdSchema` | [`schemas.ts`](../features/appointments/schemas.ts) | Identifiant de rendez-vous (1 à 64 caractères). |
+| `APPOINTMENT_TYPE_OPTIONS`, [`appointmentTypeOption`](../features/appointments/options.ts:27), `REMINDER_OPTIONS`, [`reminderLabel`](../features/appointments/options.ts:42) | [`options.ts`](../features/appointments/options.ts) | Types de rendez-vous (icône, couleur, consultation ou non) et délais de rappel. |
+| `MAX_APPOINTMENTS_PER_USER`, `APPOINTMENT_LIMIT_MESSAGE`, `APPOINTMENT_WRITE_RATE_LIMIT` | [`limits.ts`](../features/appointments/limits.ts) | Plafond de 2 000 rendez-vous et limite de 30 écritures par minute. |
+| [`localNow`](../features/appointments/time.ts:9), [`isUpcoming`](../features/appointments/time.ts:29), `sortKey`, `formatDate` | [`time.ts`](../features/appointments/time.ts) | Date et heure dans le fuseau `APP_TIME_ZONE` (`Europe/Paris`), séparation à venir / passé, tri et affichage. |
+| [`buildConsultationRecap`](../features/appointments/recap.ts:73) | [`recap.ts`](../features/appointments/recap.ts) | Récapitulatif texte des crises depuis la dernière consultation (`previousConsultation`, ligne 30) ou les 3 derniers mois (`monthsBefore`, ligne 20) : nombre, dernières crises, types, évolution mensuelle, déclencheurs, questions. |
+| `Appointment`, `RecapSeizure`, `LocalNow` | [`types.ts`](../features/appointments/types.ts) | Types échangés entre serveur et navigateur. |
+
+### Composants
+
+| Composant | Ligne | Exécution | Rôle |
+| --- | ---: | --- | --- |
+| [`AppointmentCalendar`](../features/appointments/AppointmentCalendar.tsx:53) | 53 | Client | Vue mensuelle (jours nommés avec le nombre de rendez-vous, icône de type), listes « À venir » et « Historique », fenêtres `Dialog` d'ajout/modification, de suppression et de récapitulatif. Handlers : `changeMonth` (74), `handleSubmit` (81, appelle `addAppointment` ou `updateAppointment`), `confirmDelete` (98), `openRecap` (115), `copyRecap` (123), `renderCard` (133). Helpers `emptyInput` (29) et `toInput` (45). |
+| [`AppointmentForm`](../features/appointments/AppointmentForm.tsx:23) | 23 | Client | Formulaire labellisé ; `handleSubmit` (39) valide avec `appointmentInputSchema` puis transmet l'entrée au parent et affiche son message d'erreur. Le champ « Observations » n'apparaît qu'en modification. |
+| [`UpcomingAppointments`](../features/appointments/UpcomingAppointments.tsx:8) | 8 | Serveur | Encadré « Prochains rendez-vous » avec lien vers `/rendez-vous`. |
+
 ## Fiche d'urgence
 
 ### `features/emergency/actions.ts`
@@ -315,7 +363,7 @@ Les callbacks `onClick`, `onChange` et les fonctions de rendu des tableaux sont 
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`Navbar`](../components/layout/Navbar.tsx:9) | 9 | Affiche la navigation et adapte les liens selon la session courante. La déconnexion utilise `SignOutButton`. |
+| [`Navbar`](../components/layout/Navbar.tsx:9) | 9 | Affiche la navigation et adapte les liens selon la session courante (connecté : Mon calendrier, Rendez-vous, Statistiques). La déconnexion utilise `SignOutButton`. |
 
 `Navbar` est un Client Component car il utilise `authClient.useSession()` et des événements navigateur.
 
@@ -376,7 +424,7 @@ Aucune dépendance serveur : importable par les Client Components.
 | --- | ---: | --- |
 | [`proxy`](../proxy.ts:5) | 5 | Vérifie le cookie de session et redirige vers `/connexion` si une page privée est demandée sans session. |
 
-La configuration `config.matcher` limite le proxy à `/calendrier`, `/statistiques`, `/parametres/:path*` et `/urgence/modifier`.
+La configuration `config.matcher` limite le proxy à `/calendrier`, `/rendez-vous`, `/statistiques`, `/parametres/:path*` et `/urgence/modifier`.
 
 ## Règles pour ajouter une fonction
 

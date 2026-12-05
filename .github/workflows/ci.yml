@@ -83,6 +83,11 @@ jobs:
       - name: Verifier que le secret de la base de test existe
         run: test -n "$DATABASE_URL_TEST" || (echo "::error::Le secret DATABASE_URL_TEST est manquant" && exit 1)
 
+      # Migrations versionnées appliquées sur la base de test (DATABASE_URL_UNPOOLED ci-dessus) :
+      # les tests utilisent toujours le schéma de la branche. Commande non destructive.
+      - name: Appliquer les migrations sur la base de test
+        run: pnpm exec prisma migrate deploy
+
       - name: Tests d'integration
         run: pnpm test:integration
 

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/features/auth/auth";
 import { DEV_USER_EMAIL } from "@/features/auth/dev-login-config";
 import { prisma } from "@/lib/prisma";
+import { listAppointments } from "@/features/appointments/repository";
 import { buildAccountExport, type AccountExport } from "@/features/account/export-data";
 import { validateEmail, validateName, validatePasswordChange } from "@/features/account/validate";
 import { isPlaceholderEmail } from "@/features/auth/username";
@@ -27,12 +28,13 @@ async function requireSession() {
 export async function exportMyData(): Promise<AccountExport> {
   const { user } = await requireSession();
 
-  const [seizures, emergencyCard] = await Promise.all([
+  const [seizures, appointments, emergencyCard] = await Promise.all([
     prisma.seizure.findMany({
       where: { userId: user.id },
       select: { id: true, date: true, time: true, type: true, duration: true, trigger: true },
       orderBy: [{ date: "asc" }, { time: "asc" }],
     }),
+    listAppointments(user.id),
     prisma.emergencyCard.findUnique({
       where: { userId: user.id },
       select: {
@@ -43,7 +45,7 @@ export async function exportMyData(): Promise<AccountExport> {
     }),
   ]);
 
-  return buildAccountExport({ user, seizures, emergencyCard });
+  return buildAccountExport({ user, seizures, appointments, emergencyCard });
 }
 
 export async function updateMyProfile(input: { name: string }): Promise<ActionResult> {

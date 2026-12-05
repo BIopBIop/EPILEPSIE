@@ -32,11 +32,12 @@ Ne jamais versionner les valeurs réelles de ces variables.
 | `Account` | Identifiants et données de compte Better Auth. |
 | `Verification` | Données de vérification Better Auth. |
 | `Seizure` | Crise enregistrée par un utilisateur. |
+| `Appointment` | Rendez-vous médical d'un utilisateur (consultation, examen, hospitalisation), avec notes, observations et délai de rappel. |
 | `EmergencyCard` | Fiche d'urgence d'un utilisateur. |
 | `RateLimit` | Compteurs de la limite de débit de Better Auth (par IP et par route). |
 | `ActionRateLimit` | Compteurs de la limite de débit des Server Actions (par utilisateur et par action). |
 
-`Seizure.userId` référence `User.id`. L'index `[userId, date]` accélère le chargement du calendrier personnel. Les relations utilisent `onDelete: Cascade` pour supprimer les données dépendantes avec leur propriétaire.
+`Seizure.userId` et `Appointment.userId` référencent `User.id`. Leurs index `[userId, date]` accélèrent le chargement du calendrier personnel et de la page des rendez-vous. Les relations utilisent `onDelete: Cascade` pour supprimer les données dépendantes avec leur propriétaire.
 
 ## Workflow de modification
 

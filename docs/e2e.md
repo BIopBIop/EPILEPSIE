@@ -5,7 +5,7 @@ Le projet utilise trois niveaux de tests complementaires :
 | Type | Outil | Emplacement | Objectif |
 | --- | --- | --- | --- |
 | Unitaires | Vitest | `features/**/*.test.*` | Verifier une fonction, un composant ou une regle metier isolee. |
-| Integration | Vitest | `features/calendar/*.integration.test.ts` | Verifier les Server Actions avec Prisma et Neon. |
+| Integration | Vitest | `features/**/*.integration.test.ts` | Verifier les Server Actions avec Prisma et Neon. |
 | E2E | Playwright | `e2e/*.spec.ts` | Verifier un parcours reel dans le navigateur, de l'interface a la base. |
 
 ## Commandes
@@ -30,6 +30,9 @@ Le fichier [`e2e/env.ts`](../e2e/env.ts) verifie cette separation. Le fichier [`
 - inscription, email non verifie, connexion et deconnexion ;
 - isolation des crises entre deux comptes ;
 - ajout, modification et suppression d'une crise ;
-- export PDF et periode sans donnee.
+- export PDF et periode sans donnee ;
+- protection de `/rendez-vous`, ajout, modification et suppression d'un rendez-vous medical, encadre des prochains rendez-vous sur `/calendrier`.
+
+En CI, le job d'integration applique d'abord les migrations sur la base de test (`prisma migrate deploy`) : les tests utilisent toujours le schema de la branche.
 
 Les resultats temporaires sont places dans `test-results/` et ne doivent pas etre commites.

@@ -1,3 +1,4 @@
+import type { Appointment } from "@/features/appointments/types";
 import type { Seizure } from "@/features/calendar/types";
 import type { EmergencyCardData } from "@/features/emergency/types";
 import { visibleEmail } from "@/features/auth/username";
@@ -23,10 +24,15 @@ export type AccountExport = {
     createdAt: string;
   };
   seizures: Seizure[];
+  appointments: Appointment[];
   emergencyCard: EmergencyCardData | null;
 };
 
 const SEIZURE_KEYS = ["id", "date", "time", "type", "duration", "trigger"] as const;
+const APPOINTMENT_KEYS = [
+  "id", "date", "time", "type", "professional", "address", "description",
+  "notes", "questions", "observations", "reminder",
+] as const;
 const CARD_KEYS = [
   "fullName", "contactName", "contactPhone", "epilepsyType", "usualDuration",
   "doList", "dontList", "medications", "allergies", "neurologistName", "neurologistPhone",
@@ -35,7 +41,12 @@ const CARD_KEYS = [
 // Liste blanche : sessions, comptes (mot de passe hashé), tokens et userId internes
 // des autres tables ne sont jamais copiés dans l'export.
 export function buildAccountExport(
-  input: { user: ExportUser; seizures: Seizure[]; emergencyCard: EmergencyCardData | null },
+  input: {
+    user: ExportUser;
+    seizures: Seizure[];
+    appointments: Appointment[];
+    emergencyCard: EmergencyCardData | null;
+  },
   now = new Date(),
 ): AccountExport {
   const { user } = input;
@@ -55,6 +66,9 @@ export function buildAccountExport(
       for (const k of SEIZURE_KEYS) out[k] = s[k];
       return out as unknown as Seizure;
     }),
+    appointments: input.appointments.map(
+      (a) => Object.fromEntries(APPOINTMENT_KEYS.map((k) => [k, a[k]])) as Appointment,
+    ),
     emergencyCard: input.emergencyCard
       ? (Object.fromEntries(
           CARD_KEYS.map((k) => [k, input.emergencyCard![k]]),

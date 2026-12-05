@@ -90,6 +90,20 @@ Fichier : [`../features/emergency/actions.ts`](../features/emergency/actions.ts)
 
 L'action vérifie la session, applique la limite de débit (10 appels par minute), valide la fiche avec `emergencyCardSchema` ([`../features/emergency/schemas.ts`](../features/emergency/schemas.ts) : longueurs, nom obligatoire, téléphones) puis enregistre la fiche de l'utilisateur connecté (`upsert`).
 
+## Server Actions des rendez-vous
+
+Fichier : [`../features/appointments/actions.ts`](../features/appointments/actions.ts). Logique métier dans [`../features/appointments/service.ts`](../features/appointments/service.ts), accès aux données dans [`../features/appointments/repository.ts`](../features/appointments/repository.ts).
+
+| Action | Entrée | Sortie | Comportement |
+| --- | --- | --- | --- |
+| `addAppointment` | `AppointmentInput` | `ActionResult<Appointment>` | Session (`unauthenticated`), limite de débit (`rate_limited`), validation `appointmentInputSchema` (`invalid_input`), plafond de 2 000 rendez-vous (`limit_reached`), puis création au nom de l'utilisateur de la session. |
+| `updateAppointment` | `id: string`, `AppointmentInput` | `ActionResult<Appointment>` | Même contrôle, puis modification du seul rendez-vous dont l'`id` et le `userId` correspondent, sinon `not_found`. |
+| `deleteAppointment` | `id: string` | `ActionResult` (`data: null`) | Session, limite de débit, puis suppression filtrée par `id` et `userId`, sinon `not_found`. |
+
+`AppointmentInput` contient `date` (`AAAA-MM-JJ`, entre 1900 et le 31 décembre dans 5 ans), `time` (`HH:MM`), `type` (liste fermée), `professional` (120 caractères), `address` (200), `description` (500), `notes`, `questions` et `observations` (2 000 chacun) et `reminder` (`none`, `24h`, `48h` ou `7d`). Les champs inconnus, dont un éventuel `userId`, sont retirés.
+
+La page [`../app/rendez-vous/page.tsx`](../app/rendez-vous/page.tsx) transmet au navigateur les rendez-vous de l'utilisateur (sans `userId`) et, pour le récapitulatif de consultation, la date, l'heure, le type et le déclencheur de ses crises. Le récapitulatif est calculé dans le navigateur et n'est ni enregistré ni envoyé.
+
 ## Limites de débit et de volume
 
 Ces limites protègent la base contre les écritures en rafale (script, double-clic répété, compte compromis) et contre le remplissage illimité d'un compte. Elles sont toutes vérifiées côté serveur et stockées en base PostgreSQL : sur un hébergement serverless, chaque instance a sa propre mémoire, un compteur en mémoire ne serait donc pas partagé.
@@ -98,8 +112,10 @@ Ces limites protègent la base contre les écritures en rafale (script, double-c
 | --- | --- | --- | --- |
 | `addSeizure` | 30 appels par minute | utilisateur de la session | `{ ok: false, error: { code: "rate_limited", message: "Trop de demandes en peu de temps…" } }` |
 | `updateSeizure` | 30 appels par minute | utilisateur de la session | idem |
+| `addAppointment`, `updateAppointment`, `deleteAppointment` | 30 appels par minute chacune | utilisateur de la session | idem |
 | `saveEmergencyCard` | 10 appels par minute | utilisateur de la session | idem |
 | Crises par utilisateur | 10 000 au maximum | utilisateur de la session | `{ ok: false, error: { code: "limit_reached", message: "Limite de 10 000 crises atteinte…" } }` |
+| Rendez-vous par utilisateur | 2 000 au maximum | utilisateur de la session | `{ ok: false, error: { code: "limit_reached", message: "Limite de 2 000 rendez-vous atteinte…" } }` |
 | `/api/auth/sign-in/*` | 5 requêtes par minute | IP + route | HTTP `429` avec l'en-tête `X-Retry-After` |
 | `/api/auth/sign-up/email` | 10 requêtes par heure | IP + route | HTTP `429` |
 | `/api/auth/is-username-available` | 30 requêtes par minute | IP + route | HTTP `429` |
@@ -110,7 +126,7 @@ Ces limites protègent la base contre les écritures en rafale (script, double-c
 
 Détails :
 
-- **Server Actions** : [`../lib/rate-limit.ts`](../lib/rate-limit.ts) utilise une fenêtre fixe dans la table `ActionRateLimit`. Une seule requête SQL (`INSERT … ON CONFLICT DO UPDATE … RETURNING`) incrémente ou réinitialise le compteur, ce qui reste correct avec des appels simultanés. Chaque appel compte, même invalide. Les compteurs sont supprimés en cascade avec le compte. Les valeurs sont dans [`../features/calendar/limits.ts`](../features/calendar/limits.ts) et [`../features/emergency/limits.ts`](../features/emergency/limits.ts).
+- **Server Actions** : [`../lib/rate-limit.ts`](../lib/rate-limit.ts) utilise une fenêtre fixe dans la table `ActionRateLimit`. Une seule requête SQL (`INSERT … ON CONFLICT DO UPDATE … RETURNING`) incrémente ou réinitialise le compteur, ce qui reste correct avec des appels simultanés. Chaque appel compte, même invalide. Les compteurs sont supprimés en cascade avec le compte. Les valeurs sont dans [`../features/calendar/limits.ts`](../features/calendar/limits.ts), [`../features/appointments/limits.ts`](../features/appointments/limits.ts) et [`../features/emergency/limits.ts`](../features/emergency/limits.ts).
 - **Plafond de crises** : `addSeizure` compte les crises de l'utilisateur avant l'ajout. Des ajouts simultanés peuvent dépasser le plafond de quelques unités ; la limite de débit borne cet écart.
 - **Better Auth** : `rateLimit` dans [`../features/auth/auth.ts`](../features/auth/auth.ts), `storage: "database"` (table `rateLimit`). Toutes les requêtes comptent, réussies ou non. La limite est active partout sauf avec `next dev` (`NODE_ENV=development`), donc hors développement local et tests e2e. Les appels serveur `auth.api.*` ne sont pas limités : seules les requêtes HTTP vers `/api/auth/*` le sont.
 - **Adresse IP** : Better Auth lit `x-forwarded-for` et ne lui fait confiance que s'il contient une seule adresse, ce qui est normalement le cas sur Vercel. Derrière un autre proxy qui ajoute sa propre adresse, configurer `advanced.ipAddress.trustedProxies` ; sinon tous les visiteurs partagent un seul compteur.
@@ -121,10 +137,10 @@ Fichier : [`../features/account/actions.ts`](../features/account/actions.ts). Ch
 
 | Action | Entrée | Comportement |
 | --- | --- | --- |
-| `exportMyData` | aucune | Renvoie le profil, les crises et la fiche d'urgence selon une liste blanche de champs. |
+| `exportMyData` | aucune | Renvoie le profil, les crises, les rendez-vous et la fiche d'urgence selon une liste blanche de champs. |
 | `updateMyProfile` | `{ name: string }` | Valide le nom (1 à 50 caractères, sans caractère de contrôle) puis appelle `auth.api.updateUser`. |
 | `changeMyPassword` | `{ currentPassword: string; newPassword: string }` | Valide les longueurs (8 à 128), puis `auth.api.changePassword` vérifie l'ancien mot de passe et `auth.api.revokeOtherSessions` déconnecte les autres appareils en gardant la session courante. Erreur générique en cas d'échec. |
-| `deleteMyAccount` | `password: string` | `auth.api.deleteUser` vérifie le mot de passe et supprime le compte ; crises et fiche d'urgence partent en cascade. |
+| `deleteMyAccount` | `password: string` | `auth.api.deleteUser` vérifie le mot de passe et supprime le compte ; crises, rendez-vous et fiche d'urgence partent en cascade. |
 
 ## Données renvoyées au calendrier
 
@@ -145,7 +161,7 @@ Les secrets, mots de passe et données internes Better Auth ne sont jamais trans
 
 ## Proxy de protection
 
-Le fichier [`../proxy.ts`](../proxy.ts) contrôle la présence du cookie de session pour `/calendrier`, `/statistiques`, `/parametres/*` et `/urgence/modifier`. La vérification de sécurité complète reste faite côté serveur dans la page et les Server Actions : le proxy ne remplace pas le contrôle d'autorisation.
+Le fichier [`../proxy.ts`](../proxy.ts) contrôle la présence du cookie de session pour `/calendrier`, `/rendez-vous`, `/statistiques`, `/parametres/*` et `/urgence/modifier`. La vérification de sécurité complète reste faite côté serveur dans la page et les Server Actions : le proxy ne remplace pas le contrôle d'autorisation.
 
 ## Ajouter une nouvelle API
 
