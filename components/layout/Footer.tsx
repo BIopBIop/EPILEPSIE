@@ -21,6 +21,7 @@ export default async function Footer() {
         <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm sm:justify-end">
           <li><Link href="/about">À propos</Link></li>
           <li><Link href="/contact">Contact</Link></li>
+          <li><Link href="/statistiques-globales">Statistiques globales</Link></li>
           <li><Link href="/mentions-legales">Mentions légales</Link></li>
           <li><Link href="/confidentialite">Confidentialité</Link></li>
         </ul>

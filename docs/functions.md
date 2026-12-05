@@ -11,6 +11,7 @@ Ce document recense les fonctions nommées et les handlers principaux du dossier
 | Calendrier | [`features/calendar/`](../features/calendar/) | Affiche, valide, ajoute, supprime et exporte les crises. |
 | Rendez-vous | [`features/appointments/`](../features/appointments/) | Gère les rendez-vous médicaux, leur historique et le récapitulatif de consultation. |
 | Traitements | [`features/medications/`](../features/medications/) | Gère les traitements, les prises, leur historique et les rappels affichés dans la page. |
+| Statistiques globales | [`features/community-stats/`](../features/community-stats/) | Consentement, calcul quotidien anonymisé et page publique `/statistiques-globales`. |
 | Information | [`features/information/`](../features/information/) | Affiche les associations et l'annuaire des centres spécialisés. |
 | Interface partagée | [`components/layout/`](../components/layout/) | Navigation et pied de page. |
 | Infrastructure | [`lib/`](../lib/) | Connexion partagée à Prisma/Neon. |
@@ -47,8 +48,8 @@ La constante `metadata` définit le titre (« Calendrier Épilepsie ») et la de
 
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| [`PersonalCalendar`](../app/calendrier/page.tsx:12) | 12 | Serveur | Vérifie la session, charge les crises (`listSeizures`) et les prochains rendez-vous de l'utilisateur (`listAppointmentsFrom`, filtrés par `isUpcoming`), puis affiche le calendrier personnel et l'encadré `UpcomingAppointments` (3 rendez-vous au plus). |
-| [`CalendrierPage`](../app/calendrier/page.tsx:44) | 44 | Serveur | Rend la page `/calendrier` et son état de chargement `Suspense`. |
+| [`PersonalCalendar`](../app/calendrier/page.tsx:13) | 13 | Serveur | Vérifie la session, charge les crises (`listSeizures`) et les prochains rendez-vous de l'utilisateur (`listAppointmentsFrom`, filtrés par `isUpcoming`), puis affiche le calendrier personnel, l'encadré `UpcomingAppointments` (3 rendez-vous au plus) et l'invitation `ConsentPrompt` aux statistiques globales (tant qu'elle est sans réponse). |
+| [`CalendrierPage`](../app/calendrier/page.tsx:47) | 47 | Serveur | Rend la page `/calendrier` et son état de chargement `Suspense`. |
 
 `PersonalCalendar` doit toujours passer `session.user.id` aux fonctions de lecture.
 
@@ -70,10 +71,31 @@ La constante `metadata` définit le titre (« Calendrier Épilepsie ») et la de
 
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| [`AccountContent`](../app/parametres/compte/page.tsx:22) | 22 | Serveur | Vérifie la session, redirige vers `/connexion` sans session, affiche les informations du compte (identifiant s'il existe, email ou « Aucune » pour une adresse factice, nom, date de création), la section « Ajouter une adresse e-mail » pour un compte sans email et les formulaires de la feature `account`. |
-| [`GestionComptePage`](../app/parametres/compte/page.tsx:117) | 117 | Serveur | Rend la page `/parametres/compte` et son état de chargement `Suspense`. |
+| [`AccountContent`](../app/parametres/compte/page.tsx:25) | 25 | Serveur | Vérifie la session, redirige vers `/connexion` sans session, affiche les informations du compte (identifiant s'il existe, email ou « Aucune » pour une adresse factice, nom, date de création), la section « Ajouter une adresse e-mail » pour un compte sans email, les formulaires de la feature `account` et la section « Statistiques globales anonymisées » (choix actuel lu par `getStatsConsent`, `ConsentInfo`, `ConsentForm`). |
+| [`GestionComptePage`](../app/parametres/compte/page.tsx:136) | 136 | Serveur | Rend la page `/parametres/compte` et son état de chargement `Suspense`. |
 
 L'ancienne adresse `/compte` est redirigée vers `/parametres/compte` par `redirects()` dans [`next.config.ts`](../next.config.ts).
+
+### `app/statistiques/page.tsx`
+
+| Fonction | Ligne | Exécution | Rôle |
+| --- | ---: | --- | --- |
+| [`PersonalStats`](../app/statistiques/page.tsx:10) | 10 | Serveur | Vérifie la session, charge les crises de l'utilisateur (`listSeizures`), rend `StatsDashboard`, l'invitation `ConsentPrompt` (sans réponse) et un lien vers `/statistiques-globales`. |
+| [`StatistiquesPage`](../app/statistiques/page.tsx:29) | 29 | Serveur | Rend la page `/statistiques` et son état de chargement `Suspense`. |
+
+### `app/statistiques-globales/page.tsx`
+
+| Fonction | Ligne | Exécution | Rôle |
+| --- | ---: | --- | --- |
+| [`GlobalStats`](../app/statistiques-globales/page.tsx:18) | 18 | Serveur | Lit les filtres de l'URL (`parseFilters`) et le dernier instantané (`getLatestSnapshot`), puis rend `CommunityStatsDashboard` ; message d'attente si aucun instantané n'existe. Affiche `DevStatsTools` si `isDevLoginEnabled()`. Ne lit jamais les tables des utilisateurs. |
+| [`StatistiquesGlobalesPage`](../app/statistiques-globales/page.tsx:34) | 34 | Serveur | Page publique `/statistiques-globales` : titre, avertissement (pas un avis médical) et `Suspense`. |
+
+### `app/api/statistiques-globales/actualiser/route.ts`
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| [`handle`](../app/api/statistiques-globales/actualiser/route.ts:10) | 10 | `503` sans `CRON_SECRET`, `401` sans `Authorization: Bearer <CRON_SECRET>` (`isAuthorizedRefresh`), sinon `refreshCommunityStats` avec `loadCommunityStatsInput` et `saveSnapshot` : `200` avec des compteurs, ou `500` avec un message générique (journal limité au type de l'erreur). |
+| `GET` / `POST` | 32-33 | Alias de `handle` : `GET` pour Vercel Cron ([`vercel.json`](../vercel.json)), `POST` pour une relance manuelle. |
 
 ### `app/api/auth/[...all]/route.ts`
 
@@ -161,13 +183,13 @@ Le composant utilise `authClient.useSession()` et son état local `open` pour af
 
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| `ActionResult` | 19 | Type | `{ ok: true }` ou `{ ok: false; error: string }` : seule réponse renvoyée au navigateur. |
-| `requireSession` | 24 | Serveur | Vérifie la session et lève `Non connecté` si elle est absente. |
-| [`exportMyData`](../features/account/actions.ts:30) | 30 | Serveur | Lit le profil, les crises (`listSeizures`), les rendez-vous (`listAppointments`), les traitements (`listMedications`), toutes les prises (`listAllIntakes`) et la fiche d'urgence de l'utilisateur connecté et renvoie l'export filtré par `buildAccountExport`. |
-| [`updateMyProfile`](../features/account/actions.ts:51) | 51 | Serveur | Valide le nom puis le modifie avec `auth.api.updateUser`. Tout autre champ reçu est ignoré. |
-| [`addMyEmail`](../features/account/actions.ts:70) | 70 | Serveur | Compte sans email uniquement : valide l'adresse, applique `ADD_EMAIL_RATE_LIMIT`, puis `auth.api.changeEmail` envoie un lien à la nouvelle adresse. L'email n'est enregistré qu'au clic. Réponse identique que l'adresse soit libre ou prise. |
-| [`changeMyPassword`](../features/account/actions.ts:94) | 94 | Serveur | Valide les mots de passe, refuse le compte de développement, puis appelle `auth.api.changePassword` (vérification de l'ancien) et `auth.api.revokeOtherSessions` (autres appareils déconnectés, session courante conservée). |
-| [`deleteMyAccount`](../features/account/actions.ts:131) | 131 | Serveur | Supprime le compte de la session après vérification du mot de passe par `auth.api.deleteUser`. Crises, rendez-vous, traitements, prises et fiche d'urgence partent en cascade. |
+| `ActionResult` | 20 | Type | `{ ok: true }` ou `{ ok: false; error: string }` : seule réponse renvoyée au navigateur. |
+| `requireSession` | 25 | Serveur | Vérifie la session et lève `Non connecté` si elle est absente. |
+| [`exportMyData`](../features/account/actions.ts:31) | 31 | Serveur | Lit le profil, les crises (`listSeizures`), les rendez-vous (`listAppointments`), les traitements (`listMedications`), toutes les prises (`listAllIntakes`), la fiche d'urgence et le choix pour les statistiques globales (`getStatsConsent`) de l'utilisateur connecté et renvoie l'export filtré par `buildAccountExport`. |
+| [`updateMyProfile`](../features/account/actions.ts:55) | 55 | Serveur | Valide le nom puis le modifie avec `auth.api.updateUser`. Tout autre champ reçu est ignoré. |
+| [`addMyEmail`](../features/account/actions.ts:74) | 74 | Serveur | Compte sans email uniquement : valide l'adresse, applique `ADD_EMAIL_RATE_LIMIT`, puis `auth.api.changeEmail` envoie un lien à la nouvelle adresse. L'email n'est enregistré qu'au clic. Réponse identique que l'adresse soit libre ou prise. |
+| [`changeMyPassword`](../features/account/actions.ts:98) | 98 | Serveur | Valide les mots de passe, refuse le compte de développement, puis appelle `auth.api.changePassword` (vérification de l'ancien) et `auth.api.revokeOtherSessions` (autres appareils déconnectés, session courante conservée). |
+| [`deleteMyAccount`](../features/account/actions.ts:135) | 135 | Serveur | Supprime le compte de la session après vérification du mot de passe par `auth.api.deleteUser`. Crises, rendez-vous, traitements, prises, fiche d'urgence et choix de participation aux statistiques globales partent en cascade. |
 
 ### `features/account/validate.ts`
 
@@ -344,6 +366,97 @@ Les callbacks `onClick`, `onChange` et les fonctions de rendu des tableaux sont 
 | [`monthlyCounts`](../features/stats/stats.ts:32) | 32 | Crises par mois du premier au dernier mois concernés, mois vides inclus. Utilisé aussi par l'export PDF. |
 | [`computeStats`](../features/stats/stats.ts:77) | 77 | Total, répartitions par type et déclencheur, six derniers mois, durée moyenne (sur `durationSeconds` connus) et jours depuis la dernière crise passée (tri par instant réel). |
 
+## Statistiques globales anonymisées
+
+Documentation complète : [`community-stats.md`](./community-stats.md).
+
+### `features/community-stats/options.ts`
+
+| Fonction / constante | Ligne | Rôle |
+| --- | ---: | --- |
+| [`MIN_USERS`](../features/community-stats/options.ts:7) | 7 | Seuil d'affichage : 10 utilisateurs distincts. |
+| [`SNAPSHOT_RETENTION_DAYS`](../features/community-stats/options.ts:10) | 10 | Conservation des instantanés : 30 jours. |
+| [`AGE_BRACKETS`](../features/community-stats/options.ts:15) | 15 | Les sept tranches d'âge, plus le code `UNKNOWN` (« Âge non renseigné »). |
+| [`ageBracketLabel`](../features/community-stats/options.ts:31) | 31 | Libellé français d'une tranche. |
+| [`ageBracketAt`](../features/community-stats/options.ts:41) | 41 | Tranche d'âge au moment d'une crise à partir de l'année de naissance (à un an près) ; `UNKNOWN` sans année ou avant la naissance. |
+| [`PERIODS`](../features/community-stats/options.ts:48) | 48 | Périodes filtrables : `all`, `12m`, `30d`. |
+
+### `features/community-stats/medication-catalog.ts`
+
+| Fonction / constante | Ligne | Rôle |
+| --- | ---: | --- |
+| [`MEDICATION_CATEGORIES`](../features/community-stats/medication-catalog.ts:11) | 11 | Familles de traitement (présentation simplifiée par mécanisme principal). |
+| [`MEDICATION_CATALOG`](../features/community-stats/medication-catalog.ts:31) | 31 | Substances actives reconnues, avec leurs alias (DCI et noms commerciaux) normalisés. |
+| [`normalizeMedicationText`](../features/community-stats/medication-catalog.ts:74) | 74 | Minuscules, sans accent, sans chiffre, unité ni ponctuation. |
+| [`normalizeMedication`](../features/community-stats/medication-catalog.ts:94) | 94 | Substance et famille d'un nom saisi (alias reconnu comme mot entier, le plus long d'abord), sinon « Autre traitement (non reconnu) » sans recopier le texte. |
+
+### `features/community-stats/anonymize.ts`
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| [`splitCells`](../features/community-stats/anonymize.ts:41) | 41 | Masquage primaire (moins de `MIN_USERS` personnes) puis secondaire (la plus petite catégorie visible est masquée tant que les masquées réunies restent sous le seuil) ; indique si le regroupement est publiable. |
+| [`protectDistribution`](../features/community-stats/anonymize.ts:58) | 58 | Répartition publiable : catégories visibles triées et total distinct des catégories masquées (`grouped`), ou `null`. |
+| [`protectSeries`](../features/community-stats/anonymize.ts:70) | 70 | Même règle pour une série temporelle : valeur masquée = `null`, ordre conservé. |
+
+### `features/community-stats/compute.ts`
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| `cellsBy` | 84 | Une cellule par code : crises (ou éléments) et utilisateurs distincts. |
+| `typeDistribution` / `triggerDistribution` / `ageDistribution` | 105-125 | Répartitions protégées par type, par facteur (« Aucun identifié » pour une crise sans facteur) et par tranche d'âge. |
+| `byQuarter` | 129 | Répartition par trimestre, `null` pour un trimestre de moins de 10 personnes. |
+| [`viewKey`](../features/community-stats/compute.ts:141) | 141 | Clé `période\|âge\|type` d'une vue. |
+| [`allowedFilters`](../features/community-stats/compute.ts:149) | 149 | Vues publiées : chaque période avec au plus un filtre parmi l'âge et le type. |
+| `parents` | 160 | Vues parentes (une dimension remise à « tout ») pour le contrôle du complément. |
+| `treatmentStats` | 168 | Participants avec ou sans traitement en cours, par médicament et par famille, comptés en personnes. |
+| [`computeCommunityStats`](../features/community-stats/compute.ts:226) | 226 | Instantané complet : compteurs d'utilisateurs, puis (à partir de 10 participants) chaque vue autorisée si son effectif et son complément le permettent, avec évolutions mensuelles et trimestrielles pour « depuis le début », et traitements. Ignore les crises futures. |
+
+### `features/community-stats/repository.ts`
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| [`getStatsConsent`](../features/community-stats/repository.ts:19) | 19 | Choix de l'utilisateur, `null` sans réponse. |
+| [`saveStatsConsent`](../features/community-stats/repository.ts:24) | 24 | `upsert` du choix ; un refus efface l'année de naissance. |
+| [`loadCommunityStatsInput`](../features/community-stats/repository.ts:36) | 36 | Nombre d'inscrits et données des seuls consentants (crises converties, noms des traitements en cours, année de naissance), sans identifiant, nom, email ni note. |
+| [`saveSnapshot`](../features/community-stats/repository.ts:85) | 85 | Transaction : `upsert` de l'instantané du jour (`day` unique) et suppression des instantanés de plus de 30 jours. |
+| [`getLatestSnapshot`](../features/community-stats/repository.ts:102) | 102 | Dernier instantané (version 1), `null` s'il n'y en a pas. |
+
+### Actualisation, consentement et filtres
+
+| Fonction | Ligne | Fichier | Rôle |
+| --- | ---: | --- | --- |
+| [`refreshCommunityStats`](../features/community-stats/refresh.ts:18) | 18 | `refresh.ts` | Lit, calcule et enregistre l'instantané ; dépendances injectées pour les tests. |
+| [`isAuthorizedRefresh`](../features/community-stats/refresh.ts:31) | 31 | `refresh.ts` | Compare en temps constant l'en-tête à `Bearer <CRON_SECRET>` ; refuse tout sans secret d'au moins 32 caractères. |
+| [`saveMyStatsConsent`](../features/community-stats/actions.ts:19) | 19 | `actions.ts` | Server Action : session, `STATS_CONSENT_RATE_LIMIT`, `statsConsentSchema`, puis `saveStatsConsent` pour l'utilisateur de la session. |
+| [`statsConsentSchema`](../features/community-stats/schemas.ts:7) | 7 | `schemas.ts` | Objet strict `{ consented, birthYear }`, année entre 1900 et l'année en cours. |
+| [`parseFilters`](../features/community-stats/filters.ts:14) | 14 | `filters.ts` | Filtres de l'URL ; valeurs inconnues ramenées à « tout », croisement âge × type refusé (`conflict`). |
+
+### Composants
+
+| Fonction | Ligne | Fichier | Rôle |
+| --- | ---: | --- | --- |
+| [`ConsentForm`](../features/community-stats/ConsentForm.tsx:15) | 15 | `ConsentForm.tsx` | Client : choix Oui/Non sans présélection et année facultative ; `handleSubmit` (27) valide, appelle `saveMyStatsConsent` et rafraîchit la page. |
+| [`ConsentInfo`](../features/community-stats/ConsentInfo.tsx:5) | 5 | `ConsentInfo.tsx` | Ce qui est partagé, seuil de 10 personnes, retrait, lien vers la page publique. |
+| [`ConsentPrompt`](../features/community-stats/ConsentPrompt.tsx:9) | 9 | `ConsentPrompt.tsx` | Serveur : invitation affichée seulement si `getStatsConsent` renvoie `null`. |
+| [`CommunityStatsDashboard`](../features/community-stats/CommunityStatsDashboard.tsx:102) | 102 | `CommunityStatsDashboard.tsx` | Serveur : date d'actualisation, indicateurs, filtres (`FilterForm`, 46 : options sans effectif suffisant désactivées), graphiques, traitements et méthode. |
+| [`DonutChart`](../features/community-stats/charts.tsx:44) | 44 | `charts.tsx` | Anneau SVG avec infobulles et légende chiffrée ; couleur fixée par catégorie. |
+| [`BarChart`](../features/community-stats/charts.tsx:104) | 104 | `charts.tsx` | Barres horizontales avec valeur et pourcentage écrits. |
+| [`MonthlyChart`](../features/community-stats/charts.tsx:141) | 141 | `charts.tsx` | Colonnes mensuelles ; mois masqué indiqué par « — » et un texte pour lecteur d'écran. |
+| [`QuarterTable`](../features/community-stats/charts.tsx:188) | 188 | `charts.tsx` | Tableau des parts par trimestre. |
+
+### Outils de développement
+
+| Fonction | Ligne | Fichier | Rôle |
+| --- | ---: | --- | --- |
+| [`seededRandom`](../features/community-stats/dev-seed-data.ts:13) | 13 | `dev-seed-data.ts` | Générateur pseudo-aléatoire à graine (mulberry32) : données fictives reproductibles. |
+| [`buildFakeUsers`](../features/community-stats/dev-seed-data.ts:68) | 68 | `dev-seed-data.ts` | 40 utilisateurs fictifs (`dev-stats-NN`, `@dev-stats.invalid`) : consentements variés, crises passées, traitements, trois tranches d'âge. |
+| [`devSeedCommunityUsers`](../features/community-stats/dev-tools.ts:31) | 31 | `dev-tools.ts` | Server Action de dev : remplace les comptes fictifs en une transaction (utilisateurs, consentements, crises, traitements). |
+| [`devRemoveCommunityUsers`](../features/community-stats/dev-tools.ts:84) | 84 | `dev-tools.ts` | Server Action de dev : supprime les seuls comptes fictifs (préfixe et domaine), données en cascade. |
+| [`devRefreshCommunityStats`](../features/community-stats/dev-tools.ts:93) | 93 | `dev-tools.ts` | Server Action de dev : `refreshCommunityStats` immédiat, sans attendre la tâche planifiée. |
+| [`DevStatsTools`](../features/community-stats/DevStatsTools.tsx:13) | 13 | `DevStatsTools.tsx` | Client : les trois boutons, message de confirmation ou d'erreur, rafraîchissement de la page. |
+
+Les trois actions refusent tout si `isDevLoginEnabled()` est faux (production ou `ENABLE_DEV_LOGIN` différent de `true`).
+
 ### Scripts de migration des crises
 
 | Script | Rôle |
@@ -499,7 +612,7 @@ Toute erreur inattendue devient `internal` via `runAction`, journalisée sans le
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
 | `getYear` | 4 | Serveur | Fournit l'année affichée dans le footer. |
-| [`Footer`](../components/layout/Footer.tsx:9) | 9 | Serveur | Affiche le pied de page commun. |
+| [`Footer`](../components/layout/Footer.tsx:9) | 9 | Serveur | Affiche le pied de page commun (liens À propos, Contact, Statistiques globales, Mentions légales, Confidentialité). |
 
 ### `lib/prisma.ts`
 

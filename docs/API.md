@@ -125,6 +125,33 @@ Fichier : [`../features/medications/actions.ts`](../features/medications/actions
 
 La page [`../app/mes-traitements/page.tsx`](../app/mes-traitements/page.tsx) transmet au navigateur les traitements de l'utilisateur et ses prises des 30 derniers jours (sans `userId`), avec l'instant de référence `localNow()` du fuseau `Europe/Paris`. Les rappels sont calculés dans le navigateur à partir de ces données ; aucun email ni notification n'est envoyé.
 
+## Statistiques globales
+
+Feature : [`../features/community-stats/`](../features/community-stats/README.md).
+
+### Server Action `saveMyStatsConsent`
+
+Fichier : [`../features/community-stats/actions.ts`](../features/community-stats/actions.ts).
+
+| Entrée | Sortie | Comportement |
+| --- | --- | --- |
+| `{ consented: boolean; birthYear: number \| null }` | `ActionResult<{ consented, birthYear }>` | Session (`unauthenticated`), limite de 10 par minute (`rate_limited`), validation stricte `statsConsentSchema` : année entière entre 1900 et l'année en cours, tout champ en plus (dont `userId`) refusé (`invalid_input`). Enregistre le choix de l'utilisateur de la session ; un refus efface l'année de naissance. |
+
+### Route `GET`/`POST /api/statistiques-globales/actualiser`
+
+Fichier : [`../app/api/statistiques-globales/actualiser/route.ts`](../app/api/statistiques-globales/actualiser/route.ts). Appelée chaque jour par la tâche planifiée ([`../vercel.json`](../vercel.json)) ou à la main.
+
+| Requête | Réponse |
+| --- | --- |
+| `CRON_SECRET` absent côté serveur | `503` `{ ok: false, error }`, rien n'est calculé. |
+| En-tête `Authorization` différent de `Bearer <CRON_SECRET>` | `401` `{ ok: false, error }`. |
+| Calcul réussi | `200` `{ ok: true, day, computedAt, contributors }` : uniquement des compteurs. |
+| Erreur pendant le calcul | `500` avec un message générique ; le journal ne contient que le type de l'erreur. L'ancien instantané reste affiché. |
+
+### Page publique
+
+`/statistiques-globales` lit uniquement le dernier instantané (`getLatestSnapshot`). Les filtres de l'URL (`periode`, `age`, `type`) sont lus par `parseFilters` : toute valeur inconnue revient à « tout » et l'âge ne peut pas être croisé avec le type. Les règles d'anonymisation sont décrites dans [`community-stats.md`](./community-stats.md#calcul-et-anonymisation).
+
 ## Limites de débit et de volume
 
 Ces limites protègent la base contre les écritures en rafale (script, double-clic répété, compte compromis) et contre le remplissage illimité d'un compte. Elles sont toutes vérifiées côté serveur et stockées en base PostgreSQL : sur un hébergement serverless, chaque instance a sa propre mémoire, un compteur en mémoire ne serait donc pas partagé.
@@ -162,10 +189,10 @@ Fichier : [`../features/account/actions.ts`](../features/account/actions.ts). Ch
 
 | Action | Entrée | Comportement |
 | --- | --- | --- |
-| `exportMyData` | aucune | Renvoie le profil, les crises, les rendez-vous, les traitements, les prises et la fiche d'urgence selon une liste blanche de champs. |
+| `exportMyData` | aucune | Renvoie le profil, les crises, les rendez-vous, les traitements, les prises, la fiche d'urgence et le choix pour les statistiques globales (`statsConsent`) selon une liste blanche de champs. |
 | `updateMyProfile` | `{ name: string }` | Valide le nom (1 à 50 caractères, sans caractère de contrôle) puis appelle `auth.api.updateUser`. |
 | `changeMyPassword` | `{ currentPassword: string; newPassword: string }` | Valide les longueurs (8 à 128), puis `auth.api.changePassword` vérifie l'ancien mot de passe et `auth.api.revokeOtherSessions` déconnecte les autres appareils en gardant la session courante. Erreur générique en cas d'échec. |
-| `deleteMyAccount` | `password: string` | `auth.api.deleteUser` vérifie le mot de passe et supprime le compte ; crises, rendez-vous, traitements, prises et fiche d'urgence partent en cascade. |
+| `deleteMyAccount` | `password: string` | `auth.api.deleteUser` vérifie le mot de passe et supprime le compte ; crises, rendez-vous, traitements, prises, fiche d'urgence et choix de participation partent en cascade. |
 
 ## Données renvoyées au calendrier
 

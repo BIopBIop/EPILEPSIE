@@ -27,11 +27,13 @@ app/
 ├─ rendez-vous/page.tsx
 ├─ mes-traitements/page.tsx
 ├─ statistiques/page.tsx
+├─ statistiques-globales/page.tsx
 ├─ parametres/compte/page.tsx
 ├─ urgence/
 │  ├─ page.tsx
 │  └─ modifier/page.tsx
 ├─ api/auth/[...all]/route.ts
+├─ api/statistiques-globales/actualiser/route.ts
 └─ generated/prisma/       # client Prisma généré, ignoré par Git
 ```
 
@@ -60,6 +62,7 @@ app/
 | `/traitements` | [`traitements/page.tsx`](../app/traitements/page.tsx) | Familles de traitements. 404 en production tant qu'une fiche n'a pas de relecture médicale. |
 | `/confidentialite` | [`confidentialite/page.tsx`](../app/confidentialite/page.tsx) | Politique de confidentialité (des champs restent `[À COMPLÉTER]`). |
 | `/mentions-legales` | [`mentions-legales/page.tsx`](../app/mentions-legales/page.tsx) | Mentions légales (des champs restent `[À COMPLÉTER]`). |
+| `/statistiques-globales` | [`statistiques-globales/page.tsx`](../app/statistiques-globales/page.tsx) | Statistiques globales anonymisées des utilisateurs qui ont consenti (dernier instantané quotidien, filtres dans l'URL). |
 | `/urgence` | [`urgence/page.tsx`](../app/urgence/page.tsx) | Fiche d'urgence : vierge pour un visiteur, personnelle pour un utilisateur connecté. |
 
 ### Authentification
@@ -71,16 +74,17 @@ app/
 | `/mot-de-passe-oublie` | [`mot-de-passe-oublie/page.tsx`](../app/mot-de-passe-oublie/page.tsx) | Demande d'un lien de réinitialisation. |
 | `/reinitialiser-mot-de-passe` | [`reinitialiser-mot-de-passe/page.tsx`](../app/reinitialiser-mot-de-passe/page.tsx) | Nouveau mot de passe à partir du `token` de l'URL. |
 | `/api/auth/*` | [`api/auth/[...all]/route.ts`](../app/api/auth/[...all]/route.ts) | API Better Auth. |
+| `/api/statistiques-globales/actualiser` | [`api/statistiques-globales/actualiser/route.ts`](../app/api/statistiques-globales/actualiser/route.ts) | Recalcul quotidien des statistiques globales, réservé à la tâche planifiée (`Authorization: Bearer CRON_SECRET`). |
 
 ### Pages privées
 
 | URL | Fichier | Contenu |
 | --- | --- | --- |
-| `/calendrier` | [`calendrier/page.tsx`](../app/calendrier/page.tsx) | Calendrier personnel, export PDF et encadré des 3 prochains rendez-vous. |
+| `/calendrier` | [`calendrier/page.tsx`](../app/calendrier/page.tsx) | Calendrier personnel, export PDF, encadré des 3 prochains rendez-vous et invitation à contribuer aux statistiques globales tant qu'elle est sans réponse. |
 | `/rendez-vous` | [`rendez-vous/page.tsx`](../app/rendez-vous/page.tsx) | Rendez-vous médicaux : vue calendrier, à venir, historique, préparation de consultation. |
 | `/mes-traitements` | [`mes-traitements/page.tsx`](../app/mes-traitements/page.tsx) | Suivi des traitements : rappels, prises du jour, traitements actifs et archivés, historique des prises (30 jours). À ne pas confondre avec la page d'information publique `/traitements`. |
-| `/statistiques` | [`statistiques/page.tsx`](../app/statistiques/page.tsx) | Statistiques personnelles. |
-| `/parametres/compte` | [`parametres/compte/page.tsx`](../app/parametres/compte/page.tsx) | Gestion du compte : informations, nom, mot de passe, déconnexion, export JSON, suppression. L'ancienne adresse `/compte` y est redirigée ([`../next.config.ts`](../next.config.ts)). |
+| `/statistiques` | [`statistiques/page.tsx`](../app/statistiques/page.tsx) | Statistiques personnelles, invitation à contribuer aux statistiques globales (sans réponse) et lien vers `/statistiques-globales`. |
+| `/parametres/compte` | [`parametres/compte/page.tsx`](../app/parametres/compte/page.tsx) | Gestion du compte : informations, nom, mot de passe, déconnexion, choix de participation aux statistiques globales, export JSON, suppression. L'ancienne adresse `/compte` y est redirigée ([`../next.config.ts`](../next.config.ts)). |
 | `/urgence/modifier` | [`urgence/modifier/page.tsx`](../app/urgence/modifier/page.tsx) | Saisie de la fiche d'urgence. |
 
 ## Protection des pages privées

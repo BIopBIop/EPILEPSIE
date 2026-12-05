@@ -12,6 +12,7 @@ features/
 ├─ articles/       # Page /articles : articles WordPress externes
 ├─ auth/           # Better Auth, formulaires, mot de passe oublié, connexion de dev
 ├─ calendar/       # Calendrier des crises, Server Actions, export PDF
+├─ community-stats/ # Statistiques globales anonymisées, consentement, calcul quotidien
 ├─ emergency/      # Fiche d'urgence imprimable
 ├─ information/    # Associations, annuaire et traitements
 ├─ medications/    # Page /mes-traitements : suivi des traitements et des prises
@@ -29,6 +30,7 @@ Le détail des fichiers est dans le README de chaque feature.
 | `articles` | Agrégation d'articles publics (API WordPress), nettoyage du HTML et fenêtre de lecture. | `/articles` | Non | [`articles/README.md`](./articles/README.md) |
 | `auth` | Inscription, connexion, vérification d'email, réinitialisation du mot de passe, session, connexion de développement. | `/connexion`, `/inscription`, `/mot-de-passe-oublie`, `/reinitialiser-mot-de-passe` | Oui | [`auth/README.md`](./auth/README.md) |
 | `calendar` | Calendrier de démonstration et personnel, ajout/modification/suppression de crises, export PDF. | `/`, `/calendrier` | Oui | [`calendar/README.md`](./calendar/README.md) |
+| `community-stats` | Statistiques globales anonymisées : consentement explicite, calcul quotidien (tâche planifiée), masquage des petits effectifs, page publique. | `/statistiques-globales`, `/api/statistiques-globales/actualiser` (invitation sur `/calendrier` et `/statistiques`, choix dans `/parametres/compte`) | Oui (agrégats publiés uniquement) | [`community-stats/README.md`](./community-stats/README.md) |
 | `emergency` | Fiche d'urgence : saisie, affichage, impression, fiche vierge pour les visiteurs. | `/urgence`, `/urgence/modifier` | Oui | [`emergency/README.md`](./emergency/README.md) |
 | `information` | Contenu statique : associations, annuaire des centres spécialisés et traitements (France, Belgique, Suisse). | `/associations`, `/annuaire`, `/traitements` | Non | [`information/README.md`](./information/README.md) |
 | `medications` | Suivi des traitements : ajout/modification/archivage/suppression, prises du jour effectuées ou oubliées, historique, prochaines prises, rappels affichés dans la page. | `/mes-traitements` | Oui | [`medications/README.md`](./medications/README.md) |
@@ -39,6 +41,7 @@ Le détail des fichiers est dans le README de chaque feature.
 - `account` lit les types de `calendar`, `appointments`, `medications` et `emergency`, et s'appuie sur la suppression de compte configurée dans `auth`.
 - `calendar` utilise `stats` (`monthlyCounts`) pour le résumé de l'export PDF.
 - `stats` utilise le type `Seizure` de `calendar`.
+- `community-stats` utilise les codes et libellés de `calendar/options.ts` et le fuseau de `lib/time-zone.ts` ; elle lit les tables des crises et des traitements dans son propre `repository.ts`, uniquement pour les utilisateurs ayant consenti. `account` exporte son choix de participation ; `/calendrier` et `/statistiques` affichent son invitation `ConsentPrompt`.
 - `appointments` utilise `isValidDateKey` de `calendar` ; son récapitulatif lit les crises chargées par la page. `/calendrier` affiche son encadré `UpcomingAppointments`.
 - `medications` utilise `isValidDateKey` de `calendar`, `isWithinYearsAhead` et le fuseau `APP_TIME_ZONE` / `localNow` de `appointments`. Elle est indépendante de la page d'information `/traitements` (`information`).
 - Toutes les features privées utilisent `auth` pour vérifier la session côté serveur.
@@ -86,4 +89,4 @@ import SeizureCalendar from "@/features/calendar/SeizureCalendar";
 
 ## Sécurité
 
-Les features `account`, `appointments`, `auth`, `calendar`, `emergency`, `medications` et `stats` manipulent des données potentiellement sensibles. Toute feature qui accède à des données personnelles doit vérifier la session côté serveur, valider les entrées et limiter les requêtes à l'utilisateur connecté. Une nouvelle table liée à l'utilisateur doit aussi être ajoutée à l'export de la feature `account` et supprimée en cascade avec le compte.
+Les features `account`, `appointments`, `auth`, `calendar`, `community-stats`, `emergency`, `medications` et `stats` manipulent des données potentiellement sensibles. Toute feature qui accède à des données personnelles doit vérifier la session côté serveur, valider les entrées et limiter les requêtes à l'utilisateur connecté. Une nouvelle table liée à l'utilisateur doit aussi être ajoutée à l'export de la feature `account` et supprimée en cascade avec le compte.

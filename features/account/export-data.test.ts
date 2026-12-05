@@ -46,6 +46,15 @@ describe("buildAccountExport", () => {
     expect(out.exportedAt).toBe("2026-11-26T00:00:00.000Z");
   });
 
+  it("contient le choix pour les statistiques globales, null sans réponse", () => {
+    const base = { user, seizures: [], appointments: [], ...none, emergencyCard: null };
+    expect(buildAccountExport(base).statsConsent).toBeNull();
+    expect(
+      buildAccountExport({ ...base, statsConsent: { consented: true, birthYear: 1990, userId: "u1" } as never })
+        .statsConsent,
+    ).toEqual({ consented: true, birthYear: 1990 });
+  });
+
   it("compte inscrit avec un identifiant : exporte l'identifiant, jamais l'adresse factice", () => {
     const out = buildAccountExport({
       user: { ...user, username: "camille_42", email: "0b1c2d3e@no-email.invalid" },

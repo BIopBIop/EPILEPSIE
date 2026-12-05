@@ -54,6 +54,10 @@ export default function ConfidentialitePage() {
             type d&apos;épilepsie, médicaments, allergies, coordonnées du neurologue. Ce sont
             aussi des données de santé.
           </li>
+          <li>
+            <strong>Statistiques globales</strong> (facultatif) : votre accord ou votre refus de
+            contribuer et, si vous la donnez, l&apos;année de naissance de la personne suivie.
+          </li>
         </ul>
         <p>
           Le calendrier de démonstration de la page d&apos;accueil utilise des données
@@ -75,6 +79,24 @@ export default function ConfidentialitePage() {
         <p>Vos données ne sont ni vendues, ni utilisées à des fins publicitaires.</p>
       </Section>
 
+      <Section title="Statistiques globales anonymisées">
+        <p>
+          Si vous l&apos;acceptez explicitement, vos crises (date, type et déclencheurs), le nom
+          de vos traitements en cours (sans la dose) et l&apos;année de naissance que vous avez
+          donnée servent à calculer chaque jour des{" "}
+          <Link href="/statistiques-globales" className="underline">statistiques globales</Link>.
+          Votre nom, votre email, votre identifiant, vos notes et vos rendez-vous ne sont jamais
+          utilisés. Seuls des totaux portant sur au moins 10 personnes sont publiés ; aucune copie
+          nominative n&apos;est conservée.
+        </p>
+        <p>
+          Cette participation est facultative. Vous pouvez la refuser ou la retirer à tout moment
+          dans la gestion de votre compte : le retrait s&apos;applique au calcul suivant (sous
+          24 heures) et efface votre année de naissance. Base légale : votre consentement
+          explicite. [À COMPLÉTER : confirmer avec le juriste ou le DPO.]
+        </p>
+      </Section>
+
       <Section title="Qui héberge et qui traite vos données ?">
         <ul className="list-disc space-y-1 pl-6">
           <li>Base de données : Neon (PostgreSQL), région [À COMPLÉTER : région réellement utilisée].</li>
@@ -92,6 +114,8 @@ export default function ConfidentialitePage() {
       <Section title="Combien de temps conservons-nous vos données ?">
         <ul className="list-disc space-y-1 pl-6">
           <li>Compte, crises et fiche d&apos;urgence : jusqu&apos;à la suppression de votre compte. [À COMPLÉTER : durée en cas d&apos;inactivité prolongée.]</li>
+          <li>Choix de participation aux statistiques globales : jusqu&apos;à la suppression de votre compte (année de naissance effacée en cas de retrait).</li>
+          <li>Statistiques globales : seuls des totaux anonymisés sont conservés, 30 jours au plus pour chaque calcul quotidien.</li>
           <li>Sessions : jusqu&apos;à leur expiration ou votre déconnexion.</li>
           <li>Jetons de vérification et de réinitialisation : 1 heure pour la réinitialisation, puis supprimés ou expirés.</li>
           <li>Sauvegardes : [À COMPLÉTER : durée de rétention chez l&apos;hébergeur].</li>

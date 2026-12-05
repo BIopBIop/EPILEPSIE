@@ -26,7 +26,9 @@ prisma/
    │  └─ migration.sql
    ├─ 20261208120000_add_medications/
    │  └─ migration.sql
-   └─ 20261209120000_structure_seizures/
+   ├─ 20261209120000_structure_seizures/
+   │  └─ migration.sql
+   └─ 20261210120000_add_community_stats/
       └─ migration.sql
 scripts/
 ├─ verifier-crises.mjs         # Vérification (et correction) de la conversion des crises
@@ -44,6 +46,7 @@ scripts/
 | `20261207120000_add_seizure_duration_seconds` | Colonne facultative `Seizure.durationSeconds` et rétro-remplissage des crises existantes à partir du texte `duration`, conservé. |
 | `20261208120000_add_medications` | Tables `Medication` (traitements) et `MedicationIntake` (prises), index `[userId]` et `[userId, scheduledDate]`, unicité `[medicationId, scheduledDate, scheduledTime]`, suppression en cascade avec l'utilisateur (et des prises avec leur traitement). Aucune donnée existante modifiée. |
 | `20261209120000_structure_seizures` | Crises en types structurés (issue #121, étapes 1 et 2) : énumérations `SeizureType` et `SeizureTrigger`, colonnes facultatives `occurredAt`, `timeZone`, `typeCode`, `triggers`, `notes`, `updatedAt`, index `[userId, occurredAt]`, anciennes colonnes texte rendues facultatives, puis conversion des crises existantes. Aucune colonne supprimée. |
+| `20261210120000_add_community_stats` | Statistiques globales (issue #106) : tables `StatsConsent` (choix de participation, clé `userId`, cascade avec l'utilisateur) et `CommunityStatsSnapshot` (instantanés agrégés, `day` unique). Migration additive : aucune donnée existante modifiée. |
 
 ## Fichiers principaux
 
@@ -111,6 +114,14 @@ Stocke la fiche d'urgence d'un utilisateur : nom, personne à contacter, type d'
 
 Compteur de la limite de débit des Server Actions, une ligne par couple `(userId, action)` : `count` et `windowStart` (début de la fenêtre). Écrit uniquement par [`lib/rate-limit.ts`](../lib/rate-limit.ts), supprimé en cascade avec l'utilisateur.
 
+### `StatsConsent`
+
+Choix de l'utilisateur pour les statistiques globales anonymisées (issue #106) : `consented` (accord ou refus/retrait) et `birthYear` facultative (tranches d'âge uniquement, effacée au refus ou au retrait). Clé primaire `userId`, suppression en cascade. Aucune ligne signifie « pas encore de réponse » : aucune donnée n'est utilisée. Voir [`features/community-stats/README.md`](../features/community-stats/README.md#consentement).
+
+### `CommunityStatsSnapshot`
+
+Instantané quotidien des statistiques globales : `day` (AAAA-MM-JJ UTC, unique : un recalcul le même jour remplace la ligne), `computedAt`, `contributors` et `data` (JSON des agrégats anonymisés, petits effectifs déjà masqués). Aucune référence à un utilisateur. Les instantanés de plus de 30 jours sont supprimés à chaque calcul.
+
 ### Modèles Better Auth
 
 Les modèles `User`, `Session`, `Account` et `Verification` sont utilisés par Better Auth pour gérer les comptes, les sessions et l'authentification par email ou identifiant et mot de passe.
@@ -119,7 +130,7 @@ Les modèles `User`, `Session`, `Account` et `Verification` sont utilisés par B
 
 `RateLimit` (table `rateLimit`) stocke les compteurs de la limite de débit de Better Auth : `key` (IP + route), `count` et `lastRequest` (horodatage en millisecondes). Better Auth supprime lui-même les lignes expirées.
 
-Les relations utilisent `onDelete: Cascade` : la suppression d'un utilisateur supprime également ses sessions, ses comptes associés, ses crises et sa fiche d'urgence. Ce comportement est utilisé par la suppression de compte de la page `/parametres/compte` et vérifié par [`features/account/cascade.integration.test.ts`](../features/account/cascade.integration.test.ts).
+Les relations utilisent `onDelete: Cascade` : la suppression d'un utilisateur supprime également ses sessions, ses comptes associés, ses crises, sa fiche d'urgence et son choix de participation aux statistiques globales. Ce comportement est utilisé par la suppression de compte de la page `/parametres/compte` et vérifié par [`features/account/cascade.integration.test.ts`](../features/account/cascade.integration.test.ts).
 
 ## Client généré
 

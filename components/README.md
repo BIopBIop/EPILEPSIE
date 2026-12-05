@@ -24,7 +24,7 @@ components/
 | --- | --- | --- |
 | [`layout/Navbar.tsx`](./layout/Navbar.tsx) | Navigation principale, liens publics et état de connexion. | Client Component |
 | [`layout/UserMenu.tsx`](./layout/UserMenu.tsx) | Menu déroulant ouvert par l'image de l'utilisateur connecté. | Client Component |
-| [`layout/Footer.tsx`](./layout/Footer.tsx) | Pied de page : copyright, bouton d'urgence et liens (À propos, Contact, Mentions légales, Confidentialité). | Server Component |
+| [`layout/Footer.tsx`](./layout/Footer.tsx) | Pied de page : copyright, bouton d'urgence et liens (À propos, Contact, Statistiques globales, Mentions légales, Confidentialité). | Server Component |
 | [`layout/EmergencyButton.tsx`](./layout/EmergencyButton.tsx) | Lien vers `/urgence`, affiché au centre du footer. | Server Component |
 | [`ui/Dialog.tsx`](./ui/Dialog.tsx) | Fenêtre modale générique basée sur `<dialog>`. | Client Component |
 

@@ -29,6 +29,8 @@ export type AccountExport = {
   medications: Medication[];
   medicationIntakes: MedicationIntake[];
   emergencyCard: EmergencyCardData | null;
+  // Choix pour les statistiques globales, null si la question n'a pas reçu de réponse
+  statsConsent: { consented: boolean; birthYear: number | null } | null;
 };
 
 // Crises : instant UTC, fuseau, date et heure locales, codes stables (libellés dans
@@ -60,6 +62,7 @@ export function buildAccountExport(
     medications: Medication[];
     medicationIntakes: MedicationIntake[];
     emergencyCard: EmergencyCardData | null;
+    statsConsent?: { consented: boolean; birthYear: number | null } | null;
   },
   now = new Date(),
 ): AccountExport {
@@ -91,6 +94,9 @@ export function buildAccountExport(
       ? (Object.fromEntries(
           CARD_KEYS.map((k) => [k, input.emergencyCard![k]]),
         ) as EmergencyCardData)
+      : null,
+    statsConsent: input.statsConsent
+      ? { consented: input.statsConsent.consented, birthYear: input.statsConsent.birthYear }
       : null,
   };
 }

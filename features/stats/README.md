@@ -13,7 +13,7 @@ Cette feature calcule et affiche les statistiques personnelles de l'utilisateur 
 
 | Route | Fichier | Accès |
 | --- | --- | --- |
-| `/statistiques` | [`app/statistiques/page.tsx`](../../app/statistiques/page.tsx) | Privé. La page vérifie la session et charge uniquement les crises de l'utilisateur connecté. |
+| `/statistiques` | [`app/statistiques/page.tsx`](../../app/statistiques/page.tsx) | Privé. La page vérifie la session et charge uniquement les crises de l'utilisateur connecté. Elle affiche aussi l'invitation à contribuer aux statistiques globales tant qu'elle est sans réponse (`ConsentPrompt` de [`community-stats`](../community-stats/README.md)) et un lien vers `/statistiques-globales`. |
 
 ## Indicateurs calculés
 

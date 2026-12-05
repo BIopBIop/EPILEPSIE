@@ -3,7 +3,9 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/features/auth/auth";
 import { listSeizures } from "@/features/calendar/repository";
+import Link from "next/link";
 import StatsDashboard from "@/features/stats/StatsDashboard";
+import ConsentPrompt from "@/features/community-stats/ConsentPrompt";
 
 async function PersonalStats() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -11,7 +13,17 @@ async function PersonalStats() {
 
   const seizures = await listSeizures(session.user.id);
 
-  return <StatsDashboard seizures={seizures} />;
+  return (
+    <>
+      <StatsDashboard seizures={seizures} />
+      <ConsentPrompt userId={session.user.id} />
+      <p className="text-sm">
+        <Link href="/statistiques-globales" className="underline">
+          Voir les statistiques globales anonymisées de la communauté
+        </Link>
+      </p>
+    </>
+  );
 }
 
 export default function StatistiquesPage() {
