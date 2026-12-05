@@ -83,10 +83,13 @@ jobs:
       - name: Verifier que le secret de la base de test existe
         run: test -n "$DATABASE_URL_TEST" || (echo "::error::Le secret DATABASE_URL_TEST est manquant" && exit 1)
 
-      # Migrations versionnées appliquées sur la base de test (DATABASE_URL_UNPOOLED ci-dessus) :
-      # les tests utilisent toujours le schéma de la branche. Commande non destructive.
+      # Migrations versionnées appliquées sur la base de test : les tests utilisent toujours
+      # le schéma de la branche. Commande non destructive.
+      # migrate deploy prend un verrou PostgreSQL (pg_advisory_lock) que le pooler de Neon ne
+      # transmet pas : on utilise l'URL directe, c'est-à-dire l'hôte du secret sans « -pooler ».
+      # Une URL déjà directe reste inchangée.
       - name: Appliquer les migrations sur la base de test
-        run: pnpm exec prisma migrate deploy
+        run: DATABASE_URL_UNPOOLED="${DATABASE_URL_TEST/-pooler./.}" pnpm exec prisma migrate deploy
 
       - name: Tests d'integration
         run: pnpm test:integration
