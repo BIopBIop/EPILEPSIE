@@ -20,8 +20,12 @@ prisma/
    │  └─ migration.sql
    ├─ 20261205120000_add_username/
    │  └─ migration.sql
-   └─ 20261206120000_add_appointments/
+   ├─ 20261206120000_add_appointments/
+   │  └─ migration.sql
+   └─ 20261207120000_add_seizure_duration_seconds/
       └─ migration.sql
+scripts/
+└─ verifier-durees-crises.mjs
 ```
 
 | Migration | Contenu |
@@ -32,6 +36,7 @@ prisma/
 | `20261204120000_add_rate_limits` | Tables `rateLimit` (Better Auth) et `ActionRateLimit` (Server Actions). |
 | `20261205120000_add_username` | Colonnes facultatives `username` (unique) et `displayUsername` sur `user`, pour l'inscription par identifiant. |
 | `20261206120000_add_appointments` | Table `Appointment` (rendez-vous médicaux), index `[userId, date]`, suppression en cascade avec l'utilisateur. |
+| `20261207120000_add_seizure_duration_seconds` | Colonne facultative `Seizure.durationSeconds` et rétro-remplissage des crises existantes à partir du texte `duration`, conservé. |
 
 ## Fichiers principaux
 
@@ -49,14 +54,16 @@ La configuration CLI complémentaire se trouve dans [`../prisma7.config.ts`](../
 
 Stocke une crise déclarée par un utilisateur :
 
-- date et heure ;
+- date et heure, en texte `AAAA-MM-JJ` et `HH:MM` : heure locale saisie par l'utilisateur, sans fuseau, comme pour les rendez-vous ;
 - type de crise ;
-- durée ;
+- durée : en secondes (`durationSeconds`, `null` si non précisée), saisie en minutes et secondes avec des chiffres uniquement, et le texte affiché (`duration`, « 1 min 30 s ») généré par le serveur ;
 - déclencheur ;
 - utilisateur propriétaire ;
 - date de création.
 
 Un index est défini sur `userId` et `date` pour accélérer l'affichage du calendrier personnel.
+
+Depuis l'issue #26, la durée n'est plus saisie en texte libre : le serveur reçoit un nombre entier de secondes (1 à 86 400) et génère `duration` à partir de lui (voir [`features/calendar/README.md`](../features/calendar/README.md#saisie-de-la-durée)). Les crises antérieures gardent leur texte d'origine ; leur `durationSeconds` a été rempli par la migration `20261207120000_add_seizure_duration_seconds`, qui lit ce texte avec la règle de `parseDurationSeconds` ([`features/calendar/duration.ts`](../features/calendar/duration.ts)) reproduite en SQL. Pour une crise récente, `parseDurationSeconds(duration)` redonne toujours `durationSeconds` : le script de vérification reste valable après la mise en service.
 
 ### `Appointment`
 
@@ -126,6 +133,41 @@ Pour consulter l'état des migrations :
 ```bash
 pnpm exec prisma migrate status
 ```
+
+### Vérifier le rétro-remplissage des durées
+
+Le script [`scripts/verifier-durees-crises.mjs`](./scripts/verifier-durees-crises.mjs) compare `durationSeconds` à la valeur calculée par l'application pour chaque crise et affiche les durées moyennes avant/après. Il n'affiche que des compteurs et des identifiants. La base est toujours indiquée explicitement par `VERIFY_DATABASE_URL` :
+
+```bash
+# Sur une copie de la base (branche Neon créée depuis la prod), après migrate deploy
+VERIFY_DATABASE_URL="postgresql://…" pnpm run prisma:verifier-durees
+# Réécrit les lignes divergentes s'il y en a
+VERIFY_DATABASE_URL="postgresql://…" pnpm run prisma:verifier-durees -- --corriger
+```
+
+Code de sortie `1` s'il reste des lignes divergentes (sans `--corriger`), `0` sinon.
+
+## Nommage des tables
+
+Choix retenu (issue #26) : **les noms actuels sont conservés**, aucune table n'est renommée.
+
+| Famille | Modèles | Nom SQL |
+| --- | --- | --- |
+| Tables de Better Auth | `User`, `Session`, `Account`, `Verification`, `RateLimit` | `@@map` vers le nom du schéma de référence de Better Auth : `user`, `session`, `account`, `verification`, `rateLimit`. |
+| Tables métier | `Seizure`, `Appointment`, `EmergencyCard`, `ActionRateLimit` | Pas de `@@map` : nom du modèle Prisma en PascalCase. |
+
+Raisons :
+
+- l'application n'accède aux tables que par le client Prisma, qui utilise les noms de modèles : le nom SQL n'apparaît que dans les migrations, les scripts et les tests en SQL brut ;
+- garder les noms de Better Auth facilite la comparaison avec le schéma que sa CLI génère et l'ajout de ses plugins ;
+- renommer une table contenant des données de santé en production pour un gain purement cosmétique ajoute un risque (migration, sauvegardes, requêtes SQL existantes) sans bénéfice fonctionnel.
+
+Règles pour la suite :
+
+- un nouveau modèle métier n'a pas de `@@map` ;
+- un modèle ajouté par un plugin Better Auth prend le `@@map` du nom proposé par Better Auth ;
+- les colonnes restent en camelCase, sans `@map` ;
+- en SQL brut, les noms sont entre guillemets doubles : `"Seizure"`, `"durationSeconds"`, `"user"`.
 
 ## Workflow recommandé
 

@@ -15,8 +15,8 @@ type Row = Seizure & { id: string; userId: string };
 function memoryRepository() {
   const rows: Row[] = [];
   let next = 1;
-  const strip = ({ id, date, time, type, duration, trigger }: Row): Seizure =>
-    ({ id, date, time, type, duration, trigger });
+  const strip = ({ id, date, time, type, duration, durationSeconds, trigger }: Row): Seizure =>
+    ({ id, date, time, type, duration, durationSeconds, trigger });
   const repo: SeizureRepository = {
     async countByUser(userId) {
       return rows.filter((r) => r.userId === userId).length;
@@ -46,7 +46,7 @@ const valid = {
   date: "2026-11-25",
   time: "08:30",
   type: "Absence",
-  duration: "20 s",
+  durationSeconds: 20,
   trigger: "Fatigue",
 };
 
@@ -62,8 +62,11 @@ beforeEach(() => {
 
 describe("createSeizure", () => {
   it("enregistre la crise normalisée de l'utilisateur", async () => {
-    const result = await createSeizure(store.repo, "user-a", { ...valid, duration: " " });
-    expect(result).toEqual({ ok: true, data: { id: "s1", ...valid, duration: "Non précisée" } });
+    const result = await createSeizure(store.repo, "user-a", { ...valid, durationSeconds: null });
+    expect(result).toEqual({
+      ok: true,
+      data: { id: "s1", ...valid, durationSeconds: null, duration: "Non précisée" },
+    });
     expect(store.rows[0].userId).toBe("user-a");
   });
 
@@ -86,7 +89,7 @@ describe("editSeizure", () => {
   it("modifie la crise de l'utilisateur", async () => {
     await createSeizure(store.repo, "user-a", valid);
     const result = await editSeizure(store.repo, "user-a", "s1", { ...valid, type: "Myoclonie" });
-    expect(result).toEqual({ ok: true, data: { id: "s1", ...valid, type: "Myoclonie" } });
+    expect(result).toEqual({ ok: true, data: { id: "s1", ...valid, duration: "20 s", type: "Myoclonie" } });
   });
 
   it("renvoie not_found, sans détail, pour la crise d'un autre utilisateur", async () => {

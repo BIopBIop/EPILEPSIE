@@ -11,6 +11,7 @@ const SEIZURE_SELECT = {
   time: true,
   type: true,
   duration: true,
+  durationSeconds: true,
   trigger: true,
 } as const;
 

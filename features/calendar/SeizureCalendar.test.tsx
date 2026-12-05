@@ -128,10 +128,52 @@ describe("ajout d'une crise", () => {
       date: "2026-11-01",
       time: "12:00",
       type: "Absence",
-      duration: "",
+      durationSeconds: null,
       trigger: "Aucun identifié",
     });
     expect(await screen.findByText("Absence à 12:00")).toBeTruthy();
+  });
+
+  it("envoie la durée en secondes : 1 min 30 s -> 90", async () => {
+    const user = userEvent.setup();
+    vi.mocked(addSeizure).mockResolvedValue({ ok: false, error: { code: "internal", message: "x" } });
+    render(<SeizureCalendar mode="personal" initialSeizures={[]} initialYear={2026} initialMonth={10} />);
+
+    await user.click(day(1));
+    await user.click(screen.getByRole("button", { name: "+ Noter une crise" }));
+    await user.type(screen.getByLabelText("Minutes"), "1");
+    await user.type(screen.getByLabelText("Secondes"), "30");
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }));
+
+    expect(addSeizure).toHaveBeenCalledWith(expect.objectContaining({ durationSeconds: 90 }));
+  });
+
+  it("n'accepte aucune lettre dans les champs de durée", async () => {
+    const user = userEvent.setup();
+    render(<SeizureCalendar mode="demo" initialYear={2026} initialMonth={10} />);
+
+    await user.click(day(1));
+    await user.click(screen.getByRole("button", { name: "+ Noter une crise" }));
+    const minutes = screen.getByLabelText("Minutes") as HTMLInputElement;
+    const seconds = screen.getByLabelText("Secondes") as HTMLInputElement;
+    await user.type(minutes, "1a,5min");
+    await user.type(seconds, "30 seccc");
+
+    expect(minutes.value).toBe("15");
+    expect(seconds.value).toBe("30");
+  });
+
+  it("refuse plus de 59 secondes sans appeler le serveur", async () => {
+    const user = userEvent.setup();
+    render(<SeizureCalendar mode="personal" initialSeizures={[]} initialYear={2026} initialMonth={10} />);
+
+    await user.click(day(1));
+    await user.click(screen.getByRole("button", { name: "+ Noter une crise" }));
+    await user.type(screen.getByLabelText("Secondes"), "75");
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }));
+
+    expect(await screen.findByText("Durée : les secondes vont de 0 à 59")).toBeTruthy();
+    expect(addSeizure).not.toHaveBeenCalled();
   });
 
   it.each(Object.keys(ACTION_ERROR_MESSAGES) as ActionErrorCode[])(
@@ -375,29 +417,34 @@ describe("modification d'une crise", () => {
     expect(screen.getByText("Modifier la crise")).toBeTruthy();
     expect((screen.getByLabelText("Heure") as HTMLInputElement).value).toBe("09:15");
     expect((screen.getByLabelText("Type de crise") as HTMLSelectElement).value).toBe("Absence");
-    expect((screen.getByLabelText(/Durée/) as HTMLInputElement).value).toBe("20 s");
+    expect((screen.getByLabelText("Minutes") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("Secondes") as HTMLInputElement).value).toBe("20");
     expect((screen.getByLabelText("Déclencheur possible") as HTMLSelectElement).value).toBe("Stress");
   });
 
   it("en mode personnel : appelle updateSeizure et affiche les nouvelles valeurs", async () => {
     const user = userEvent.setup();
-    vi.mocked(updateSeizure).mockResolvedValue({ ok: true, data: { ...crise, duration: "45 s" } });
+    vi.mocked(updateSeizure).mockResolvedValue({
+      ok: true,
+      data: { ...crise, duration: "1 min 45 s", durationSeconds: 105 },
+    });
     renderWithCrise();
 
     await startEditing(user);
-    const duration = screen.getByLabelText(/Durée/);
-    await user.clear(duration);
-    await user.type(duration, "45 s");
+    await user.type(screen.getByLabelText("Minutes"), "1");
+    const seconds = screen.getByLabelText("Secondes");
+    await user.clear(seconds);
+    await user.type(seconds, "45");
     await user.click(screen.getByRole("button", { name: "Enregistrer" }));
 
     expect(updateSeizure).toHaveBeenCalledWith("s1", {
       date: "2026-11-10",
       time: "09:15",
       type: "Absence",
-      duration: "45 s",
+      durationSeconds: 105,
       trigger: "Stress",
     });
-    expect(await screen.findByText(/Durée : 45 s/)).toBeTruthy();
+    expect(await screen.findByText(/Durée : 1 min 45 s/)).toBeTruthy();
     expect(addSeizure).not.toHaveBeenCalled();
     expect(screen.queryByText("Modifier la crise")).toBeNull();
   });

@@ -7,6 +7,14 @@ import type { Seizure } from "@/features/calendar/types";
 import { SEIZURE_TYPES, SEIZURE_TRIGGERS } from "@/features/calendar/options";
 import { addSeizure, deleteSeizure, updateSeizure } from "@/features/calendar/actions";
 import { seizureInputSchema } from "@/features/calendar/schemas";
+import {
+  durationFromFields,
+  durationToFields,
+  keepDigits,
+  MINUTES_MAX_DIGITS,
+  SECONDS_MAX_DIGITS,
+  seizureDurationSeconds,
+} from "@/features/calendar/duration";
 import { firstIssueMessage } from "@/lib/action-result";
 import { dateKey, exportSeizuresPdf, formatDate } from "@/features/calendar/export-pdf";
 import { subtractMonths } from "@/features/calendar/period";
@@ -60,7 +68,9 @@ export default function SeizureCalendar({
   // Champs du formulaire
   const [time, setTime] = useState("12:00");
   const [type, setType] = useState(SEIZURE_TYPES[0]);
-  const [duration, setDuration] = useState("");
+  // Durée en deux champs numériques : chiffres uniquement, vides = non précisée
+  const [durationMinutes, setDurationMinutes] = useState("");
+  const [durationSecs, setDurationSecs] = useState("");
   const [trigger, setTrigger] = useState(SEIZURE_TRIGGERS[0]);
 
   const offset = (new Date(year, month, 1).getDay() + 6) % 7; // lundi = 0
@@ -103,7 +113,9 @@ export default function SeizureCalendar({
     setEditing(target);
     setTime(target.time);
     setType(target.type);
-    setDuration(target.duration === "Non précisée" ? "" : target.duration);
+    const fields = durationToFields(seizureDurationSeconds(target));
+    setDurationMinutes(fields.minutes);
+    setDurationSecs(fields.seconds);
     setTrigger(target.trigger);
     setError("");
     setShowForm(true);
@@ -119,8 +131,14 @@ export default function SeizureCalendar({
     setSaving(true);
     setError("");
 
-    const input = { date: selected, time, type, duration, trigger };
-    // Même schéma que le serveur : erreur affichée sans aller-retour, durée normalisée
+    const duration = durationFromFields(durationMinutes, durationSecs);
+    if (!duration.ok) {
+      setError(duration.message);
+      setSaving(false);
+      return;
+    }
+    const input = { date: selected, time, type, durationSeconds: duration.seconds, trigger };
+    // Même schéma que le serveur : erreur affichée sans aller-retour, texte de durée généré
     const parsed = seizureInputSchema.safeParse(input);
     if (!parsed.success) {
       setError(firstIssueMessage(parsed.error));
@@ -147,7 +165,8 @@ export default function SeizureCalendar({
       } else {
         setSeizures((prev) => [...prev, normalized]);
       }
-      setDuration("");
+      setDurationMinutes("");
+      setDurationSecs("");
       closeForm();
     } catch {
       // Erreur réseau : l'action n'a pas pu répondre
@@ -331,16 +350,42 @@ export default function SeizureCalendar({
                 </select>
               </label>
 
-              <label className="block">
-                <span className="mb-1 block">Durée (ex. 30 s, 2 min)</span>
-                <input
-                  type="text"
-                  maxLength={50}
-                  value={duration}
-                  onChange={(e) => setDuration(e.target.value)}
-                  className="w-full rounded border bg-transparent p-2"
-                />
-              </label>
+              <fieldset>
+                <legend className="mb-1">Durée (facultative)</legend>
+                <p id="duration-hint" className="mb-1 text-sm text-gray-500">
+                  Chiffres uniquement. Ex. 30 s : 0 min 30 s ; 1 min 30 : 1 min 30 s.
+                </p>
+                <div className="flex gap-2">
+                  <label className="flex-1">
+                    <span className="mb-1 block">Minutes</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      autoComplete="off"
+                      maxLength={MINUTES_MAX_DIGITS}
+                      aria-describedby="duration-hint"
+                      value={durationMinutes}
+                      onChange={(e) => setDurationMinutes(keepDigits(e.target.value, MINUTES_MAX_DIGITS))}
+                      className="w-full rounded border bg-transparent p-2"
+                    />
+                  </label>
+                  <label className="flex-1">
+                    <span className="mb-1 block">Secondes</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      autoComplete="off"
+                      maxLength={SECONDS_MAX_DIGITS}
+                      aria-describedby="duration-hint"
+                      value={durationSecs}
+                      onChange={(e) => setDurationSecs(keepDigits(e.target.value, SECONDS_MAX_DIGITS))}
+                      className="w-full rounded border bg-transparent p-2"
+                    />
+                  </label>
+                </div>
+              </fieldset>
 
               <label className="block">
                 <span className="mb-1 block">Déclencheur possible</span>

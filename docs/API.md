@@ -54,10 +54,12 @@ Entrée (schéma `seizureInputSchema` de [`../features/calendar/schemas.ts`](../
   date: string;
   time: string;
   type: string;
-  duration: string;
+  durationSeconds: number | null; // entier de 1 à 86 400, ou null si non précisée
   trigger: string;
 }
 ```
+
+Aucun texte de durée n'est accepté : `durationSeconds` doit être un vrai nombre entier (`"30"` ou `"30 sec"` sont refusés avec `invalid_input`). Le texte affiché (`duration`, par exemple « 1 min 30 s ») est généré par le serveur.
 
 Sortie : `ActionResult<Seizure>`.
 
@@ -65,7 +67,7 @@ Comportement :
 
 1. vérifie la session (`unauthenticated`) ;
 2. applique la limite de débit de 30 appels par minute (`rate_limited`) ;
-3. valide l'entrée avec `seizureInputSchema` (`invalid_input`) : date `AAAA-MM-JJ` existante et au plus 1 jour dans le futur, heure `HH:MM`, type et déclencheur dans les options autorisées, durée tronquée à 50 caractères ;
+3. valide l'entrée avec `seizureInputSchema` (`invalid_input`) : date `AAAA-MM-JJ` existante et au plus 1 jour dans le futur, heure `HH:MM`, type et déclencheur dans les options autorisées, `durationSeconds` entier de 1 s à 24 h ou `null`, puis génération du texte affiché ;
 4. refuse l'ajout si l'utilisateur a déjà 10 000 crises (`limit_reached`) ;
 5. associe la crise à l'utilisateur connecté ;
 6. renvoie la crise créée dans `data`.
@@ -152,7 +154,8 @@ Le calendrier reçoit uniquement les champs nécessaires à l'interface :
   date: string;
   time: string;
   type: string;
-  duration: string;
+  duration: string;        // texte affiché (« 1 min 30 s », « Non précisée »)
+  durationSeconds: number | null; // durée en secondes, null si non précisée
   trigger: string;
 }
 ```

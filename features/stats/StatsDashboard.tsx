@@ -1,5 +1,6 @@
 import type { Seizure } from "@/features/calendar/types";
-import { computeStats, formatSeconds } from "@/features/stats/stats";
+import { formatSeconds } from "@/features/calendar/duration";
+import { computeStats } from "@/features/stats/stats";
 
 const MONTHS_SHORT = [
   "janv.", "févr.", "mars", "avr.", "mai", "juin",

@@ -1,20 +1,5 @@
+import { seizureDurationSeconds } from "@/features/calendar/duration";
 import type { Seizure } from "@/features/calendar/types";
-
-
-// "1 min 30 s" -> 90 ; "30 s" -> 30 ; "2 min" -> 120 ; "Non précisée" -> null
-export function parseDurationSeconds(text: string): number | null {
-  const t = text.toLowerCase().replace(",", ".");
-  const min = t.match(/(\d+(?:\.\d+)?)\s*min/);
-  const sec = t.match(/(\d+(?:\.\d+)?)\s*s(?:ec|econdes?)?\b/);
-  if (!min && !sec) return null;
-  return Math.round((min ? parseFloat(min[1]) * 60 : 0) + (sec ? parseFloat(sec[1]) : 0));
-}
-
-export function formatSeconds(total: number): string {
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return m > 0 ? (s > 0 ? `${m} min ${s} s` : `${m} min`) : `${s} s`;
-}
 
 function countBy(list: Seizure[], key: "type" | "trigger"): [string, number][] {
   const map = new Map<string, number>();
@@ -81,7 +66,7 @@ export function computeStats(seizures: Seizure[], today = new Date()) {
     (a.date + a.time).localeCompare(b.date + b.time),
   );
   const durations = sorted
-    .map((s) => parseDurationSeconds(s.duration))
+    .map(seizureDurationSeconds)
     .filter((n): n is number => n !== null);
 
   // Les crises datées dans le futur sont ignorées pour la « dernière crise »

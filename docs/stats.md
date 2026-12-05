@@ -6,7 +6,7 @@ Cette feature calcule et affiche les statistiques personnelles de l'utilisateur 
 
 | Fichier | Rôle |
 | --- | --- |
-| [`stats.ts`](../features/stats/stats.ts) | Fonctions de calcul pures : `computeStats`, `monthlyCounts`, `parseDurationSeconds`, `formatSeconds`. |
+| [`stats.ts`](../features/stats/stats.ts) | Fonctions de calcul pures : `computeStats` et `monthlyCounts`. La durée d'une crise (`seizureDurationSeconds`) et son affichage (`formatSeconds`) sont dans [`features/calendar/duration.ts`](../features/calendar/duration.ts). |
 | [`StatsDashboard.tsx`](../features/stats/StatsDashboard.tsx) | Server Component : affiche les indicateurs et les barres de répartition. |
 
 ## Route associée
@@ -22,7 +22,7 @@ Cette feature calcule et affiche les statistiques personnelles de l'utilisateur 
 - le nombre total de crises ;
 - la répartition par type et par déclencheur, triée par fréquence ;
 - le nombre de crises par mois sur les six derniers mois ;
-- la durée moyenne, calculée seulement sur les durées lisibles (`"1 min 30 s"`, `"45 s"`, `"2 min"`) ;
+- la durée moyenne, calculée seulement sur les durées connues : la colonne `durationSeconds` quand la page l'a chargée, sinon la lecture du texte pour les données de démonstration (`seizureDurationSeconds`) ;
 - la date de la dernière crise et le nombre de jours écoulés depuis (les crises datées dans le futur sont ignorées).
 
 `monthlyCounts` produit le nombre de crises par mois entre le premier et le dernier mois concernés, mois sans crise inclus. Il est aussi utilisé par l'export PDF du calendrier.
@@ -37,5 +37,5 @@ Les barres sont décoratives (`aria-hidden`) : la valeur et le pourcentage sont 
 
 | Fichier | Couverture |
 | --- | --- |
-| [`stats.test.ts`](../features/stats/stats.test.ts) | Lecture des durées, comptages, mois sans crise, dernière crise. |
+| [`stats.test.ts`](../features/stats/stats.test.ts) | Moyenne des durées à partir de `durationSeconds`, comptages, mois sans crise, dernière crise. |
 | [`e2e/en-tetes-securite.spec.ts`](../e2e/en-tetes-securite.spec.ts) | Absence de violation CSP sur la page des statistiques. |
