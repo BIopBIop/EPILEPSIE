@@ -4,18 +4,29 @@
 import { useState } from "react";
 import { fakeSeizures } from "@/features/calendar/demo-data";
 import type { Seizure } from "@/features/calendar/types";
-import { SEIZURE_TYPES, SEIZURE_TRIGGERS } from "@/features/calendar/options";
+import {
+  formatTriggers,
+  SEIZURE_TRIGGER_LABELS,
+  SEIZURE_TRIGGERS,
+  SEIZURE_TYPE_LABELS,
+  SEIZURE_TYPES,
+  seizureTypeLabel,
+  type SeizureTriggerCode,
+  type SeizureTypeCode,
+} from "@/features/calendar/options";
 import { addSeizure, deleteSeizure, updateSeizure } from "@/features/calendar/actions";
-import { seizureInputSchema } from "@/features/calendar/schemas";
+import { MAX_NOTES_LENGTH, seizureInputSchema, type SeizureInput } from "@/features/calendar/schemas";
+import { toSeizure } from "@/features/calendar/seizure";
 import {
   durationFromFields,
+  durationLabel,
   durationToFields,
   keepDigits,
   MINUTES_MAX_DIGITS,
   SECONDS_MAX_DIGITS,
-  seizureDurationSeconds,
 } from "@/features/calendar/duration";
 import { firstIssueMessage } from "@/lib/action-result";
+import { currentTimeZone } from "@/lib/time-zone";
 import { dateKey, exportSeizuresPdf, formatDate } from "@/features/calendar/export-pdf";
 import { subtractMonths } from "@/features/calendar/period";
 import Dialog from "@/components/ui/Dialog";
@@ -67,11 +78,13 @@ export default function SeizureCalendar({
 
   // Champs du formulaire
   const [time, setTime] = useState("12:00");
-  const [type, setType] = useState(SEIZURE_TYPES[0]);
+  const [type, setType] = useState<SeizureTypeCode>(SEIZURE_TYPES[0]);
   // Durée en deux champs numériques : chiffres uniquement, vides = non précisée
   const [durationMinutes, setDurationMinutes] = useState("");
   const [durationSecs, setDurationSecs] = useState("");
-  const [trigger, setTrigger] = useState(SEIZURE_TRIGGERS[0]);
+  // Aucune case cochée : aucun déclencheur identifié
+  const [triggers, setTriggers] = useState<SeizureTriggerCode[]>([]);
+  const [notes, setNotes] = useState("");
 
   const offset = (new Date(year, month, 1).getDay() + 6) % 7; // lundi = 0
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -113,12 +126,17 @@ export default function SeizureCalendar({
     setEditing(target);
     setTime(target.time);
     setType(target.type);
-    const fields = durationToFields(seizureDurationSeconds(target));
+    const fields = durationToFields(target.durationSeconds);
     setDurationMinutes(fields.minutes);
     setDurationSecs(fields.seconds);
-    setTrigger(target.trigger);
+    setTriggers(target.triggers);
+    setNotes(target.notes ?? "");
     setError("");
     setShowForm(true);
+  }
+
+  function toggleTrigger(code: SeizureTriggerCode, checked: boolean) {
+    setTriggers((prev) => (checked ? [...prev, code] : prev.filter((t) => t !== code)));
   }
 
   function closeForm() {
@@ -137,15 +155,24 @@ export default function SeizureCalendar({
       setSaving(false);
       return;
     }
-    const input = { date: selected, time, type, durationSeconds: duration.seconds, trigger };
-    // Même schéma que le serveur : erreur affichée sans aller-retour, texte de durée généré
+    const input: SeizureInput = {
+      date: selected,
+      time,
+      // Une crise modifiée garde le fuseau de sa saisie ; une nouvelle crise prend celui du navigateur
+      timeZone: editing?.timeZone ?? currentTimeZone(),
+      type,
+      durationSeconds: duration.seconds,
+      triggers,
+      notes,
+    };
+    // Même schéma que le serveur : erreur affichée sans aller-retour
     const parsed = seizureInputSchema.safeParse(input);
     if (!parsed.success) {
       setError(firstIssueMessage(parsed.error));
       setSaving(false);
       return;
     }
-    const normalized: Seizure = parsed.data;
+    const normalized: Seizure = toSeizure(parsed.data);
 
     try {
       if (editing) {
@@ -167,6 +194,7 @@ export default function SeizureCalendar({
       }
       setDurationMinutes("");
       setDurationSecs("");
+      setNotes("");
       closeForm();
     } catch {
       // Erreur réseau : l'action n'a pas pu répondre
@@ -290,10 +318,11 @@ export default function SeizureCalendar({
           {selectedSeizures.map((s, i) => (
             <div key={s.id ?? i} className="flex items-start justify-between rounded border p-2">
               <div>
-                <p className="font-medium">{s.type} à {s.time}</p>
+                <p className="font-medium">{seizureTypeLabel(s.type)} à {s.time}</p>
                 <p className="text-gray-500">
-                  Durée : {s.duration} · Déclencheur : {s.trigger}
+                  Durée : {durationLabel(s.durationSeconds)} · Déclencheurs : {formatTriggers(s.triggers)}
                 </p>
+                {s.notes && <p className="whitespace-pre-line text-gray-500">Notes : {s.notes}</p>}
               </div>
               <div className="flex shrink-0 gap-1">
                 <button
@@ -341,11 +370,11 @@ export default function SeizureCalendar({
                 <span className="mb-1 block">Type de crise</span>
                 <select
                   value={type}
-                  onChange={(e) => setType(e.target.value)}
+                  onChange={(e) => setType(e.target.value as SeizureTypeCode)}
                   className="w-full rounded border bg-transparent p-2"
                 >
                   {SEIZURE_TYPES.map((t) => (
-                    <option key={t} value={t} className="text-black">{t}</option>
+                    <option key={t} value={t} className="text-black">{SEIZURE_TYPE_LABELS[t]}</option>
                   ))}
                 </select>
               </label>
@@ -387,17 +416,35 @@ export default function SeizureCalendar({
                 </div>
               </fieldset>
 
-              <label className="block">
-                <span className="mb-1 block">Déclencheur possible</span>
-                <select
-                  value={trigger}
-                  onChange={(e) => setTrigger(e.target.value)}
-                  className="w-full rounded border bg-transparent p-2"
-                >
+              <fieldset>
+                <legend className="mb-1">Déclencheurs possibles (facultatif)</legend>
+                <p id="triggers-hint" className="mb-1 text-sm text-gray-500">
+                  Aucune case cochée : aucun déclencheur identifié.
+                </p>
+                <div className="grid grid-cols-2 gap-1">
                   {SEIZURE_TRIGGERS.map((t) => (
-                    <option key={t} value={t} className="text-black">{t}</option>
+                    <label key={t} className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={triggers.includes(t)}
+                        onChange={(e) => toggleTrigger(t, e.target.checked)}
+                        aria-describedby="triggers-hint"
+                      />
+                      {SEIZURE_TRIGGER_LABELS[t]}
+                    </label>
                   ))}
-                </select>
+                </div>
+              </fieldset>
+
+              <label className="block">
+                <span className="mb-1 block">Notes (facultatives)</span>
+                <textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  maxLength={MAX_NOTES_LENGTH}
+                  rows={3}
+                  className="w-full rounded border bg-transparent p-2"
+                />
               </label>
 
               <div className="flex gap-2">
@@ -476,7 +523,7 @@ export default function SeizureCalendar({
       >
         {toDelete && (
           <p className="text-sm">
-            {toDelete.type} du {formatDate(toDelete.date)} à {toDelete.time}. Cette action est
+            {seizureTypeLabel(toDelete.type)} du {formatDate(toDelete.date)} à {toDelete.time}. Cette action est
             définitive.
           </p>
         )}

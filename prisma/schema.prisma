@@ -9,21 +9,58 @@ datasource db {
   provider = "postgresql"
 }
 
+// Codes stables des types et déclencheurs de crise. Les libellés français sont dans
+// features/calendar/options.ts, qui doit lister exactement les mêmes codes.
+enum SeizureType {
+  ABSENCE
+  FOCAL
+  MYOCLONIC
+  TONIC_CLONIC
+  OTHER
+}
+
+enum SeizureTrigger {
+  FATIGUE
+  SLEEP_DEPRIVATION
+  STRESS
+  MISSED_MEDICATION
+  OTHER
+}
+
+// Crises (issue #121). Le code n'utilise que les champs structurés ; les anciennes colonnes
+// texte (legacy*) restent le temps de vérifier la migration et de permettre un retour arrière.
+// Étape suivante (migration ultérieure) : supprimer les colonnes legacy*, rendre occurredAt,
+// timeZone et type obligatoires, et renommer la colonne "typeCode" en "type".
 model Seizure {
-  id              String   @id @default(cuid())
-  date            String // AAAA-MM-JJ
-  time            String // HH:MM
-  type            String
-  duration        String // texte saisi, conservé pour l'affichage
-  // Durée en secondes lue dans `duration` (features/calendar/duration.ts), null si illisible
+  id              String           @id @default(cuid())
+  // Instant de la crise (UTC) et fuseau IANA de la saisie : l'heure locale affichée est
+  // occurredAt vue dans timeZone. Null seulement pour une ligne pas encore convertie.
+  occurredAt      DateTime?        @db.Timestamptz
+  timeZone        String?          @db.VarChar(64)
+  type            SeizureType?     @map("typeCode")
+  // Durée en secondes (1 à 86 400), null si non précisée
   durationSeconds Int?
-  trigger         String
-  createdAt       DateTime @default(now())
+  // Liste vide : aucun déclencheur identifié
+  triggers        SeizureTrigger[] @default([])
+  notes           String?          @db.VarChar(500)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @default(now()) @updatedAt
+
+  // Anciennes colonnes texte, lues uniquement par les outils de migration
+  // (prisma/scripts/verifier-crises.mjs, retour-arriere-crises.sql). Une crise modifiée
+  // par l'application les remet à null : elles ne décrivent plus que des crises non modifiées.
+  legacyDate     String? @map("date") // AAAA-MM-JJ
+  legacyTime     String? @map("time") // HH:MM
+  legacyType     String? @map("type") // libellé français
+  legacyDuration String? @map("duration") // texte affiché
+  legacyTrigger  String? @map("trigger") // libellé français
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId, date])
+  @@index([userId, occurredAt])
+  // Index de l'ancien code, supprimé avec les colonnes legacy*
+  @@index([userId, legacyDate])
 }
 
 // Rendez-vous médicaux (consultations, examens, hospitalisations).

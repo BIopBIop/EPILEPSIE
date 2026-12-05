@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildConsultationRecap, monthsBefore, previousConsultation } from "@/features/appointments/recap";
 import { fakeAppointment } from "@/features/appointments/fixtures";
+import type { RecapSeizure } from "@/features/appointments/types";
 
 const now = { date: "2026-12-05", time: "12:00" };
 
@@ -8,12 +9,12 @@ const lastVisit = fakeAppointment({ id: "old", date: "2026-10-01", time: "10:00"
 const eeg = fakeAppointment({ id: "eeg", type: "EEG", date: "2026-11-15", time: "08:00" });
 const next = fakeAppointment({ id: "next", date: "2026-12-20", time: "09:30", questions: "Adapter le traitement ?" });
 
-const seizures = [
-  { date: "2026-09-20", time: "08:00", type: "Absence", trigger: "Stress" }, // avant la dernière consultation
-  { date: "2026-10-01", time: "09:00", type: "Absence", trigger: "Stress" }, // le même jour, avant l'heure
-  { date: "2026-10-03", time: "07:00", type: "Absence", trigger: "Fatigue" },
-  { date: "2026-11-02", time: "21:00", type: "Crise focale", trigger: "Fatigue" },
-  { date: "2026-11-28", time: "06:30", type: "Absence", trigger: "Manque de sommeil" },
+const seizures: RecapSeizure[] = [
+  { date: "2026-09-20", time: "08:00", type: "ABSENCE", triggers: ["STRESS"] }, // avant la dernière consultation
+  { date: "2026-10-01", time: "09:00", type: "ABSENCE", triggers: ["STRESS"] }, // le même jour, avant l'heure
+  { date: "2026-10-03", time: "07:00", type: "ABSENCE", triggers: ["FATIGUE"] },
+  { date: "2026-11-02", time: "21:00", type: "FOCAL", triggers: ["FATIGUE"] },
+  { date: "2026-11-28", time: "06:30", type: "ABSENCE", triggers: ["SLEEP_DEPRIVATION"] },
 ];
 
 describe("monthsBefore", () => {
@@ -59,6 +60,20 @@ describe("buildConsultationRecap", () => {
     const text = buildConsultationRecap({ appointment: visit, appointments: [lastVisit, visit], seizures, now });
     expect(text).toContain("jusqu'au 10/11/2026");
     expect(text).toContain("Nombre de crises enregistrées : 2");
+  });
+
+  it("compte chaque déclencheur d'une crise, « Aucun identifié » pour une liste vide", () => {
+    const text = buildConsultationRecap({
+      appointment: next,
+      appointments: [next],
+      seizures: [
+        { date: "2026-11-02", time: "21:00", type: "MYOCLONIC", triggers: ["FATIGUE", "STRESS"] },
+        { date: "2026-11-03", time: "21:00", type: "MYOCLONIC", triggers: [] },
+      ],
+      now,
+    });
+    expect(text).toContain("Types de crises déclarés : Myoclonie (2)");
+    expect(text).toContain("Facteurs associés déclarés : Aucun identifié (1), Fatigue (1), Stress (1)");
   });
 
   it("indique l'absence de crise et de question", () => {

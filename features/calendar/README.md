@@ -9,16 +9,19 @@ Cette feature regroupe le calendrier de suivi des crises d'épilepsie, la persis
 | [`SeizureCalendar.tsx`](./SeizureCalendar.tsx) | Client Component d'affichage et d'interaction avec le calendrier. |
 | [`actions.ts`](./actions.ts) | Server Actions `addSeizure`, `updateSeizure` et `deleteSeizure` : session, limite de débit, puis appel de la logique métier. Renvoient un `ActionResult`. |
 | [`service.ts`](./service.ts) | Logique métier sans Next.js ni Prisma : `createSeizure`, `editSeizure`, `removeSeizure` et le contrat `SeizureRepository`. |
-| [`repository.ts`](./repository.ts) | Accès aux données : `prismaSeizureRepository`, requêtes toujours filtrées par `userId`. |
-| [`schemas.ts`](./schemas.ts) | Schémas Zod `seizureInputSchema` et `seizureIdSchema`, partagés par le formulaire et le serveur. |
+| [`repository.ts`](./repository.ts) | Accès aux données : `listSeizures` (lecture pour les pages) et `prismaSeizureRepository`, requêtes toujours filtrées par `userId`. Seules les colonnes structurées sont lues. |
+| [`schemas.ts`](./schemas.ts) | Schémas Zod `seizureInputSchema` et `seizureIdSchema`, partagés par le formulaire et le serveur. Calcule l'instant `occurredAt` à partir de la date, de l'heure et du fuseau saisis. |
+| [`seizure.ts`](./seizure.ts) | `toSeizure` (valeurs stockées → `Seizure` avec date et heure locales calculées) et `byOccurrence` (tri chronologique réel). |
+| [`legacy.ts`](./legacy.ts) | `convertLegacySeizure` : conversion des crises de l'ancien format texte, référence de la migration `20261209120000_structure_seizures`. Sans import à l'exécution. |
+| [`fixtures.ts`](./fixtures.ts) | `fakeSeizure` : crise fictive pour les tests. |
 | [`validate-date.ts`](./validate-date.ts) | `isValidDateKey` et `isWithinFutureLimit` : date existante, année ≥ 1900, au plus 1 jour dans le futur. |
 | [`period.ts`](./period.ts) | `subtractMonths` : calcul des périodes d'export sans débordement de fin de mois. |
 | [`types.ts`](./types.ts) | Type partagé `Seizure`. |
-| [`duration.ts`](./duration.ts) | Durée des crises : conversion des champs minutes/secondes (`durationFromFields`, `durationToFields`, `keepDigits`), texte affiché (`formatSeconds`), lecture des anciennes durées en texte (`parseDurationSeconds`). Sans import, aussi utilisé par les statistiques et le script de vérification de migration. |
+| [`duration.ts`](./duration.ts) | Durée des crises : conversion des champs minutes/secondes (`durationFromFields`, `durationToFields`, `keepDigits`), texte affiché (`formatSeconds`, `durationLabel`), lecture des anciennes durées en texte (`parseDurationSeconds`, pour la vérification de migration uniquement). Sans import. |
 | [`limits.ts`](./limits.ts) | Plafond de crises par utilisateur (`MAX_SEIZURES_PER_USER`) et limite de débit des écritures (`SEIZURE_WRITE_RATE_LIMIT`). |
-| [`options.ts`](./options.ts) | Types de crises (`SEIZURE_TYPES`) et déclencheurs (`SEIZURE_TRIGGERS`) proposés et acceptés. |
-| [`demo-data.ts`](./demo-data.ts) | Données fictives utilisées sur la page d'accueil. |
-| [`export-pdf.ts`](./export-pdf.ts) | Génération du journal PDF pour le médecin (`exportSeizuresPdf`, `buildSummaryLines`, `countBy`). |
+| [`options.ts`](./options.ts) | Codes stables des types (`SEIZURE_TYPES`) et des déclencheurs (`SEIZURE_TRIGGERS`), identiques aux énumérations Prisma, et leurs libellés français (`SEIZURE_TYPE_LABELS`, `SEIZURE_TRIGGER_LABELS`, `seizureTypeLabel`, `triggerLabels`, `formatTriggers`, `normalizeTriggers`). |
+| [`demo-data.ts`](./demo-data.ts) | Données fictives utilisées sur la page d'accueil (heures de Paris). |
+| [`export-pdf.ts`](./export-pdf.ts) | Génération du journal PDF pour le médecin (`exportSeizuresPdf`, `buildSummaryLines`, `buildTableRows`). |
 
 ## Modes d'utilisation
 
@@ -45,14 +48,28 @@ La page `/calendrier` utilise `mode="personal"` :
 ```ts
 type Seizure = {
   id?: string;
-  date: string;     // AAAA-MM-JJ
-  time: string;     // HH:MM
-  type: string;
-  duration: string;  // texte affiché, généré par le serveur
-  durationSeconds?: number | null; // durée en secondes, absent en démo
-  trigger: string;
+  occurredAt: string;  // instant ISO 8601 en UTC
+  timeZone: string;    // fuseau IANA de la saisie ("Europe/Paris")
+  date: string;        // AAAA-MM-JJ, heure locale calculée à partir de occurredAt
+  time: string;        // HH:MM, idem
+  type: SeizureTypeCode;            // "ABSENCE", "FOCAL", "MYOCLONIC", "TONIC_CLONIC", "OTHER"
+  durationSeconds: number | null;   // null : non précisée
+  triggers: SeizureTriggerCode[];   // vide : aucun déclencheur identifié
+  notes: string | null;             // 500 caractères au plus
 };
 ```
+
+La base stocke l'**instant** de la crise (`occurredAt`, `TIMESTAMPTZ`) et le **fuseau** de la saisie (`timeZone`). La date et l'heure affichées sont toujours l'heure locale vécue par l'utilisateur dans ce fuseau : une crise notée à 09:15 à Tokyo reste « à 09:15 » le bon jour, même consultée depuis Paris. Elles sont calculées par `toSeizure` ([`seizure.ts`](./seizure.ts)) et jamais stockées. Les tris (statistiques, PDF) utilisent l'instant réel (`byOccurrence`).
+
+Le type et les déclencheurs sont des **codes stables** (énumérations PostgreSQL `SeizureType` et `SeizureTrigger`). Les libellés français (« Crise focale », « Manque de sommeil ») ne vivent que dans [`options.ts`](./options.ts) : on peut les reformuler ou les traduire sans toucher à la base. Le test [`options.test.ts`](./options.test.ts) échoue si les codes de `options.ts` et ceux du schéma Prisma divergent.
+
+Le texte de la durée (« 1 min 30 s », « Non précisée ») est calculé à l'affichage par `durationLabel`.
+
+## Fuseau horaire
+
+- Une **nouvelle crise** est enregistrée avec le fuseau du navigateur (`currentTimeZone`, [`lib/time-zone.ts`](../../lib/time-zone.ts)).
+- Une **crise modifiée** garde le fuseau de sa saisie d'origine.
+- Le serveur vérifie que le fuseau est un nom IANA reconnu (64 caractères au plus) et calcule l'instant avec `zonedDateTimeToInstant`, qui suit la règle de PostgreSQL aux changements d'heure : une heure inexistante (02:30 le dernier dimanche de mars à Paris) devient 03:30 ; une heure ambiguë (02:30 le dernier dimanche d'octobre) est la seconde occurrence.
 
 ## Saisie de la durée
 
@@ -61,14 +78,19 @@ La durée se saisit dans deux champs, **Minutes** et **Secondes**, qui n'accepte
 - chaque frappe passe par `keepDigits` : lettres, espaces, virgules et signes sont retirés immédiatement (« 30 seccc » devient « 30 ») ; 4 chiffres au plus pour les minutes, 2 pour les secondes ;
 - `durationFromFields` convertit les deux champs en secondes : « 0 min 30 s » → 30, « 1 min 30 s » → 90. Deux champs vides : durée non précisée (`null`). Sont refusés, avec un message : secondes au-delà de 59, durée nulle, plus de 24 h ;
 - le formulaire envoie seulement `durationSeconds` (nombre entier ou `null`) ; le serveur revérifie avec `seizureInputSchema` et refuse tout ce qui n'est pas un entier de 1 à 86 400 (une chaîne, même `"30"`, est refusée) ;
-- le serveur génère le texte `duration` affiché (« 1 min 30 s », « 2 min », « Non précisée ») avec `formatSeconds`. Un texte envoyé par le navigateur est ignoré.
+- le texte affiché (« 1 min 30 s », « 2 min », « Non précisée ») est calculé à partir des secondes par `durationLabel`. Un texte envoyé par le navigateur est ignoré.
 
-Les crises enregistrées avant ce changement gardent leur texte d'origine à l'affichage ; leur `durationSeconds` a été rempli par la migration `20261207120000_add_seizure_duration_seconds` (voir [`prisma/README.md`](../../prisma/README.md)). En les modifiant, les champs sont pré-remplis à partir de `durationSeconds` (`durationToFields`) et le texte est régénéré : une précision libre comme « environ » est perdue. Les données de démonstration n'ont pas `durationSeconds` : leur texte est lu par `parseDurationSeconds`.
+Les crises enregistrées avant le passage aux champs numériques ont eu leur `durationSeconds` rempli par la migration `20261207120000_add_seizure_duration_seconds` (voir [`prisma/README.md`](../../prisma/README.md)). Leur ancien texte reste dans la colonne `duration` (champ Prisma `legacyDuration`) jusqu'à la suppression des anciennes colonnes, mais n'est plus affiché : une précision libre comme « environ » n'apparaît plus.
+
+## Déclencheurs et notes
+
+- Les **déclencheurs possibles** sont des cases à cocher : on peut en cocher plusieurs, ou aucun (« Aucun identifié »). Les statistiques, le PDF et le récapitulatif de consultation comptent une crise pour chacun de ses déclencheurs.
+- Les **notes** sont un texte libre facultatif de 500 caractères au plus, affiché sous la crise et dans le PDF. Les espaces autour sont retirés ; une note vide est enregistrée comme `null`.
 
 ## Ajout, modification et suppression
 
 - **Ajout** : le bouton « Noter une crise » ouvre le formulaire pour le jour sélectionné.
-- **Modification** : le bouton « Modifier » d'une crise ouvre le même formulaire, pré-rempli. L'heure, le type, la durée et le déclencheur sont modifiables ; la date ne l'est pas. Changer de jour ou de mois, ou cliquer sur « Annuler », abandonne la modification.
+- **Modification** : le bouton « Modifier » d'une crise ouvre le même formulaire, pré-rempli. L'heure, le type, la durée, les déclencheurs et les notes sont modifiables ; la date ne l'est pas. Changer de jour ou de mois, ou cliquer sur « Annuler », abandonne la modification.
 - **Suppression** : le bouton « Supprimer » ouvre une fenêtre de confirmation basée sur le composant partagé [`Dialog`](../../components/ui/Dialog.tsx), avec « Annuler » focalisé par défaut.
 
 ## Validation et résultat des actions
@@ -76,10 +98,11 @@ Les crises enregistrées avant ce changement gardent leur texte d'origine à l'a
 La validation est décrite une seule fois, par le schéma Zod `seizureInputSchema` ([`schemas.ts`](./schemas.ts)) :
 
 - date valide (`isValidDateKey`) et au plus 1 jour dans le futur (`isWithinFutureLimit`, évalué à chaque validation) ;
-- heure au format `HH:MM` ;
-- type et déclencheur présents dans [`options.ts`](./options.ts) ;
-- `durationSeconds` nombre entier de 1 à 86 400 ou `null`, sans conversion depuis du texte, puis texte affiché `duration` généré par le serveur ;
-- champs inconnus retirés (un `userId` injecté est ignoré).
+- heure au format `HH:MM` et fuseau IANA reconnu, d'où le serveur calcule `occurredAt` ;
+- type : un code de `SEIZURE_TYPES` ; déclencheurs : une liste de codes de `SEIZURE_TRIGGERS` (dédoublonnée et rangée). Un libellé (« Absence ») est refusé ;
+- `durationSeconds` nombre entier de 1 à 86 400 ou `null`, sans conversion depuis du texte ;
+- notes : texte de 500 caractères au plus, ou absent ;
+- champs inconnus retirés (un `userId` injecté, un ancien texte `duration` ou `trigger` sont ignorés).
 
 `SeizureCalendar` applique le même schéma avant l'envoi pour afficher l'erreur sans aller-retour ; le serveur le réapplique toujours.
 
@@ -89,7 +112,7 @@ Chaque action est découpée en trois couches :
 | --- | --- | --- |
 | Action | [`actions.ts`](./actions.ts) | Session, limite de débit, conversion de toute erreur inattendue en `internal` via [`runAction`](../../lib/run-action.ts). |
 | Logique métier | [`service.ts`](./service.ts) | Validation Zod, plafond de crises, réponse `not_found`. Reçoit un dépôt : testable sans base. |
-| Données | [`repository.ts`](./repository.ts) | Requêtes Prisma filtrées par `id` + `userId`. |
+| Données | [`repository.ts`](./repository.ts) | Requêtes Prisma filtrées par `id` + `userId`, conversion des lignes en `Seizure`. Une modification remet à `null` les anciennes colonnes texte de la crise (voir [`prisma/README.md`](../../prisma/README.md)). |
 
 Toutes les actions renvoient le type unique `ActionResult` de [`lib/action-result.ts`](../../lib/action-result.ts) : `{ ok: true, data }` ou `{ ok: false, error: { code, message } }`. Aucune action ne lève d'erreur vers le navigateur.
 
@@ -133,7 +156,7 @@ L'export (jsPDF et jspdf-autotable) est chargé dynamiquement uniquement lorsque
 - les six derniers mois ;
 - toutes les crises.
 
-Le document contient un résumé (total, durée moyenne, détail par mois avec les mois vides, répartition par type et par déclencheur) puis le détail des crises. Un message s'affiche s'il n'y a aucune crise sur la période.
+Le document contient un résumé (total, durée moyenne, détail par mois avec les mois vides, répartition par type et par déclencheur) puis le tableau détaillé des crises (date, heure, type, durée, déclencheurs, notes) dans l'ordre chronologique. Un message s'affiche s'il n'y a aucune crise sur la période.
 
 ## Exemple d'utilisation
 
@@ -152,13 +175,17 @@ Le document contient un résumé (total, durée moyenne, détail par mois avec l
 
 | Fichier | Couverture |
 | --- | --- |
-| [`SeizureCalendar.test.tsx`](./SeizureCalendar.test.tsx) | Navigation entre les mois, compteur mensuel, ajout en mode démo et personnel, champs de durée sans lettre, 1 min 30 s envoyé comme 90, secondes > 59 refusées, affichage du message de chaque code d'erreur, validation avant envoi. |
-| [`schemas.test.ts`](./schemas.test.ts) | Valeurs limites, champs manquants, valeurs hors liste, durée refusée si texte, décimale, nulle, négative ou au-delà de 24 h, texte affiché généré et retrait des champs inconnus. |
+| [`SeizureCalendar.test.tsx`](./SeizureCalendar.test.tsx) | Navigation entre les mois, compteur mensuel, ajout en mode démo et personnel (codes et fuseau envoyés), déclencheurs cochés et notes, fuseau d'origine gardé à la modification, champs de durée sans lettre, 1 min 30 s envoyé comme 90, secondes > 59 refusées, affichage du message de chaque code d'erreur, validation avant envoi. |
+| [`schemas.test.ts`](./schemas.test.ts) | Valeurs limites, champs manquants, codes hors liste ou envoyés en libellé, fuseau inconnu, notes trop longues, durée refusée si texte, décimale, nulle, négative ou au-delà de 24 h, instant calculé selon le fuseau et retrait des champs inconnus. |
+| [`options.test.ts`](./options.test.ts) | Codes identiques aux énumérations Prisma, libellés, « Aucun identifié », dédoublonnage. |
+| [`seizure.test.ts`](./seizure.test.ts) | Date et heure locales calculées dans le fuseau de la crise, tri par instant réel. |
+| [`legacy.test.ts`](./legacy.test.ts) | Conversion de l'ancien format : chaque libellé, heures d'été et d'hiver, dates et heures illisibles, libellés inconnus. |
 | [`service.test.ts`](./service.test.ts) | Logique métier avec un dépôt en mémoire : `not_found` pour la crise d'un autre utilisateur, plafond, validation. |
 | [`actions.test.ts`](./actions.test.ts) | Codes `unauthenticated`, `invalid_input`, `not_found`, `rate_limited`, `limit_reached` et `internal` sans détail technique ni contenu médical journalisé ; `userId` imposé par la session. |
-| [`actions.integration.test.ts`](./actions.integration.test.ts) | Isolation réelle des crises entre deux utilisateurs (`not_found`), plafond de crises, durée en secondes et texte généré par le serveur, durée envoyée en texte refusée, sur la base de test. |
+| [`actions.integration.test.ts`](./actions.integration.test.ts) | Isolation réelle des crises entre deux utilisateurs (`not_found`), plafond de crises, instant, fuseau, codes, déclencheurs et notes enregistrés, anciennes colonnes vides ou remises à `null`, `listSeizures` triée et filtrée, durée envoyée en texte refusée, sur la base de test. |
+| [`structure-backfill.integration.test.ts`](./structure-backfill.integration.test.ts) | Rejoue la conversion SQL de la migration `20261209120000_structure_seizures` sur un jeu réaliste : valeurs identiques à `convertLegacySeizure`, anciennes colonnes intactes, dates et heures conservées, cas non convertis comptés, idempotence, compatibilité avec l'ancien code et script de retour arrière. |
 | [`duration.test.ts`](./duration.test.ts) | Filtrage des chiffres, conversion minutes/secondes et messages d'erreur, pré-remplissage, texte affiché, lecture des anciennes durées en texte. |
 | [`duration-backfill.integration.test.ts`](./duration-backfill.integration.test.ts) | Rejoue le rétro-remplissage SQL de la migration sur un jeu réaliste : valeur identique à `parseDurationSeconds` pour chaque crise, durée moyenne identique avant/après, idempotence. |
 | [`validate-date.test.ts`](./validate-date.test.ts), [`period.test.ts`](./period.test.ts) | Dates invalides, tolérance de fuseau, fins de mois et années bissextiles. |
-| [`export-pdf.test.ts`](./export-pdf.test.ts), [`count-by.test.ts`](./count-by.test.ts) | Résumé du PDF et comptages. |
-| [`e2e/calendrier.spec.ts`](../../e2e/calendrier.spec.ts), [`e2e/export-pdf.spec.ts`](../../e2e/export-pdf.spec.ts) | Persistance, modification, suppression, isolation entre comptes et téléchargement du PDF. |
+| [`export-pdf.test.ts`](./export-pdf.test.ts) | Résumé du PDF et lignes du tableau (libellés, déclencheurs, notes). |
+| [`e2e/calendrier.spec.ts`](../../e2e/calendrier.spec.ts), [`e2e/export-pdf.spec.ts`](../../e2e/export-pdf.spec.ts) | Persistance (déclencheurs et notes compris), modification, suppression, isolation entre comptes et téléchargement du PDF. |

@@ -8,6 +8,9 @@ test("une crise ajoutée est toujours là après rechargement", async ({ page })
   await page.getByRole("button", { name: "+ Noter une crise" }).click();
   await page.getByLabel("Type de crise").selectOption("Crise focale");
   await page.getByLabel("Minutes").fill("1");
+  await page.getByLabel("Stress").check();
+  await page.getByLabel("Fatigue").check();
+  await page.getByLabel("Notes (facultatives)").fill("Note de test e2e");
   await page.getByRole("button", { name: "Enregistrer" }).click();
 
   await expect(page.getByText("Crise focale à 12:00")).toBeVisible();
@@ -16,7 +19,14 @@ test("une crise ajoutée est toujours là après rechargement", async ({ page })
   await firstDay(page).click();
   await expect(page.getByText("Crise focale à 12:00")).toBeVisible();
   await expect(page.getByText("1 crise ce mois-ci")).toBeVisible();
-  await expect(page.getByText(/Durée : 1 min ·/)).toBeVisible();
+  await expect(page.getByText("Durée : 1 min · Déclencheurs : Fatigue, Stress")).toBeVisible();
+  await expect(page.getByText("Notes : Note de test e2e")).toBeVisible();
+
+  // La modification retrouve les valeurs enregistrées
+  await page.getByRole("button", { name: "Modifier cette crise" }).click();
+  await expect(page.getByLabel("Stress")).toBeChecked();
+  await expect(page.getByLabel("Oubli de traitement")).not.toBeChecked();
+  await expect(page.getByLabel("Notes (facultatives)")).toHaveValue("Note de test e2e");
 });
 
 test("une crise modifiée puis supprimée disparaît bien de la base", async ({ page }) => {

@@ -2,8 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
 import { fakeSeizures } from "@/features/calendar/demo-data";
-import { parseDurationSeconds } from "@/features/calendar/duration";
-import { computeStats } from "@/features/stats/stats";
+import { durationLabel, parseDurationSeconds } from "@/features/calendar/duration";
 
 // Rejoue le rétro-remplissage SQL de la migration sur un jeu de données réaliste
 // (crises de démonstration + saisies libres variées) et vérifie qu'il donne exactement
@@ -15,7 +14,8 @@ const MIGRATION = readFileSync(
   "prisma/migrations/20261207120000_add_seizure_duration_seconds/migration.sql",
   "utf8",
 );
-// Seule l'instruction UPDATE est rejouée : la colonne existe déjà sur la base de test
+// Seule l'instruction UPDATE est rejouée : la colonne existe déjà sur la base de test.
+// Elle lit l'ancienne colonne "duration", exposée par Prisma sous le nom legacyDuration.
 const BACKFILL = MIGRATION.slice(MIGRATION.indexOf('UPDATE "Seizure"'));
 
 const FREE_TEXT_DURATIONS = [
@@ -38,6 +38,12 @@ const FREE_TEXT_DURATIONS = [
   `${"9".repeat(46)} min`,
 ];
 
+// Moyenne et nombre de durées renseignées, comme les statistiques
+function average(values: (number | null)[]) {
+  const known = values.filter((v): v is number => v !== null);
+  return { count: known.length, mean: Math.round(known.reduce((a, b) => a + b, 0) / known.length) };
+}
+
 async function cleanUp() {
   await prisma.user.deleteMany({ where: { id: USER_ID } });
 }
@@ -47,16 +53,17 @@ beforeAll(async () => {
   await prisma.user.create({
     data: { id: USER_ID, name: USER_ID, email: `${USER_ID}@test.local`, emailVerified: true },
   });
-  const durations = [...fakeSeizures.map((s) => s.duration), ...FREE_TEXT_DURATIONS];
+  // Textes tels que l'ancienne application les affichait (« 1 min 30 s »), puis saisies libres
+  const durations = [...fakeSeizures.map((s) => durationLabel(s.durationSeconds)), ...FREE_TEXT_DURATIONS];
   // Lignes telles qu'avant la migration : durationSeconds vide
   await prisma.seizure.createMany({
     data: durations.map((duration, i) => ({
       userId: USER_ID,
-      date: `2026-10-${String((i % 28) + 1).padStart(2, "0")}`,
-      time: "08:00",
-      type: "Absence",
-      trigger: "Fatigue",
-      duration,
+      legacyDate: `2026-10-${String((i % 28) + 1).padStart(2, "0")}`,
+      legacyTime: "08:00",
+      legacyType: "Absence",
+      legacyTrigger: "Fatigue",
+      legacyDuration: duration,
       durationSeconds: null,
     })),
   });
@@ -68,27 +75,25 @@ describe("rétro-remplissage de durationSeconds", () => {
   it("donne pour chaque crise la valeur calculée par l'application", async () => {
     const before = await prisma.seizure.findMany({
       where: { userId: USER_ID },
-      select: { date: true, time: true, type: true, duration: true, trigger: true },
+      select: { legacyDuration: true },
     });
     // Moyenne historique : lecture du texte, sans la colonne
-    const averageBefore = computeStats(before).averageDurationSeconds;
+    const readBefore = before.map((r) => parseDurationSeconds(r.legacyDuration!));
 
     await prisma.$executeRawUnsafe(BACKFILL);
 
     const after = await prisma.seizure.findMany({
       where: { userId: USER_ID },
-      select: { date: true, time: true, type: true, duration: true, durationSeconds: true, trigger: true },
+      select: { legacyDuration: true, durationSeconds: true },
     });
     for (const row of after) {
-      expect({ duration: row.duration, seconds: row.durationSeconds }).toEqual({
-        duration: row.duration,
-        seconds: parseDurationSeconds(row.duration),
+      expect({ duration: row.legacyDuration, seconds: row.durationSeconds }).toEqual({
+        duration: row.legacyDuration,
+        seconds: parseDurationSeconds(row.legacyDuration!),
       });
     }
 
-    const statsAfter = computeStats(after);
-    expect(statsAfter.averageDurationSeconds).toBe(averageBefore);
-    expect(statsAfter.durationsUsed).toBe(computeStats(before).durationsUsed);
+    expect(average(after.map((r) => r.durationSeconds))).toEqual(average(readBefore));
   });
 
   it("est idempotent", async () => {

@@ -3,8 +3,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { auth } from "@/features/auth/auth";
-import { prisma } from "@/lib/prisma";
 import SeizureCalendar from "@/features/calendar/SeizureCalendar";
+import { listSeizures } from "@/features/calendar/repository";
 import UpcomingAppointments from "@/features/appointments/UpcomingAppointments";
 import { listAppointmentsFrom } from "@/features/appointments/repository";
 import { isUpcoming, localNow } from "@/features/appointments/time";
@@ -18,11 +18,7 @@ async function PersonalCalendar() {
 
   const today = localNow();
   const [seizures, nextAppointments] = await Promise.all([
-    prisma.seizure.findMany({
-      where: { userId: session.user.id },
-      select: { id: true, date: true, time: true, type: true, duration: true, durationSeconds: true, trigger: true },
-      orderBy: [{ date: "asc" }, { time: "asc" }],
-    }),
+    listSeizures(session.user.id),
     // Quelques rendez-vous en plus : ceux d'aujourd'hui déjà passés sont retirés ensuite
     listAppointmentsFrom(session.user.id, today.date, 6),
   ]);

@@ -6,6 +6,7 @@ import { auth } from "@/features/auth/auth";
 import { DEV_USER_EMAIL } from "@/features/auth/dev-login-config";
 import { prisma } from "@/lib/prisma";
 import { listAppointments } from "@/features/appointments/repository";
+import { listSeizures } from "@/features/calendar/repository";
 import { listAllIntakes, listMedications } from "@/features/medications/repository";
 import { buildAccountExport, type AccountExport } from "@/features/account/export-data";
 import { validateEmail, validateName, validatePasswordChange } from "@/features/account/validate";
@@ -30,11 +31,7 @@ export async function exportMyData(): Promise<AccountExport> {
   const { user } = await requireSession();
 
   const [seizures, appointments, medications, medicationIntakes, emergencyCard] = await Promise.all([
-    prisma.seizure.findMany({
-      where: { userId: user.id },
-      select: { id: true, date: true, time: true, type: true, duration: true, trigger: true },
-      orderBy: [{ date: "asc" }, { time: "asc" }],
-    }),
+    listSeizures(user.id),
     listAppointments(user.id),
     listMedications(user.id),
     listAllIntakes(user.id),

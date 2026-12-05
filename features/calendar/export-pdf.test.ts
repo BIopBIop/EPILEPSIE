@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Seizure } from "@/features/calendar/types";
+import { fakeSeizure as make } from "@/features/calendar/fixtures";
 
 // Mock de jsPDF : on vérifie ce qui est écrit sans générer de vrai PDF
 const mocks = vi.hoisted(() => ({
@@ -24,23 +24,14 @@ vi.mock("jspdf", () => ({
 }));
 vi.mock("jspdf-autotable", () => ({ default: mocks.autoTable }));
 
-import { buildSummaryLines, exportSeizuresPdf } from "@/features/calendar/export-pdf";
-
-const make = (over: Partial<Seizure> = {}): Seizure => ({
-  date: "2026-11-10",
-  time: "12:00",
-  type: "Absence",
-  duration: "30 s",
-  trigger: "Fatigue",
-  ...over,
-});
+import { buildSummaryLines, buildTableRows, exportSeizuresPdf } from "@/features/calendar/export-pdf";
 
 const TODAY = new Date(2026, 10, 26);
 
 describe("buildSummaryLines", () => {
   it("résume une période d'un seul mois sans détail mensuel", () => {
     const lines = buildSummaryLines(
-      [make(), make({ type: "Myoclonie", duration: "10 s", trigger: "Stress" })],
+      [make(), make({ type: "MYOCLONIC", durationSeconds: 10, triggers: ["STRESS"] })],
       TODAY,
     );
     expect(lines).toEqual([
@@ -61,8 +52,21 @@ describe("buildSummaryLines", () => {
   });
 
   it("indique quand la durée moyenne n'est pas calculable", () => {
-    const lines = buildSummaryLines([make({ duration: "Non précisée" })], TODAY);
+    const lines = buildSummaryLines([make({ durationSeconds: null })], TODAY);
     expect(lines).toContain("Durée moyenne : non calculable (durées non renseignées)");
+  });
+});
+
+describe("buildTableRows", () => {
+  it("écrit les libellés français, la durée, les déclencheurs et les notes, dans l'ordre chronologique", () => {
+    const rows = buildTableRows([
+      make({ date: "2026-11-12", time: "21:05", type: "TONIC_CLONIC", durationSeconds: 90, triggers: [], notes: "Note fictive" }),
+      make({ date: "2026-11-10", time: "08:00", durationSeconds: null, triggers: ["FATIGUE", "STRESS"] }),
+    ]);
+    expect(rows).toEqual([
+      ["10/11/2026", "08:00", "Absence", "Non précisée", "Fatigue, Stress", ""],
+      ["12/11/2026", "21:05", "Crise tonico-clonique", "1 min 30 s", "Aucun identifié", "Note fictive"],
+    ]);
   });
 });
 
@@ -87,6 +91,9 @@ describe("exportSeizuresPdf", () => {
       expect.any(Number),
     );
     expect(mocks.autoTable).toHaveBeenCalledOnce();
+    expect(mocks.autoTable.mock.calls[0][1].head).toEqual([
+      ["Date", "Heure", "Type", "Durée", "Déclencheurs", "Notes"],
+    ]);
     expect(mocks.save).toHaveBeenCalledWith(expect.stringMatching(/^journal-crises-.*\.pdf$/));
   });
 });

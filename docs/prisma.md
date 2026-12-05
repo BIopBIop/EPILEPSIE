@@ -24,10 +24,13 @@ prisma/
    │  └─ migration.sql
    ├─ 20261207120000_add_seizure_duration_seconds/
    │  └─ migration.sql
-   └─ 20261208120000_add_medications/
+   ├─ 20261208120000_add_medications/
+   │  └─ migration.sql
+   └─ 20261209120000_structure_seizures/
       └─ migration.sql
 scripts/
-└─ verifier-durees-crises.mjs
+├─ verifier-crises.mjs         # Vérification (et correction) de la conversion des crises
+└─ retour-arriere-crises.sql   # Retour arrière vers l'ancien format des crises
 ```
 
 | Migration | Contenu |
@@ -40,6 +43,7 @@ scripts/
 | `20261206120000_add_appointments` | Table `Appointment` (rendez-vous médicaux), index `[userId, date]`, suppression en cascade avec l'utilisateur. |
 | `20261207120000_add_seizure_duration_seconds` | Colonne facultative `Seizure.durationSeconds` et rétro-remplissage des crises existantes à partir du texte `duration`, conservé. |
 | `20261208120000_add_medications` | Tables `Medication` (traitements) et `MedicationIntake` (prises), index `[userId]` et `[userId, scheduledDate]`, unicité `[medicationId, scheduledDate, scheduledTime]`, suppression en cascade avec l'utilisateur (et des prises avec leur traitement). Aucune donnée existante modifiée. |
+| `20261209120000_structure_seizures` | Crises en types structurés (issue #121, étapes 1 et 2) : énumérations `SeizureType` et `SeizureTrigger`, colonnes facultatives `occurredAt`, `timeZone`, `typeCode`, `triggers`, `notes`, `updatedAt`, index `[userId, occurredAt]`, anciennes colonnes texte rendues facultatives, puis conversion des crises existantes. Aucune colonne supprimée. |
 
 ## Fichiers principaux
 
@@ -55,18 +59,29 @@ La configuration CLI complémentaire se trouve dans [`../prisma7.config.ts`](../
 
 ### `Seizure`
 
-Stocke une crise déclarée par un utilisateur :
+Stocke une crise déclarée par un utilisateur, en types structurés (issue #121) :
 
-- date et heure, en texte `AAAA-MM-JJ` et `HH:MM` : heure locale saisie par l'utilisateur, sans fuseau, comme pour les rendez-vous ;
-- type de crise ;
-- durée : en secondes (`durationSeconds`, `null` si non précisée), saisie en minutes et secondes avec des chiffres uniquement, et le texte affiché (`duration`, « 1 min 30 s ») généré par le serveur ;
-- déclencheur ;
-- utilisateur propriétaire ;
-- date de création.
+| Champ Prisma | Colonne | Type SQL | Contenu |
+| --- | --- | --- | --- |
+| `occurredAt` | `occurredAt` | `TIMESTAMPTZ` | Instant de la crise. |
+| `timeZone` | `timeZone` | `VARCHAR(64)` | Fuseau IANA de la saisie (`Europe/Paris`) : l'heure affichée est `occurredAt` vue dans ce fuseau. |
+| `type` | `typeCode` | énumération `SeizureType` | `ABSENCE`, `FOCAL`, `MYOCLONIC`, `TONIC_CLONIC`, `OTHER`. |
+| `durationSeconds` | `durationSeconds` | `INTEGER` | Durée de 1 à 86 400 s, `null` si non précisée. |
+| `triggers` | `triggers` | `SeizureTrigger[]` | `FATIGUE`, `SLEEP_DEPRIVATION`, `STRESS`, `MISSED_MEDICATION`, `OTHER` ; liste vide : aucun identifié. |
+| `notes` | `notes` | `VARCHAR(500)` | Notes libres, facultatives. |
+| `createdAt`, `updatedAt` | idem | `TIMESTAMP(3)` | Dates de création et de dernière modification. |
 
-Un index est défini sur `userId` et `date` pour accélérer l'affichage du calendrier personnel.
+Les énumérations stockent des codes stables ; les libellés français sont dans [`features/calendar/options.ts`](../features/calendar/options.ts). Un index est défini sur `userId` et `occurredAt` pour l'affichage du calendrier personnel.
 
-Depuis l'issue #26, la durée n'est plus saisie en texte libre : le serveur reçoit un nombre entier de secondes (1 à 86 400) et génère `duration` à partir de lui (voir [`features/calendar/README.md`](../features/calendar/README.md#saisie-de-la-durée)). Les crises antérieures gardent leur texte d'origine ; leur `durationSeconds` a été rempli par la migration `20261207120000_add_seizure_duration_seconds`, qui lit ce texte avec la règle de `parseDurationSeconds` ([`features/calendar/duration.ts`](../features/calendar/duration.ts)) reproduite en SQL. Pour une crise récente, `parseDurationSeconds(duration)` redonne toujours `durationSeconds` : le script de vérification reste valable après la mise en service.
+`occurredAt`, `timeZone` et `type` sont encore facultatifs en base : une crise écrite par l'ancien code juste après la migration n'a pas encore de valeurs structurées. L'application ignore ces lignes à la lecture tant que la conversion n'a pas été relancée (voir plus bas). Ils deviendront obligatoires à l'étape 3.
+
+#### Anciennes colonnes (à supprimer)
+
+Les colonnes texte d'avant l'issue #121 restent en base, facultatives, sous des noms de champs Prisma explicites : `legacyDate` (`date`), `legacyTime` (`time`), `legacyType` (`type`), `legacyDuration` (`duration`) et `legacyTrigger` (`trigger`), avec leur index `[userId, date]`. Le code de l'application ne les lit jamais et ne les écrit pas ; il les remet à `null` quand il modifie une crise. Ainsi, une crise qui a encore ses anciennes colonnes n'a jamais été modifiée depuis la conversion : ses anciennes valeurs sont exactement celles d'origine, ce qui permet de vérifier la conversion et de revenir en arrière sans perte.
+
+La colonne SQL du type s'appelle `typeCode` parce que `type` est encore occupée par l'ancien libellé. Elle sera renommée en `type` à l'étape 3.
+
+Historique de la durée (issue #26) : la durée n'est plus saisie en texte libre depuis la migration `20261207120000_add_seizure_duration_seconds`, qui a rempli `durationSeconds` en lisant l'ancien texte avec la règle de `parseDurationSeconds` ([`features/calendar/duration.ts`](../features/calendar/duration.ts)) reproduite en SQL.
 
 ### `Appointment`
 
@@ -149,18 +164,65 @@ Pour consulter l'état des migrations :
 pnpm exec prisma migrate status
 ```
 
-### Vérifier le rétro-remplissage des durées
+### Migration des crises vers les types structurés (issue #121)
 
-Le script [`scripts/verifier-durees-crises.mjs`](../prisma/scripts/verifier-durees-crises.mjs) compare `durationSeconds` à la valeur calculée par l'application pour chaque crise et affiche les durées moyennes avant/après. Il n'affiche que des compteurs et des identifiants. La base est toujours indiquée explicitement par `VERIFY_DATABASE_URL` :
+Plan en trois étapes, chacune déployable sans coupure :
+
+| Étape | Où | Contenu |
+| --- | --- | --- |
+| 1. Ajouter | migration `20261209120000_structure_seizures` | Nouvelles colonnes facultatives à côté des anciennes ; anciennes colonnes rendues facultatives. L'ancien code fonctionne encore sur ce schéma. |
+| 2. Convertir | même migration (instruction `UPDATE`) | Conversion idempotente des crises existantes, décrite ci-dessous. |
+| 3. Nettoyer | migration ultérieure, après vérification en production | Supprimer `date`, `time`, `type`, `duration`, `trigger` et l'index `[userId, date]`, renommer `typeCode` en `type`, rendre `occurredAt`, `timeZone` et `type` obligatoires, retirer les champs `legacy*`, `CLEAR_LEGACY` ([`features/calendar/repository.ts`](../features/calendar/repository.ts)), le script de vérification et le script de retour arrière. |
+
+#### Règles de conversion
+
+Écrites en SQL dans la migration et en TypeScript dans `convertLegacySeizure` ([`features/calendar/legacy.ts`](../features/calendar/legacy.ts)) ; le test [`structure-backfill.integration.test.ts`](../features/calendar/structure-backfill.integration.test.ts) vérifie qu'elles donnent les mêmes valeurs.
+
+| Ancienne valeur | Nouvelle valeur | Cas non convertible (compté) |
+| --- | --- | --- |
+| `date` + `time` | `occurredAt` = cette heure locale à `Europe/Paris` (heure d'été comprise) ; `timeZone` = `Europe/Paris` | Date ou heure illisible (format, date inexistante, année avant 1900) : `occurredAt` = `createdAt`, la date d'enregistrement. |
+| `type` (« Crise focale ») | `type` (`FOCAL`) | Libellé inconnu : `OTHER`. |
+| `trigger` (« Stress ») | `triggers` (`{STRESS}`) ; « Aucun identifié » : liste vide | Libellé inconnu : `{OTHER}`. |
+| `duration` | `durationSeconds`, déjà rempli par la migration de l'issue #26 | Texte illisible : `null` (non précisée). |
+
+Changements d'heure : une heure inexistante (02:30 le dernier dimanche de mars) est lue avec le décalage d'avant le changement et s'affiche donc 03:30 ; une heure ambiguë (02:30 le dernier dimanche d'octobre) est la seconde occurrence. C'est la règle de PostgreSQL, reproduite par `zonedDateTimeToInstant` ([`lib/time-zone.ts`](../lib/time-zone.ts)).
+
+La conversion est idempotente : elle ne touche que les lignes dont une valeur structurée est `NULL` et ne remplace jamais une valeur présente. Les anciennes colonnes ne sont pas modifiées : aucune donnée n'est perdue, et les cas non convertis restent lisibles dans leur forme d'origine.
+
+#### Vérifier la conversion
+
+Le script [`scripts/verifier-crises.mjs`](../prisma/scripts/verifier-crises.mjs) recalcule, pour chaque crise qui a encore ses anciennes colonnes, les valeurs attendues avec le code de l'application (`convertLegacySeizure`, `parseDurationSeconds`), les compare aux valeurs stockées et affiche : le nombre de crises, la répartition par type avant (libellés) et après (codes), le nombre de cas non convertis tels quels pour chaque règle, et les lignes divergentes ou pas encore converties. Il n'affiche que des compteurs et des identifiants, jamais de contenu médical. La base est toujours indiquée explicitement par `VERIFY_DATABASE_URL` :
 
 ```bash
 # Sur une copie de la base (branche Neon créée depuis la prod), après migrate deploy
-VERIFY_DATABASE_URL="postgresql://…" pnpm run prisma:verifier-durees
-# Réécrit les lignes divergentes s'il y en a
-VERIFY_DATABASE_URL="postgresql://…" pnpm run prisma:verifier-durees -- --corriger
+VERIFY_DATABASE_URL="postgresql://…" pnpm run prisma:verifier-crises
+# Écrit la valeur de l'application sur les lignes divergentes ou pas encore converties
+VERIFY_DATABASE_URL="postgresql://…" pnpm run prisma:verifier-crises -- --corriger
 ```
 
-Code de sortie `1` s'il reste des lignes divergentes (sans `--corriger`), `0` sinon.
+Code de sortie `1` s'il reste des lignes divergentes (sans `--corriger`), `0` sinon. `--corriger` ne touche jamais une crise modifiée par la nouvelle application.
+
+#### Déploiement en production
+
+1. Créer une branche Neon depuis la production, y lancer `prisma migrate deploy` puis `pnpm run prisma:verifier-crises` : 0 ligne divergente attendue ; noter les cas non convertis.
+2. Lancer `prisma migrate deploy` sur la production, puis fusionner la PR (déploiement du nouveau code).
+3. Juste après le déploiement, relancer `pnpm run prisma:verifier-crises -- --corriger` sur la production : il convertit les crises éventuellement ajoutées par l'ancien code entre les deux étapes (sans cela, elles restent invisibles dans l'application).
+
+#### Retour arrière
+
+Le nouveau code peut être retiré sans toucher au schéma : l'ancien code fonctionne sur les colonnes ajoutées.
+
+1. Lancer [`scripts/retour-arriere-crises.sql`](../prisma/scripts/retour-arriere-crises.sql) sur la base : il remplit les anciennes colonnes des crises créées ou modifiées par la nouvelle application (heure locale dans leur fuseau, libellés, durée en texte), sans toucher aux autres ni aux colonnes structurées.
+
+   ```bash
+   pnpm exec prisma db execute --file prisma/scripts/retour-arriere-crises.sql
+   ```
+
+2. Redéployer l'ancien code.
+
+Limites de l'ancien format : une crise avec plusieurs déclencheurs ne garde que le premier dans `trigger`, et l'ancien code n'affiche ni les notes ni le fuseau (ils restent en base). Pour revenir ensuite au nouveau code, relancer `pnpm run prisma:verifier-crises -- --corriger` après son déploiement : les crises ajoutées ou modifiées par l'ancien code entre-temps sont reconverties.
+
+Ne jamais exécuter l'étape 3 (suppression des anciennes colonnes) tant qu'un retour arrière reste envisagé.
 
 ## Nommage des tables
 
@@ -181,7 +243,7 @@ Règles pour la suite :
 
 - un nouveau modèle métier n'a pas de `@@map` ;
 - un modèle ajouté par un plugin Better Auth prend le `@@map` du nom proposé par Better Auth ;
-- les colonnes restent en camelCase, sans `@map` ;
+- les colonnes restent en camelCase, sans `@map` (exception temporaire : les anciennes colonnes des crises, voir [`Seizure`](#seizure)) ;
 - en SQL brut, les noms sont entre guillemets doubles : `"Seizure"`, `"durationSeconds"`, `"user"`.
 
 ## Workflow recommandé

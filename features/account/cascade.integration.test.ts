@@ -17,7 +17,7 @@ describe("suppression d'un utilisateur", () => {
           id, name: id, email: `${id}@test.local`, emailVerified: true,
           sessions: { create: { id: `${id}-s`, token: `${id}-tok`, expiresAt: new Date(Date.now() + 1e6) } },
           accounts: { create: { id: `${id}-a`, accountId: id, providerId: "credential", password: "x" } },
-          seizures: { create: { date: "2026-11-01", time: "08:00", type: "Absence", duration: "10 s", trigger: "Stress" } },
+          seizures: { create: { occurredAt: new Date("2026-11-01T07:00:00Z"), timeZone: "Europe/Paris", type: "ABSENCE", triggers: ["STRESS"] } },
           appointments: {
             create: {
               date: "2026-12-01", time: "09:00", type: "EEG", professional: "", address: "",

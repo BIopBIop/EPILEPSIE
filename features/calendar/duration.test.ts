@@ -5,8 +5,8 @@ import {
   formatSeconds,
   keepDigits,
   MAX_DURATION_SECONDS,
+  durationLabel,
   parseDurationSeconds,
-  seizureDurationSeconds,
 } from "@/features/calendar/duration";
 
 describe("keepDigits", () => {
@@ -72,14 +72,13 @@ describe("formatSeconds", () => {
   });
 });
 
-describe("seizureDurationSeconds", () => {
-  it("lit la colonne quand elle est présente, y compris null", () => {
-    expect(seizureDurationSeconds({ duration: "1 min", durationSeconds: 75 })).toBe(75);
-    expect(seizureDurationSeconds({ duration: "1 min", durationSeconds: null })).toBeNull();
+describe("durationLabel", () => {
+  it("formate une durée en secondes", () => {
+    expect(durationLabel(90)).toBe("1 min 30 s");
   });
 
-  it("lit le texte quand la colonne est absente (démonstration)", () => {
-    expect(seizureDurationSeconds({ duration: "1 min 30 s" })).toBe(90);
+  it("affiche « Non précisée » pour une durée absente", () => {
+    expect(durationLabel(null)).toBe("Non précisée");
   });
 });
 

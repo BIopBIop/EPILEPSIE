@@ -31,7 +31,11 @@ export type AccountExport = {
   emergencyCard: EmergencyCardData | null;
 };
 
-const SEIZURE_KEYS = ["id", "date", "time", "type", "duration", "trigger"] as const;
+// Crises : instant UTC, fuseau, date et heure locales, codes stables (libellés dans
+// features/calendar/options.ts), durée en secondes, déclencheurs et notes
+const SEIZURE_KEYS = [
+  "id", "occurredAt", "timeZone", "date", "time", "type", "durationSeconds", "triggers", "notes",
+] as const;
 const APPOINTMENT_KEYS = [
   "id", "date", "time", "type", "professional", "address", "description",
   "notes", "questions", "observations", "reminder",
@@ -71,11 +75,9 @@ export function buildAccountExport(
       emailVerified: email !== null && user.emailVerified,
       createdAt: user.createdAt.toISOString(),
     },
-    seizures: input.seizures.map((s) => {
-      const out = {} as Record<string, string | undefined>;
-      for (const k of SEIZURE_KEYS) out[k] = s[k];
-      return out as unknown as Seizure;
-    }),
+    seizures: input.seizures.map(
+      (s) => Object.fromEntries(SEIZURE_KEYS.map((k) => [k, s[k]])) as Seizure,
+    ),
     appointments: input.appointments.map(
       (a) => Object.fromEntries(APPOINTMENT_KEYS.map((k) => [k, a[k]])) as Appointment,
     ),

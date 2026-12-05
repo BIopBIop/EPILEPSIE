@@ -8,7 +8,7 @@ Elle ne constitue pas un dispositif médical. Aucune donnée n'est transmise aut
 
 | Fichier | Rôle |
 | --- | --- |
-| [`types.ts`](./types.ts) | Types `Appointment` (échangé avec le navigateur, sans `userId`), `RecapSeizure` et `LocalNow`. |
+| [`types.ts`](./types.ts) | Types `Appointment` (échangé avec le navigateur, sans `userId`), `RecapSeizure` (date, heure, type et déclencheurs d'une `Seizure`) et `LocalNow`. |
 | [`options.ts`](./options.ts) | Types de rendez-vous (`APPOINTMENT_TYPE_OPTIONS` : libellé, icône, couleur, consultation ou non) et délais de rappel (`REMINDER_OPTIONS`). |
 | [`schemas.ts`](./schemas.ts) | Schéma Zod `appointmentInputSchema` partagé par le formulaire et le serveur, `appointmentIdSchema`, longueurs maximales `APPOINTMENT_TEXT_LIMITS`. |
 | [`limits.ts`](./limits.ts) | Plafond de 2 000 rendez-vous par utilisateur et limite de débit des écritures (30 appels par minute). |
@@ -26,7 +26,7 @@ Elle ne constitue pas un dispositif médical. Aucune donnée n'est transmise aut
 
 | Route | Fichier | Accès |
 | --- | --- | --- |
-| `/rendez-vous` | [`app/rendez-vous/page.tsx`](../../app/rendez-vous/page.tsx) | Privé. La page vérifie la session, charge les rendez-vous et les crises (date, heure, type, déclencheur) de l'utilisateur connecté. |
+| `/rendez-vous` | [`app/rendez-vous/page.tsx`](../../app/rendez-vous/page.tsx) | Privé. La page vérifie la session, charge les rendez-vous et les crises (date, heure, type, déclencheurs) de l'utilisateur connecté. |
 | `/calendrier` | [`app/calendrier/page.tsx`](../../app/calendrier/page.tsx) | Affiche aussi les 3 prochains rendez-vous (tableau de bord). |
 
 `/rendez-vous` est dans le `matcher` de [`proxy.ts`](../../proxy.ts) et accessible depuis la barre de navigation et le menu utilisateur.
@@ -59,7 +59,7 @@ L'utilisateur choisit un délai de rappel (aucun, 24 heures, 48 heures ou 7 jour
 Le bouton « Préparer la consultation » génère, dans le navigateur, un récapitulatif modifiable (`buildConsultationRecap`) :
 
 - période : depuis la dernière consultation (neurologique ou médicale) antérieure au rendez-vous, sinon les 3 derniers mois ; elle s'arrête à la date du rendez-vous s'il est passé, sinon à maintenant ;
-- nombre de crises, 5 dernières crises, types déclarés, évolution par mois, facteurs associés (déclencheurs) ;
+- nombre de crises, 5 dernières crises, types déclarés, évolution par mois, facteurs associés (déclencheurs : une crise compte pour chacun de ses déclencheurs, « Aucun identifié » si elle n'en a pas) ;
 - questions préparées par l'utilisateur.
 
 Le texte peut être modifié puis copié. Il n'est ni enregistré ni envoyé. Les changements de traitement et prises oubliées n'y sont pas encore repris : le récapitulatif renvoie vers la page « Mes traitements » (feature `medications`).
@@ -78,7 +78,7 @@ Le texte peut être modifié puis copié. Il n'est ni enregistré ni envoyé. Le
 | [`service.test.ts`](./service.test.ts) | Création, modification, suppression, plafond, rendez-vous d'un autre utilisateur introuvable (dépôt en mémoire). |
 | [`actions.test.ts`](./actions.test.ts) | Session, `userId` imposé par la session, filtres Prisma par utilisateur, limite de débit, journal sans donnée du rendez-vous. |
 | [`time.test.ts`](./time.test.ts) | Fuseau `Europe/Paris` (heure d'hiver et d'été), séparation à venir / passé. |
-| [`recap.test.ts`](./recap.test.ts) | Dernière consultation, période par défaut, rendez-vous passé, absence de crise et de question. |
+| [`recap.test.ts`](./recap.test.ts) | Dernière consultation, période par défaut, rendez-vous passé, plusieurs déclencheurs ou aucun, absence de crise et de question. |
 | [`AppointmentCalendar.test.tsx`](./AppointmentCalendar.test.tsx) | À venir et historique, nom accessible des jours, ajout, refus du serveur, validation, observations, suppression, récapitulatif modifiable. |
 | [`actions.integration.test.ts`](./actions.integration.test.ts) | Isolation entre deux utilisateurs sur une vraie base de test. |
 | [`e2e/rendez-vous.spec.ts`](../../e2e/rendez-vous.spec.ts) | Redirection des visiteurs, ajout, persistance, encadré du calendrier, modification et suppression. |

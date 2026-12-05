@@ -1,18 +1,20 @@
 import { z } from "zod";
-import { formatSeconds, MAX_DURATION_SECONDS } from "@/features/calendar/duration";
-import { SEIZURE_TRIGGERS, SEIZURE_TYPES } from "@/features/calendar/options";
+import { isValidTimeZone, zonedDateTimeToInstant } from "@/lib/time-zone";
+import { MAX_DURATION_SECONDS } from "@/features/calendar/duration";
+import { normalizeTriggers, SEIZURE_TRIGGERS, SEIZURE_TYPES } from "@/features/calendar/options";
 import { isValidDateKey, isWithinFutureLimit } from "@/features/calendar/validate-date";
 
 // Schémas partagés par le formulaire du calendrier (contrôle immédiat) et par les
 // Server Actions (contrôle de référence). Aucune dépendance serveur : importable partout.
 
-// Texte affiché quand la durée n'est pas renseignée
-export const DEFAULT_DURATION = "Non précisée";
-
 const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-// Les champs inconnus (userId injecté, texte `duration` envoyé par le navigateur, etc.)
-// sont retirés par z.object : le texte affiché est toujours généré à partir des secondes.
+// Longueur maximale des notes, comme la colonne "Seizure"."notes" (VARCHAR(500))
+export const MAX_NOTES_LENGTH = 500;
+
+// Le navigateur envoie la date et l'heure locales, avec le fuseau dans lequel elles ont été
+// saisies ; le serveur en déduit l'instant de la crise (occurredAt).
+// Les champs inconnus (userId injecté, ancien texte `duration`, etc.) sont retirés par z.object.
 export const seizureInputSchema = z
   .object({
     date: z
@@ -21,12 +23,11 @@ export const seizureInputSchema = z
       // Évaluée à chaque validation : la date du jour n'est jamais figée au chargement
       .refine((key) => isWithinFutureLimit(key), "Date trop éloignée dans le futur"),
     time: z.string({ error: "Heure invalide" }).regex(TIME_REGEX, "Heure invalide"),
-    type: z
-      .string({ error: "Type invalide" })
-      .refine((value) => SEIZURE_TYPES.includes(value), "Type invalide"),
-    trigger: z
-      .string({ error: "Déclencheur invalide" })
-      .refine((value) => SEIZURE_TRIGGERS.includes(value), "Déclencheur invalide"),
+    timeZone: z
+      .string({ error: "Fuseau horaire invalide" })
+      .refine(isValidTimeZone, "Fuseau horaire invalide"),
+    // Code stable (« ABSENCE »), jamais le libellé affiché
+    type: z.enum(SEIZURE_TYPES, { error: "Type invalide" }),
     // Durée en secondes : nombre entier de 1 s à 24 h, ou null si non précisée.
     // Pas de conversion : une chaîne (« 30 », « 30 sec ») est refusée.
     durationSeconds: z
@@ -35,11 +36,26 @@ export const seizureInputSchema = z
       .min(1, "Durée : au moins 1 seconde")
       .max(MAX_DURATION_SECONDS, "Durée trop longue (24 h maximum)")
       .nullable(),
+    // Liste de codes, vide si aucun déclencheur n'est identifié
+    triggers: z
+      .array(z.enum(SEIZURE_TRIGGERS, { error: "Déclencheur invalide" }), {
+        error: "Déclencheur invalide",
+      })
+      .max(20, "Déclencheur invalide"),
+    // Notes libres, facultatives : espaces retirés, texte vide enregistré comme null
+    notes: z
+      .string({ error: "Notes invalides" })
+      .trim()
+      .max(MAX_NOTES_LENGTH, `Notes trop longues (${MAX_NOTES_LENGTH} caractères maximum)`)
+      .nullish(),
   })
-  // Texte affiché (« 1 min 30 s », « Non précisée »), généré par le serveur
-  .transform((data) => ({
-    ...data,
-    duration: data.durationSeconds === null ? DEFAULT_DURATION : formatSeconds(data.durationSeconds),
+  .transform(({ date, time, timeZone, type, durationSeconds, triggers, notes }) => ({
+    occurredAt: zonedDateTimeToInstant(date, time, timeZone),
+    timeZone,
+    type,
+    durationSeconds,
+    triggers: normalizeTriggers(triggers),
+    notes: notes ? notes : null,
   }));
 
 // Entrée envoyée par le formulaire, données normalisées après validation

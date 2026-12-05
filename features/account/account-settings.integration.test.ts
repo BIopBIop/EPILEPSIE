@@ -24,7 +24,7 @@ async function createUser(id: string) {
       accounts: {
         create: { id: `${id}-a`, accountId: id, providerId: "credential", password: await hashPassword(PASSWORD) },
       },
-      seizures: { create: { date: "2026-11-01", time: "08:00", type: "Absence", duration: "10 s", trigger: "Stress" } },
+      seizures: { create: { occurredAt: new Date("2026-11-01T07:00:00Z"), timeZone: "Europe/Paris", type: "ABSENCE", triggers: ["STRESS"] } },
     },
   });
 }

@@ -16,6 +16,7 @@ import { prisma } from "@/lib/prisma";
 import { ACTION_ERROR_MESSAGES } from "@/lib/action-result";
 import { addSeizure, deleteSeizure, updateSeizure } from "@/features/calendar/actions";
 import { MAX_SEIZURES_PER_USER, SEIZURE_WRITE_RATE_LIMIT } from "@/features/calendar/limits";
+import { fakeSeizure } from "@/features/calendar/fixtures";
 
 const getSession = vi.mocked(auth.api.getSession);
 const create = vi.mocked(prisma.seizure.create);
@@ -40,10 +41,25 @@ function simulateRateLimitTable() {
 const valid = {
   date: "2026-11-25",
   time: "08:30",
-  type: "Absence",
+  timeZone: "Europe/Paris",
+  type: "ABSENCE" as const,
   durationSeconds: 20,
-  trigger: "Fatigue",
+  triggers: ["FATIGUE" as const],
+  notes: null,
 };
+
+// Ligne renvoyée par Prisma pour `valid` (08:30 à Paris = 07:30 UTC), et crise attendue
+const dbRow = (id: string) => ({
+  id,
+  occurredAt: new Date("2026-11-25T07:30:00.000Z"),
+  timeZone: "Europe/Paris",
+  type: "ABSENCE",
+  durationSeconds: 20,
+  triggers: ["FATIGUE"],
+  notes: null,
+});
+const expected = (id: string) =>
+  fakeSeizure({ id, date: "2026-11-25", time: "08:30", durationSeconds: 20, triggers: ["FATIGUE"] });
 
 const unauthenticated = {
   ok: false,
@@ -70,8 +86,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
   getSession.mockResolvedValue({ user: { id: "user-a" } } as never);
-  create.mockResolvedValue({} as never);
-  update.mockResolvedValue({} as never);
+  create.mockResolvedValue(dbRow("n1") as never);
+  update.mockResolvedValue(dbRow("abc") as never);
   deleteMany.mockResolvedValue({ count: 1 });
   count.mockResolvedValue(0);
   simulateRateLimitTable();
@@ -97,9 +113,21 @@ describe("addSeizure", () => {
     expect(create.mock.calls[0][0].data.userId).toBe("user-a");
   });
 
-  it("renvoie la crise créée dans data", async () => {
-    create.mockResolvedValue({ id: "n1", ...valid } as never);
-    expect(await addSeizure(valid)).toEqual({ ok: true, data: { id: "n1", ...valid } });
+  it("renvoie la crise créée dans data, avec sa date et son heure locales", async () => {
+    expect(await addSeizure(valid)).toEqual({ ok: true, data: expected("n1") });
+  });
+
+  it("écrit l'instant calculé et les codes, jamais de champ texte de l'ancien format", async () => {
+    await addSeizure({ ...valid, duration: "30 s", trigger: "Stress" } as never);
+    expect(create.mock.calls[0][0].data).toEqual({
+      userId: "user-a",
+      occurredAt: new Date("2026-11-25T07:30:00.000Z"),
+      timeZone: "Europe/Paris",
+      type: "ABSENCE",
+      durationSeconds: 20,
+      triggers: ["FATIGUE"],
+      notes: null,
+    });
   });
 
   it("compte les crises de l'utilisateur connecté uniquement", async () => {
@@ -149,10 +177,12 @@ describe("addSeizure", () => {
 
   it("ne journalise ni le message de l'erreur ni le contenu de la crise", async () => {
     create.mockRejectedValue(new Error("valeur Crise tonico-clonique"));
-    await addSeizure({ ...valid, type: "Crise tonico-clonique" });
+    await addSeizure({ ...valid, type: "TONIC_CLONIC", notes: "Note fictive" });
     const logged = vi.mocked(console.error).mock.calls.flat().join(" ");
     expect(logged).toContain("addSeizure");
     expect(logged).not.toContain("tonico");
+    expect(logged).not.toContain("TONIC");
+    expect(logged).not.toContain("Note fictive");
     expect(logged).not.toContain("08:30");
   });
 
@@ -170,7 +200,7 @@ describe("updateSeizure", () => {
   });
 
   it("renvoie invalid_input pour une entrée invalide, sans toucher à la base", async () => {
-    const result = await updateSeizure("abc", { ...valid, type: "Inconnu" });
+    const result = await updateSeizure("abc", { ...valid, type: "Inconnu" } as never);
     expect(result).toEqual({ ok: false, error: { code: "invalid_input", message: "Type invalide" } });
     expect(update).not.toHaveBeenCalled();
   });
@@ -187,8 +217,18 @@ describe("updateSeizure", () => {
   });
 
   it("renvoie la crise modifiée dans data", async () => {
-    update.mockResolvedValue({ id: "abc", ...valid } as never);
-    expect(await updateSeizure("abc", valid)).toEqual({ ok: true, data: { id: "abc", ...valid } });
+    expect(await updateSeizure("abc", valid)).toEqual({ ok: true, data: expected("abc") });
+  });
+
+  it("remet à null les anciennes colonnes texte de la crise modifiée", async () => {
+    await updateSeizure("abc", valid);
+    expect(update.mock.calls[0][0].data).toMatchObject({
+      legacyDate: null,
+      legacyTime: null,
+      legacyType: null,
+      legacyDuration: null,
+      legacyTrigger: null,
+    });
   });
 
   it("renvoie not_found sans détail quand la crise n'existe pas ou appartient à un autre", async () => {

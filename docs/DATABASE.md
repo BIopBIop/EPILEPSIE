@@ -31,7 +31,7 @@ Ne jamais versionner les valeurs réelles de ces variables.
 | `Session` | Session de connexion et expiration. |
 | `Account` | Identifiants et données de compte Better Auth. |
 | `Verification` | Données de vérification Better Auth. |
-| `Seizure` | Crise enregistrée par un utilisateur. La durée est stockée en secondes (`durationSeconds`, `null` si non précisée), saisie avec des chiffres uniquement, et en texte affiché (`duration`) généré par le serveur. |
+| `Seizure` | Crise enregistrée par un utilisateur, en types structurés : instant (`occurredAt`, `TIMESTAMPTZ`) et fuseau de la saisie (`timeZone`), type (énumération `SeizureType`), durée en secondes (`durationSeconds`, `null` si non précisée), déclencheurs (liste de `SeizureTrigger`) et notes. Les anciennes colonnes texte (`date`, `time`, `type`, `duration`, `trigger`) restent jusqu'à une migration ultérieure (voir [`prisma.md`](./prisma.md#migration-des-crises-vers-les-types-structurés-issue-121)). |
 | `Appointment` | Rendez-vous médical d'un utilisateur (consultation, examen, hospitalisation), avec notes, observations et délai de rappel. |
 | `Medication` | Traitement d'un utilisateur : nom, dose et unité, fréquence, jours, horaires, période, consignes, rappels, date d'archivage. |
 | `MedicationIntake` | Prise renseignée (effectuée ou oubliée) d'un traitement, une seule par prise prévue, avec son instant d'enregistrement. |

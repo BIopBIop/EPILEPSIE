@@ -82,7 +82,7 @@ describe("inscription avec un simple identifiant", () => {
   it("les crises restent liées au compte et sont supprimées avec lui", async () => {
     const user = await prisma.user.findUniqueOrThrow({ where: { username: USERNAME } });
     await prisma.seizure.create({
-      data: { userId: user.id, date: "2026-12-01", time: "08:00", type: "Absence", duration: "10 s", trigger: "Aucun" },
+      data: { userId: user.id, occurredAt: new Date("2026-12-01T07:00:00Z"), timeZone: "Europe/Paris", type: "ABSENCE" },
     });
     await prisma.user.delete({ where: { id: user.id } });
     expect(await prisma.seizure.count({ where: { userId: user.id } })).toBe(0);

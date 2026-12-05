@@ -5,9 +5,21 @@ import { firstIssueMessage } from "@/lib/action-result";
 const valid = {
   date: "2026-11-25",
   time: "08:30",
-  type: "Absence",
+  timeZone: "Europe/Paris",
+  type: "ABSENCE",
   durationSeconds: 20,
-  trigger: "Fatigue",
+  triggers: ["FATIGUE"],
+  notes: null,
+};
+
+// Données normalisées attendues pour `valid` (08:30 à Paris en novembre = 07:30 UTC)
+const normalized = {
+  occurredAt: new Date("2026-11-25T07:30:00.000Z"),
+  timeZone: "Europe/Paris",
+  type: "ABSENCE",
+  durationSeconds: 20,
+  triggers: ["FATIGUE"],
+  notes: null,
 };
 
 // Message renvoyé par le schéma, ou null si l'entrée est acceptée
@@ -19,8 +31,14 @@ function messageFor(input: unknown): string | null {
 describe("seizureInputSchema", () => {
   afterEach(() => vi.useRealTimers());
 
-  it("accepte une crise valide", () => {
-    expect(seizureInputSchema.parse(valid)).toEqual({ ...valid, duration: "20 s" });
+  it("accepte une crise valide et calcule l'instant dans le fuseau de la saisie", () => {
+    expect(seizureInputSchema.parse(valid)).toEqual(normalized);
+  });
+
+  it("calcule l'instant avec le fuseau envoyé", () => {
+    const data = seizureInputSchema.parse({ ...valid, timeZone: "America/New_York" });
+    expect(data.occurredAt.toISOString()).toBe("2026-11-25T13:30:00.000Z");
+    expect(data.timeZone).toBe("America/New_York");
   });
 
   it.each([
@@ -32,8 +50,17 @@ describe("seizureInputSchema", () => {
     ["minutes hors plage", { time: "12:60" }, "Heure invalide"],
     ["heure sans zéro", { time: "8:30" }, "Heure invalide"],
     ["type hors liste", { type: "Inconnu" }, "Type invalide"],
-    ["déclencheur hors liste", { trigger: "Inconnu" }, "Déclencheur invalide"],
+    ["type envoyé en libellé", { type: "Absence" }, "Type invalide"],
     ["type d'une autre casse", { type: "absence" }, "Type invalide"],
+    ["déclencheur hors liste", { triggers: ["Inconnu"] }, "Déclencheur invalide"],
+    ["déclencheur envoyé en libellé", { triggers: ["Fatigue"] }, "Déclencheur invalide"],
+    ["déclencheurs qui ne sont pas une liste", { triggers: "FATIGUE" }, "Déclencheur invalide"],
+    ["trop de déclencheurs", { triggers: Array(21).fill("FATIGUE") }, "Déclencheur invalide"],
+    ["fuseau inconnu", { timeZone: "Europe/Atlantide" }, "Fuseau horaire invalide"],
+    ["fuseau vide", { timeZone: "" }, "Fuseau horaire invalide"],
+    ["fuseau trop long", { timeZone: "a".repeat(65) }, "Fuseau horaire invalide"],
+    ["notes trop longues", { notes: "a".repeat(501) }, "Notes trop longues (500 caractères maximum)"],
+    ["notes qui ne sont pas du texte", { notes: 42 }, "Notes invalides"],
     ["durée en texte", { durationSeconds: "30 sec" }, "Durée invalide"],
     ["durée en chiffres mais sous forme de texte", { durationSeconds: "30" }, "Durée invalide"],
     ["durée décimale", { durationSeconds: 1.5 }, "Durée invalide"],
@@ -49,8 +76,9 @@ describe("seizureInputSchema", () => {
   it.each([
     ["date", "Date invalide"],
     ["time", "Heure invalide"],
+    ["timeZone", "Fuseau horaire invalide"],
     ["type", "Type invalide"],
-    ["trigger", "Déclencheur invalide"],
+    ["triggers", "Déclencheur invalide"],
     ["durationSeconds", "Durée invalide"],
   ])("refuse le champ manquant %s", (field, message) => {
     const input: Record<string, unknown> = { ...valid };
@@ -78,31 +106,49 @@ describe("seizureInputSchema", () => {
     expect(messageFor({ ...valid, date: "2026-11-28" })).toBe("Date trop éloignée dans le futur");
   });
 
-  it("génère « Non précisée » quand la durée est null", () => {
-    expect(seizureInputSchema.parse({ ...valid, durationSeconds: null })).toMatchObject({
-      durationSeconds: null,
-      duration: "Non précisée",
-    });
+  it("accepte une durée non précisée (null)", () => {
+    expect(seizureInputSchema.parse({ ...valid, durationSeconds: null }).durationSeconds).toBeNull();
+  });
+
+  it.each([1, 86_400])("accepte la durée limite %i s", (durationSeconds) => {
+    expect(messageFor({ ...valid, durationSeconds })).toBeNull();
+  });
+
+  it("accepte une liste de déclencheurs vide (aucun identifié)", () => {
+    expect(seizureInputSchema.parse({ ...valid, triggers: [] }).triggers).toEqual([]);
+  });
+
+  it("retire les doublons et range les déclencheurs", () => {
+    const data = seizureInputSchema.parse({ ...valid, triggers: ["STRESS", "FATIGUE", "STRESS"] });
+    expect(data.triggers).toEqual(["FATIGUE", "STRESS"]);
+  });
+
+  it("enregistre les notes sans les espaces autour", () => {
+    expect(seizureInputSchema.parse({ ...valid, notes: "  Note fictive  " }).notes).toBe("Note fictive");
   });
 
   it.each([
-    [1, "1 s"],
-    [90, "1 min 30 s"],
-    [120, "2 min"],
-    [86_400, "1440 min"],
-  ])("génère le texte affiché pour %i s", (durationSeconds, duration) => {
-    expect(seizureInputSchema.parse({ ...valid, durationSeconds }).duration).toBe(duration);
+    ["absentes", undefined],
+    ["vides", ""],
+    ["faites d'espaces", "   "],
+  ])("enregistre null pour des notes %s", (_label, notes) => {
+    expect(seizureInputSchema.parse({ ...valid, notes }).notes).toBeNull();
   });
 
-  it("ignore un texte de durée envoyé par le navigateur", () => {
-    const data = seizureInputSchema.parse({ ...valid, duration: "30 seccc" });
-    expect(data.duration).toBe("20 s");
+  it("accepte 500 caractères de notes, espaces autour non comptés", () => {
+    expect(messageFor({ ...valid, notes: ` ${"a".repeat(500)} ` })).toBeNull();
   });
 
-  it("retire les champs inconnus, dont un userId injecté", () => {
-    const data = seizureInputSchema.parse({ ...valid, userId: "pirate", id: "x" });
-    expect(data).not.toHaveProperty("userId");
-    expect(data).not.toHaveProperty("id");
+  it("retire les champs inconnus : userId injecté, ancien texte de durée, ancien déclencheur", () => {
+    const data = seizureInputSchema.parse({
+      ...valid,
+      userId: "pirate",
+      id: "x",
+      duration: "30 seccc",
+      trigger: "Stress",
+      occurredAt: "2000-01-01T00:00:00Z",
+    });
+    expect(data).toEqual(normalized);
   });
 });
 
