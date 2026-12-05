@@ -8,6 +8,7 @@ Le dossier `features` regroupe les fonctionnalités métier de l'application. Ch
 features/
 ├─ README.md
 ├─ account/        # Page /parametres/compte : gestion du compte
+├─ appointments/   # Page /rendez-vous : rendez-vous médicaux et préparation de consultation
 ├─ articles/       # Page /articles : articles WordPress externes
 ├─ auth/           # Better Auth, formulaires, mot de passe oublié, connexion de dev
 ├─ calendar/       # Calendrier des crises, Server Actions, export PDF
@@ -23,6 +24,7 @@ Le détail des fichiers est dans le README de chaque feature.
 | Feature | Responsabilité | Routes | Données personnelles | Documentation |
 | --- | --- | --- | --- | --- |
 | `account` | Informations du compte, modification du nom, changement du mot de passe, export JSON des données, suppression définitive du compte. | `/parametres/compte` | Oui | [`account/README.md`](../features/account/README.md) |
+| `appointments` | Rendez-vous médicaux : ajout/modification/suppression, types, historique, préférence de rappel, récapitulatif de consultation, encadré des prochains rendez-vous. | `/rendez-vous`, `/calendrier` | Oui | [`appointments/README.md`](../features/appointments/README.md) |
 | `articles` | Agrégation d'articles publics (API WordPress), nettoyage du HTML et fenêtre de lecture. | `/articles` | Non | [`articles/README.md`](../features/articles/README.md) |
 | `auth` | Inscription, connexion, vérification d'email, réinitialisation du mot de passe, session, connexion de développement. | `/connexion`, `/inscription`, `/mot-de-passe-oublie`, `/reinitialiser-mot-de-passe` | Oui | [`auth/README.md`](../features/auth/README.md) |
 | `calendar` | Calendrier de démonstration et personnel, ajout/modification/suppression de crises, export PDF. | `/`, `/calendrier` | Oui | [`calendar/README.md`](../features/calendar/README.md) |
@@ -32,9 +34,10 @@ Le détail des fichiers est dans le README de chaque feature.
 
 ## Dépendances entre features
 
-- `account` lit les types de `calendar` et `emergency`, et s'appuie sur la suppression de compte configurée dans `auth`.
+- `account` lit les types de `calendar`, `appointments` et `emergency`, et s'appuie sur la suppression de compte configurée dans `auth`.
 - `calendar` utilise `stats` (`monthlyCounts`) pour le résumé de l'export PDF.
 - `stats` utilise le type `Seizure` de `calendar`.
+- `appointments` utilise `isValidDateKey` de `calendar` ; son récapitulatif lit les crises chargées par la page. `/calendrier` affiche son encadré `UpcomingAppointments`.
 - Toutes les features privées utilisent `auth` pour vérifier la session côté serveur.
 
 ## Organisation d'une feature
@@ -80,4 +83,4 @@ import SeizureCalendar from "@/features/calendar/SeizureCalendar";
 
 ## Sécurité
 
-Les features `account`, `auth`, `calendar`, `emergency` et `stats` manipulent des données potentiellement sensibles. Toute feature qui accède à des données personnelles doit vérifier la session côté serveur, valider les entrées et limiter les requêtes à l'utilisateur connecté. Une nouvelle table liée à l'utilisateur doit aussi être ajoutée à l'export de la feature `account` et supprimée en cascade avec le compte.
+Les features `account`, `appointments`, `auth`, `calendar`, `emergency` et `stats` manipulent des données potentiellement sensibles. Toute feature qui accède à des données personnelles doit vérifier la session côté serveur, valider les entrées et limiter les requêtes à l'utilisateur connecté. Une nouvelle table liée à l'utilisateur doit aussi être ajoutée à l'export de la feature `account` et supprimée en cascade avec le compte.

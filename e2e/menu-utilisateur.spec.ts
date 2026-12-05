@@ -13,7 +13,7 @@ test("le menu de l'image utilisateur ouvre, ferme et navigue", async ({ page }) 
   // Ouverture, puis fermeture par un second clic
   await button.click();
   await expect(button).toHaveAttribute("aria-expanded", "true");
-  await expect(menu.getByRole("link")).toHaveCount(5);
+  await expect(menu.getByRole("link")).toHaveCount(6);
   await button.click();
   await expect(menu).toBeHidden();
 
@@ -32,6 +32,7 @@ test("le menu de l'image utilisateur ouvre, ferme et navigue", async ({ page }) 
 
   // Chaque lien mène à la bonne page
   for (const [name, url] of [
+    ["Rendez-vous médicaux", /\/rendez-vous$/],
     ["Statistiques", /\/statistiques$/],
     ["Fiche d'urgence", /\/urgence/],
     ["Gestion du compte", /\/parametres\/compte$/],

@@ -42,6 +42,7 @@ Ce dossier regroupe les copies centralisées de la documentation du projet Calen
 | Document | Contenu |
 | --- | --- |
 | [`features.md`](./features.md) | Vue d'ensemble des features et de leurs dépendances. |
+| [`appointments.md`](./appointments.md) | Rendez-vous médicaux : vue calendrier, historique, préférence de rappel et récapitulatif de consultation. |
 | [`account.md`](./account.md) | Page `/parametres/compte` : informations, nom, mot de passe, déconnexion, export JSON et suppression du compte. |
 | [`articles.md`](./articles.md) | Page d'articles : sources WordPress, nettoyage du HTML et fenêtre de lecture. |
 | [`auth.md`](./auth.md) | Better Auth, vérification d'email, mot de passe oublié, connexion de développement. |
@@ -64,6 +65,7 @@ Les fichiers présents dans les dossiers du projet restent les références loca
 | [`../.agents/README.md`](../.agents/README.md) | [`agents.md`](./agents.md) |
 | [`../features/README.md`](../features/README.md) | [`features.md`](./features.md) |
 | [`../features/account/README.md`](../features/account/README.md) | [`account.md`](./account.md) |
+| [`../features/appointments/README.md`](../features/appointments/README.md) | [`appointments.md`](./appointments.md) |
 | [`../features/articles/README.md`](../features/articles/README.md) | [`articles.md`](./articles.md) |
 | [`../features/auth/README.md`](../features/auth/README.md) | [`auth.md`](./auth.md) |
 | [`../features/calendar/README.md`](../features/calendar/README.md) | [`calendar.md`](./calendar.md) |

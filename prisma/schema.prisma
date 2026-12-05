@@ -24,6 +24,30 @@ model Seizure {
   @@index([userId, date])
 }
 
+// Rendez-vous médicaux (consultations, examens, hospitalisations).
+// date et time sont l'heure locale saisie par l'utilisateur, comme pour les crises.
+model Appointment {
+  id           String   @id @default(cuid())
+  date         String // AAAA-MM-JJ
+  time         String // HH:MM
+  type         String
+  professional String // professionnel ou établissement
+  address      String
+  description  String
+  notes        String // notes personnelles
+  questions    String // questions préparées pour la consultation
+  observations String // observations renseignées après la consultation
+  // Délai de rappel choisi : "none", "24h", "48h" ou "7d" (préférence enregistrée, pas encore envoyée)
+  reminder     String   @default("none")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+}
+
 model User {
   id              String            @id
   name            String
@@ -39,6 +63,7 @@ model User {
   sessions        Session[]
   accounts        Account[]
   seizures        Seizure[]
+  appointments    Appointment[]
   emergencyCard   EmergencyCard?
   rateLimits      ActionRateLimit[]
 

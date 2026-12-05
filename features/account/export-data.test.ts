@@ -6,13 +6,18 @@ const user = {
   emailVerified: true, createdAt: new Date("2026-11-01T10:00:00Z"),
 };
 const seizure = { id: "s1", date: "2026-11-10", time: "09:15", type: "Absence", duration: "20 s", trigger: "Stress" };
+const appointment = {
+  id: "a1", date: "2026-12-01", time: "10:00", type: "EEG", professional: "Hôpital test",
+  address: "1 rue fictive", description: "", notes: "À jeun", questions: "", observations: "", reminder: "24h",
+};
 
 describe("buildAccountExport", () => {
-  it("contient le profil, les crises et la fiche d'urgence", () => {
-    const out = buildAccountExport({ user, seizures: [seizure], emergencyCard: null }, new Date("2026-11-26T00:00:00Z"));
+  it("contient le profil, les crises, les rendez-vous et la fiche d'urgence", () => {
+    const out = buildAccountExport({ user, seizures: [seizure], appointments: [appointment], emergencyCard: null }, new Date("2026-11-26T00:00:00Z"));
     expect(out.user.email).toBe("alice@test.fr");
     expect(out.user.username).toBeNull();
     expect(out.seizures).toEqual([seizure]);
+    expect(out.appointments).toEqual([appointment]);
     expect(out.emergencyCard).toBeNull();
     expect(out.exportedAt).toBe("2026-11-26T00:00:00.000Z");
   });
@@ -21,6 +26,7 @@ describe("buildAccountExport", () => {
     const out = buildAccountExport({
       user: { ...user, username: "camille_42", email: "0b1c2d3e@no-email.invalid" },
       seizures: [],
+      appointments: [],
       emergencyCard: null,
     });
     expect(out.user.username).toBe("camille_42");
@@ -40,6 +46,7 @@ describe("buildAccountExport", () => {
       buildAccountExport({
         user: polluted,
         seizures: [{ ...seizure, userId: "u1", token: "leak" } as never],
+        appointments: [{ ...appointment, userId: "u1", token: "leak" } as never],
         emergencyCard: null,
       }),
     );

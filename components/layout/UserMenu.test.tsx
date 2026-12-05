@@ -34,6 +34,7 @@ const trigger = () => screen.getByRole("button", { name: "Menu de mon compte" })
 
 const LINKS: [string, string][] = [
   ["Calendrier des crises", "/calendrier"],
+  ["Rendez-vous médicaux", "/rendez-vous"],
   ["Statistiques", "/statistiques"],
   ["Fiche d'urgence", "/urgence"],
   ["Articles et informations", "/articles"],
@@ -131,7 +132,7 @@ describe("UserMenu", () => {
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("link", { name: "Calendrier des crises" }));
     await user.tab();
-    expect(document.activeElement).toBe(screen.getByRole("link", { name: "Statistiques" }));
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "Rendez-vous médicaux" }));
 
     await user.keyboard("{Escape}");
     expect(trigger().getAttribute("aria-expanded")).toBe("false");

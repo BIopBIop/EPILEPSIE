@@ -75,7 +75,7 @@ Un compte inscrit avec un simple identifiant n'a qu'une adresse factice (voir [`
 
 ## Export des données
 
-- `exportMyData` vérifie la session et lit uniquement les données de l'utilisateur connecté : profil, crises et fiche d'urgence.
+- `exportMyData` vérifie la session et lit uniquement les données de l'utilisateur connecté : profil, crises, rendez-vous médicaux et fiche d'urgence.
 - Pour un compte inscrit avec un identifiant, l'export contient `username` et `email: null` : l'adresse factice générée par la feature Auth n'est jamais exportée ni affichée (voir `visibleEmail`).
 - `buildAccountExport` copie seulement des champs autorisés. Les sessions, les comptes Better Auth (mot de passe hashé), les tokens et les `userId` internes ne figurent jamais dans le fichier.
 - Le fichier JSON est généré dans le navigateur à partir de la réponse de la Server Action.

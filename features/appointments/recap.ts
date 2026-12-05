@@ -1,0 +1,111 @@
+import { appointmentTypeOption } from "@/features/appointments/options";
+import { formatDate, sortKey } from "@/features/appointments/time";
+import type { Appointment, LocalNow, RecapSeizure } from "@/features/appointments/types";
+
+// Récapitulatif des événements depuis la dernière consultation, à relire et modifier
+// par l'utilisateur avant de s'en servir. Fonction pure : rien n'est envoyé ni enregistré.
+
+// Sans consultation précédente, le récapitulatif couvre les 3 derniers mois
+const FALLBACK_MONTHS = 3;
+const LAST_SEIZURES_SHOWN = 5;
+
+type RecapInput = {
+  appointment: Appointment;
+  appointments: Appointment[];
+  seizures: RecapSeizure[];
+  now: LocalNow;
+};
+
+// "2026-11-24" moins n mois -> "2026-08-24" (jour ramené au dernier jour du mois si besoin)
+export function monthsBefore(key: string, months: number): string {
+  const [year, month, day] = key.split("-").map(Number);
+  const total = year * 12 + (month - 1) - months;
+  const y = Math.floor(total / 12);
+  const m = total % 12;
+  const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return `${y}-${String(m + 1).padStart(2, "0")}-${String(Math.min(day, lastDay)).padStart(2, "0")}`;
+}
+
+// Dernière consultation (neurologique ou médicale) avant le rendez-vous, s'il y en a une
+export function previousConsultation(
+  appointment: Appointment,
+  appointments: Appointment[],
+): Appointment | null {
+  const before = appointments
+    .filter(
+      (a) =>
+        a.id !== appointment.id &&
+        appointmentTypeOption(a.type).consultation &&
+        sortKey(a) < sortKey(appointment),
+    )
+    .sort((a, b) => sortKey(b).localeCompare(sortKey(a)));
+  return before[0] ?? null;
+}
+
+function countBy(list: RecapSeizure[], key: "type" | "trigger"): [string, number][] {
+  const counts = new Map<string, number>();
+  for (const s of list) counts.set(s[key], (counts.get(s[key]) ?? 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr"));
+}
+
+// Crises par mois, mois sans crise inclus, entre deux dates AAAA-MM-JJ
+function perMonth(list: RecapSeizure[], from: string, until: string): [string, number][] {
+  const counts = new Map<string, number>();
+  for (const s of list) counts.set(s.date.slice(0, 7), (counts.get(s.date.slice(0, 7)) ?? 0) + 1);
+  const result: [string, number][] = [];
+  let [y, m] = from.slice(0, 7).split("-").map(Number);
+  const [endY, endM] = until.slice(0, 7).split("-").map(Number);
+  while (y < endY || (y === endY && m <= endM)) {
+    const key = `${y}-${String(m).padStart(2, "0")}`;
+    result.push([key, counts.get(key) ?? 0]);
+    m += 1;
+    if (m > 12) {
+      m = 1;
+      y += 1;
+    }
+  }
+  return result;
+}
+
+const formatCounts = (items: [string, number][]) =>
+  items.map(([label, count]) => `${label} (${count})`).join(", ");
+
+export function buildConsultationRecap({ appointment, appointments, seizures, now }: RecapInput): string {
+  // Fin de période : le rendez-vous s'il est passé, sinon maintenant
+  const end = sortKey(appointment) < sortKey(now) ? appointment : now;
+  const previous = previousConsultation(appointment, appointments);
+  const startKey = previous ? sortKey(previous) : `${monthsBefore(end.date, FALLBACK_MONTHS)} 00:00`;
+  const startDate = startKey.slice(0, 10);
+
+  const inPeriod = seizures
+    .filter((s) => sortKey(s) > startKey && sortKey(s) <= sortKey(end))
+    .sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+
+  const who = appointment.professional ? ` (${appointment.professional})` : "";
+  const lines = [
+    `Récapitulatif pour le rendez-vous du ${formatDate(appointment.date)} à ${appointment.time} : ${appointment.type}${who}`,
+    previous
+      ? `Période : depuis la dernière consultation du ${formatDate(previous.date)} (${previous.type}) jusqu'au ${formatDate(end.date)}`
+      : `Période : ${FALLBACK_MONTHS} derniers mois, du ${formatDate(startDate)} au ${formatDate(end.date)} (aucune consultation précédente enregistrée)`,
+    "",
+    `Nombre de crises enregistrées : ${inPeriod.length}`,
+  ];
+
+  if (inPeriod.length > 0) {
+    const last = inPeriod.slice(-LAST_SEIZURES_SHOWN).reverse();
+    lines.push(`Dernières crises : ${last.map((s) => `${formatDate(s.date)} à ${s.time}`).join(", ")}`);
+    lines.push(`Types de crises déclarés : ${formatCounts(countBy(inPeriod, "type"))}`);
+    const months = perMonth(inPeriod, startDate, end.date).map(
+      ([key, count]) => [key.split("-").reverse().join("/"), count] as [string, number],
+    );
+    lines.push(`Évolution par mois : ${formatCounts(months)}`);
+    lines.push(`Facteurs associés déclarés : ${formatCounts(countBy(inPeriod, "trigger"))}`);
+  }
+
+  lines.push("Changements de traitement et prises oubliées : non disponibles dans EPILEPSIE pour l'instant.");
+  lines.push("");
+  lines.push("Questions à poser :");
+  lines.push(appointment.questions.trim() || "(aucune question préparée)");
+
+  return lines.join("\n");
+}

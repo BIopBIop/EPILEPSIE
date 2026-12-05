@@ -26,6 +26,9 @@ export default function Navbar() {
               <Link href="/calendrier">Mon calendrier</Link>
             </li>
             <li>
+              <Link href="/rendez-vous">Rendez-vous</Link>
+            </li>
+            <li>
               <Link href="/statistiques">Statistiques</Link>
             </li>
           </>

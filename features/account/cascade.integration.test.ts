@@ -18,6 +18,12 @@ describe("suppression d'un utilisateur", () => {
           sessions: { create: { id: `${id}-s`, token: `${id}-tok`, expiresAt: new Date(Date.now() + 1e6) } },
           accounts: { create: { id: `${id}-a`, accountId: id, providerId: "credential", password: "x" } },
           seizures: { create: { date: "2026-11-01", time: "08:00", type: "Absence", duration: "10 s", trigger: "Stress" } },
+          appointments: {
+            create: {
+              date: "2026-12-01", time: "09:00", type: "EEG", professional: "", address: "",
+              description: "", notes: "", questions: "", observations: "",
+            },
+          },
           emergencyCard: {
             create: {
               fullName: id, contactName: "", contactPhone: "", epilepsyType: "", usualDuration: "",
@@ -30,17 +36,19 @@ describe("suppression d'un utilisateur", () => {
 
     await prisma.user.delete({ where: { id: ID } });
 
-    const [user, sessions, accounts, seizures, card] = await Promise.all([
+    const [user, sessions, accounts, seizures, appointments, card] = await Promise.all([
       prisma.user.count({ where: { id: ID } }),
       prisma.session.count({ where: { userId: ID } }),
       prisma.account.count({ where: { userId: ID } }),
       prisma.seizure.count({ where: { userId: ID } }),
+      prisma.appointment.count({ where: { userId: ID } }),
       prisma.emergencyCard.count({ where: { userId: ID } }),
     ]);
-    expect([user, sessions, accounts, seizures, card]).toEqual([0, 0, 0, 0, 0]);
+    expect([user, sessions, accounts, seizures, appointments, card]).toEqual([0, 0, 0, 0, 0, 0]);
 
     // L'autre utilisateur n'est pas touché
     expect(await prisma.seizure.count({ where: { userId: OTHER } })).toBe(1);
+    expect(await prisma.appointment.count({ where: { userId: OTHER } })).toBe(1);
     expect(await prisma.emergencyCard.count({ where: { userId: OTHER } })).toBe(1);
   });
 });

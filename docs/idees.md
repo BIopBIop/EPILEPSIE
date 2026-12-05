@@ -8,6 +8,7 @@ Pistes d'évolution récupérées de l'ancien fichier `idées.txt`. Ce n'est pas
 | --- | --- |
 | Tableau de bord de statistiques : crises par mois, types fréquents, durée moyenne, déclencheurs, jours depuis la dernière crise | Page `/statistiques`, voir [`stats.md`](./stats.md) |
 | Fiche d'urgence personnelle : contact, gestes à faire et à éviter, médicaments, bouton « Urgence » | Voir [`emergency.md`](./emergency.md) |
+| Rendez-vous médicaux, historique des consultations et questionnaire avant consultation (récapitulatif modifiable) | Page `/rendez-vous`, voir [`appointments.md`](./appointments.md) |
 
 ## Pistes à étudier
 
@@ -34,8 +35,12 @@ Ordonnances, comptes-rendus, résultats d'IRM ou d'EEG, courriers et documents a
 ### Partage et accompagnement
 
 - Espace médecin : partage temporaire d'un rapport ou d'un lien sécurisé.
-- Questionnaire avant consultation : résumé généré pour le neurologue.
 - Mode proche aidant : accès en lecture à certaines informations, avec permissions limitées.
+
+### Suites des rendez-vous médicaux
+
+- Envoi des rappels de rendez-vous (24 h, 48 h, 7 jours) : tâche planifiée, anti-doublon, fuseau de l'utilisateur, aucun contenu médical sur un écran verrouillé.
+- Documents associés à un rendez-vous, à rapprocher du coffre-fort de documents ci-dessus.
 
 ### Données
 

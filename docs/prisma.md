@@ -18,7 +18,9 @@ prisma/
    │  └─ migration.sql
    ├─ 20261204120000_add_rate_limits/
    │  └─ migration.sql
-   └─ 20261205120000_add_username/
+   ├─ 20261205120000_add_username/
+   │  └─ migration.sql
+   └─ 20261206120000_add_appointments/
       └─ migration.sql
 ```
 
@@ -29,6 +31,7 @@ prisma/
 | `20261126034408_add_emergency_card` | Table `EmergencyCard` (une fiche par utilisateur). |
 | `20261204120000_add_rate_limits` | Tables `rateLimit` (Better Auth) et `ActionRateLimit` (Server Actions). |
 | `20261205120000_add_username` | Colonnes facultatives `username` (unique) et `displayUsername` sur `user`, pour l'inscription par identifiant. |
+| `20261206120000_add_appointments` | Table `Appointment` (rendez-vous médicaux), index `[userId, date]`, suppression en cascade avec l'utilisateur. |
 
 ## Fichiers principaux
 
@@ -54,6 +57,12 @@ Stocke une crise déclarée par un utilisateur :
 - date de création.
 
 Un index est défini sur `userId` et `date` pour accélérer l'affichage du calendrier personnel.
+
+### `Appointment`
+
+Stocke un rendez-vous médical d'un utilisateur : date et heure locales (`AAAA-MM-JJ`, `HH:MM`), type, professionnel ou établissement, adresse, description, notes personnelles, questions à poser, observations après la consultation et délai de rappel choisi (`reminder` : `none`, `24h`, `48h` ou `7d`, enregistré mais pas encore envoyé).
+
+Un index est défini sur `userId` et `date`. Les écritures passent par [`features/appointments/actions.ts`](../features/appointments/actions.ts), filtrées par l'utilisateur de la session.
 
 ### `EmergencyCard`
 
