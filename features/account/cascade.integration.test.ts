@@ -55,11 +55,16 @@ describe("suppression d'un utilisateur", () => {
     ]);
     expect([user, sessions, accounts, seizures, appointments, medications, intakes, card]).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
 
-    // L'autre utilisateur n'est pas touché
-    expect(await prisma.seizure.count({ where: { userId: OTHER } })).toBe(1);
-    expect(await prisma.appointment.count({ where: { userId: OTHER } })).toBe(1);
-    expect(await prisma.medication.count({ where: { userId: OTHER } })).toBe(1);
-    expect(await prisma.medicationIntake.count({ where: { userId: OTHER } })).toBe(1);
-    expect(await prisma.emergencyCard.count({ where: { userId: OTHER } })).toBe(1);
-  });
+    // L'autre utilisateur n'est pas touché (comptages en parallèle : un aller-retour réseau au lieu de cinq)
+    const others = await Promise.all([
+      prisma.seizure.count({ where: { userId: OTHER } }),
+      prisma.appointment.count({ where: { userId: OTHER } }),
+      prisma.medication.count({ where: { userId: OTHER } }),
+      prisma.medicationIntake.count({ where: { userId: OTHER } }),
+      prisma.emergencyCard.count({ where: { userId: OTHER } }),
+    ]);
+    expect(others).toEqual([1, 1, 1, 1, 1]);
+    // Une vingtaine d'écritures et de lectures sur la base Neon distante : le délai par défaut
+    // de 5 s est trop court en CI (même convention que les autres tests d'intégration lents).
+  }, 30_000);
 });
