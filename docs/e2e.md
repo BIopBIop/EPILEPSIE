@@ -31,7 +31,8 @@ Le fichier [`e2e/env.ts`](../e2e/env.ts) verifie cette separation. Le fichier [`
 - isolation des crises entre deux comptes ;
 - ajout, modification et suppression d'une crise ;
 - export PDF et periode sans donnee ;
-- protection de `/rendez-vous`, ajout, modification et suppression d'un rendez-vous medical, encadre des prochains rendez-vous sur `/calendrier`.
+- protection de `/rendez-vous`, ajout, modification et suppression d'un rendez-vous medical, encadre des prochains rendez-vous sur `/calendrier` ;
+- protection de `/mes-traitements`, ajout d'un traitement, rappel affiche, prise effectuee, historique apres rechargement, desactivation des rappels, modification, archivage et suppression, sur ordinateur et sur mobile (Pixel 7).
 
 En CI, le job d'integration applique d'abord les migrations sur la base de test (`prisma migrate deploy`) : les tests utilisent toujours le schema de la branche.
 

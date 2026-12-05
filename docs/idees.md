@@ -9,15 +9,17 @@ Pistes d'évolution récupérées de l'ancien fichier `idées.txt`. Ce n'est pas
 | Tableau de bord de statistiques : crises par mois, types fréquents, durée moyenne, déclencheurs, jours depuis la dernière crise | Page `/statistiques`, voir [`stats.md`](./stats.md) |
 | Fiche d'urgence personnelle : contact, gestes à faire et à éviter, médicaments, bouton « Urgence » | Voir [`emergency.md`](./emergency.md) |
 | Rendez-vous médicaux, historique des consultations et questionnaire avant consultation (récapitulatif modifiable) | Page `/rendez-vous`, voir [`appointments.md`](./appointments.md) |
+| Suivi du traitement : médicaments, dosage et horaires, prises et oublis, historique, rappels affichés dans la page | Page `/mes-traitements`, voir [`medications.md`](./medications.md) |
 
 ## Pistes à étudier
 
-### Suivi du traitement
+### Suites du suivi des traitements
 
-- Médicaments, dosage et horaires.
-- Prises et oublis.
+- Envoi des rappels de prise hors de la page (Web Push ou email) : tâche planifiée, anti-doublon, fuseau de l'utilisateur, aucun nom de médicament sur un écran verrouillé.
+- Fuseau horaire choisi par l'utilisateur (aujourd'hui `Europe/Paris` pour tous).
+- Saisie des prises des jours précédents depuis l'interface (le serveur accepte déjà 7 jours).
 - Effets secondaires.
-- Rappels personnalisés de prise.
+- Changements de traitement et prises oubliées dans le récapitulatif de consultation des rendez-vous.
 
 ### Journal quotidien
 

@@ -102,7 +102,7 @@ export function buildConsultationRecap({ appointment, appointments, seizures, no
     lines.push(`Facteurs associés déclarés : ${formatCounts(countBy(inPeriod, "trigger"))}`);
   }
 
-  lines.push("Changements de traitement et prises oubliées : non disponibles dans EPILEPSIE pour l'instant.");
+  lines.push("Changements de traitement et prises oubliées : non inclus dans ce récapitulatif (voir la page « Mes traitements »).");
   lines.push("");
   lines.push("Questions à poser :");
   lines.push(appointment.questions.trim() || "(aucune question préparée)");

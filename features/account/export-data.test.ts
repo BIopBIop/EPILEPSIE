@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildAccountExport } from "@/features/account/export-data";
+import { fakeIntake, fakeMedication } from "@/features/medications/fixtures";
 
 const user = {
   id: "u1", name: "Alice", email: "alice@test.fr",
@@ -11,13 +12,22 @@ const appointment = {
   address: "1 rue fictive", description: "", notes: "À jeun", questions: "", observations: "", reminder: "24h",
 };
 
+const medication = fakeMedication();
+const intake = fakeIntake();
+const none = { medications: [], medicationIntakes: [] };
+
 describe("buildAccountExport", () => {
-  it("contient le profil, les crises, les rendez-vous et la fiche d'urgence", () => {
-    const out = buildAccountExport({ user, seizures: [seizure], appointments: [appointment], emergencyCard: null }, new Date("2026-11-26T00:00:00Z"));
+  it("contient le profil, les crises, les rendez-vous, les traitements et la fiche d'urgence", () => {
+    const out = buildAccountExport(
+      { user, seizures: [seizure], appointments: [appointment], medications: [medication], medicationIntakes: [intake], emergencyCard: null },
+      new Date("2026-11-26T00:00:00Z"),
+    );
     expect(out.user.email).toBe("alice@test.fr");
     expect(out.user.username).toBeNull();
     expect(out.seizures).toEqual([seizure]);
     expect(out.appointments).toEqual([appointment]);
+    expect(out.medications).toEqual([medication]);
+    expect(out.medicationIntakes).toEqual([intake]);
     expect(out.emergencyCard).toBeNull();
     expect(out.exportedAt).toBe("2026-11-26T00:00:00.000Z");
   });
@@ -27,6 +37,7 @@ describe("buildAccountExport", () => {
       user: { ...user, username: "camille_42", email: "0b1c2d3e@no-email.invalid" },
       seizures: [],
       appointments: [],
+      ...none,
       emergencyCard: null,
     });
     expect(out.user.username).toBe("camille_42");
@@ -47,6 +58,8 @@ describe("buildAccountExport", () => {
         user: polluted,
         seizures: [{ ...seizure, userId: "u1", token: "leak" } as never],
         appointments: [{ ...appointment, userId: "u1", token: "leak" } as never],
+        medications: [{ ...medication, userId: "u1", token: "leak" } as never],
+        medicationIntakes: [{ ...intake, userId: "u1", token: "leak" } as never],
         emergencyCard: null,
       }),
     );

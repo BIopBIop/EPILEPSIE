@@ -25,6 +25,7 @@ app/
 ├─ reinitialiser-mot-de-passe/page.tsx
 ├─ calendrier/page.tsx
 ├─ rendez-vous/page.tsx
+├─ mes-traitements/page.tsx
 ├─ statistiques/page.tsx
 ├─ parametres/compte/page.tsx
 ├─ urgence/
@@ -77,6 +78,7 @@ app/
 | --- | --- | --- |
 | `/calendrier` | [`calendrier/page.tsx`](../app/calendrier/page.tsx) | Calendrier personnel, export PDF et encadré des 3 prochains rendez-vous. |
 | `/rendez-vous` | [`rendez-vous/page.tsx`](../app/rendez-vous/page.tsx) | Rendez-vous médicaux : vue calendrier, à venir, historique, préparation de consultation. |
+| `/mes-traitements` | [`mes-traitements/page.tsx`](../app/mes-traitements/page.tsx) | Suivi des traitements : rappels, prises du jour, traitements actifs et archivés, historique des prises (30 jours). À ne pas confondre avec la page d'information publique `/traitements`. |
 | `/statistiques` | [`statistiques/page.tsx`](../app/statistiques/page.tsx) | Statistiques personnelles. |
 | `/parametres/compte` | [`parametres/compte/page.tsx`](../app/parametres/compte/page.tsx) | Gestion du compte : informations, nom, mot de passe, déconnexion, export JSON, suppression. L'ancienne adresse `/compte` y est redirigée ([`../next.config.ts`](../next.config.ts)). |
 | `/urgence/modifier` | [`urgence/modifier/page.tsx`](../app/urgence/modifier/page.tsx) | Saisie de la fiche d'urgence. |
@@ -85,7 +87,7 @@ app/
 
 La protection se fait en deux niveaux :
 
-1. [`../proxy.ts`](../proxy.ts) redirige vers `/connexion` toute requête sans cookie de session sur `/calendrier`, `/rendez-vous`, `/statistiques`, `/parametres/*` et `/urgence/modifier`. Ce contrôle est rapide mais ne valide pas la session.
+1. [`../proxy.ts`](../proxy.ts) redirige vers `/connexion` toute requête sans cookie de session sur `/calendrier`, `/rendez-vous`, `/mes-traitements`, `/statistiques`, `/parametres/*` et `/urgence/modifier`. Ce contrôle est rapide mais ne valide pas la session.
 2. Chaque page appelle `auth.api.getSession(...)` côté serveur et redirige vers `/connexion` si la session est absente ou invalide. C'est ce contrôle qui fait foi.
 
 Exemple avec [`calendrier/page.tsx`](../app/calendrier/page.tsx) :

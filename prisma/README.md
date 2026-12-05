@@ -22,7 +22,9 @@ prisma/
    │  └─ migration.sql
    ├─ 20261206120000_add_appointments/
    │  └─ migration.sql
-   └─ 20261207120000_add_seizure_duration_seconds/
+   ├─ 20261207120000_add_seizure_duration_seconds/
+   │  └─ migration.sql
+   └─ 20261208120000_add_medications/
       └─ migration.sql
 scripts/
 └─ verifier-durees-crises.mjs
@@ -37,6 +39,7 @@ scripts/
 | `20261205120000_add_username` | Colonnes facultatives `username` (unique) et `displayUsername` sur `user`, pour l'inscription par identifiant. |
 | `20261206120000_add_appointments` | Table `Appointment` (rendez-vous médicaux), index `[userId, date]`, suppression en cascade avec l'utilisateur. |
 | `20261207120000_add_seizure_duration_seconds` | Colonne facultative `Seizure.durationSeconds` et rétro-remplissage des crises existantes à partir du texte `duration`, conservé. |
+| `20261208120000_add_medications` | Tables `Medication` (traitements) et `MedicationIntake` (prises), index `[userId]` et `[userId, scheduledDate]`, unicité `[medicationId, scheduledDate, scheduledTime]`, suppression en cascade avec l'utilisateur (et des prises avec leur traitement). Aucune donnée existante modifiée. |
 
 ## Fichiers principaux
 
@@ -70,6 +73,18 @@ Depuis l'issue #26, la durée n'est plus saisie en texte libre : le serveur reç
 Stocke un rendez-vous médical d'un utilisateur : date et heure locales (`AAAA-MM-JJ`, `HH:MM`), type, professionnel ou établissement, adresse, description, notes personnelles, questions à poser, observations après la consultation et délai de rappel choisi (`reminder` : `none`, `24h`, `48h` ou `7d`, enregistré mais pas encore envoyé).
 
 Un index est défini sur `userId` et `date`. Les écritures passent par [`features/appointments/actions.ts`](../features/appointments/actions.ts), filtrées par l'utilisateur de la session.
+
+### `Medication`
+
+Stocke un traitement d'un utilisateur : nom, dose normalisée (`"12.5"`) et unité, fréquence (`daily`, `every_other_day`, `weekly`, `as_needed`), jours de la semaine (`Int[]`, 1 = lundi), horaires (`String[]`, `HH:MM` locaux), dates de début et de fin facultative (`AAAA-MM-JJ`), consignes, rappels activés et avance du rappel en minutes, date d'archivage (`archivedAt`, `null` si actif).
+
+Un index est défini sur `userId`. Les écritures passent par [`features/medications/actions.ts`](../features/medications/actions.ts), filtrées par l'utilisateur de la session.
+
+### `MedicationIntake`
+
+Stocke une prise renseignée : date et horaire de la prise prévue (`scheduledDate`, `scheduledTime` ; heure réelle pour une prise « si besoin »), statut `taken` ou `missed` et instant d'enregistrement `recordedAt`. Elle référence à la fois son traitement et l'utilisateur, tous deux en cascade.
+
+La contrainte unique `[medicationId, scheduledDate, scheduledTime]` garantit une seule ligne par prise prévue : un second enregistrement remplace le statut (`upsert`). L'index `[userId, scheduledDate]` accélère l'historique.
 
 ### `EmergencyCard`
 
@@ -154,7 +169,7 @@ Choix retenu (issue #26) : **les noms actuels sont conservés**, aucune table n'
 | Famille | Modèles | Nom SQL |
 | --- | --- | --- |
 | Tables de Better Auth | `User`, `Session`, `Account`, `Verification`, `RateLimit` | `@@map` vers le nom du schéma de référence de Better Auth : `user`, `session`, `account`, `verification`, `rateLimit`. |
-| Tables métier | `Seizure`, `Appointment`, `EmergencyCard`, `ActionRateLimit` | Pas de `@@map` : nom du modèle Prisma en PascalCase. |
+| Tables métier | `Seizure`, `Appointment`, `Medication`, `MedicationIntake`, `EmergencyCard`, `ActionRateLimit` | Pas de `@@map` : nom du modèle Prisma en PascalCase. |
 
 Raisons :
 

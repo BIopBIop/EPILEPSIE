@@ -35,6 +35,7 @@ const trigger = () => screen.getByRole("button", { name: "Menu de mon compte" })
 const LINKS: [string, string][] = [
   ["Calendrier des crises", "/calendrier"],
   ["Rendez-vous médicaux", "/rendez-vous"],
+  ["Mes traitements", "/mes-traitements"],
   ["Statistiques", "/statistiques"],
   ["Fiche d'urgence", "/urgence"],
   ["Articles et informations", "/articles"],

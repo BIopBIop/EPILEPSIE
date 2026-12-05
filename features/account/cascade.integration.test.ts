@@ -24,6 +24,13 @@ describe("suppression d'un utilisateur", () => {
               description: "", notes: "", questions: "", observations: "",
             },
           },
+          medications: {
+            create: {
+              name: "Médicament fictif", dose: "1", doseUnit: "mg", frequency: "daily", weekDays: [],
+              times: ["08:00"], startDate: "2026-11-01", instructions: "",
+              intakes: { create: { userId: id, scheduledDate: "2026-11-02", scheduledTime: "08:00", status: "taken" } },
+            },
+          },
           emergencyCard: {
             create: {
               fullName: id, contactName: "", contactPhone: "", epilepsyType: "", usualDuration: "",
@@ -36,19 +43,23 @@ describe("suppression d'un utilisateur", () => {
 
     await prisma.user.delete({ where: { id: ID } });
 
-    const [user, sessions, accounts, seizures, appointments, card] = await Promise.all([
+    const [user, sessions, accounts, seizures, appointments, medications, intakes, card] = await Promise.all([
       prisma.user.count({ where: { id: ID } }),
       prisma.session.count({ where: { userId: ID } }),
       prisma.account.count({ where: { userId: ID } }),
       prisma.seizure.count({ where: { userId: ID } }),
       prisma.appointment.count({ where: { userId: ID } }),
+      prisma.medication.count({ where: { userId: ID } }),
+      prisma.medicationIntake.count({ where: { userId: ID } }),
       prisma.emergencyCard.count({ where: { userId: ID } }),
     ]);
-    expect([user, sessions, accounts, seizures, appointments, card]).toEqual([0, 0, 0, 0, 0, 0]);
+    expect([user, sessions, accounts, seizures, appointments, medications, intakes, card]).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
 
     // L'autre utilisateur n'est pas touché
     expect(await prisma.seizure.count({ where: { userId: OTHER } })).toBe(1);
     expect(await prisma.appointment.count({ where: { userId: OTHER } })).toBe(1);
+    expect(await prisma.medication.count({ where: { userId: OTHER } })).toBe(1);
+    expect(await prisma.medicationIntake.count({ where: { userId: OTHER } })).toBe(1);
     expect(await prisma.emergencyCard.count({ where: { userId: OTHER } })).toBe(1);
   });
 });

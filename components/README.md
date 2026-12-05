@@ -56,14 +56,14 @@ La navigation et le footer sont masqués à l'impression (`print:hidden`), notam
 [`Navbar.tsx`](./layout/Navbar.tsx) utilise `authClient.useSession()` et doit donc rester un Client Component.
 
 - Toujours visibles : Accueil, Articles, Associations, Annuaire, Traitements, À propos, Contact.
-- Connecté : Mon calendrier, Rendez-vous, Statistiques, le menu utilisateur (seul accès à la gestion du compte `/parametres/compte`) et le bouton « Déconnexion » ([`SignOutButton`](../features/auth/SignOutButton.tsx)).
+- Connecté : Mon calendrier, Rendez-vous, Mes traitements, Statistiques, le menu utilisateur (seul accès à la gestion du compte `/parametres/compte`) et le bouton « Déconnexion » ([`SignOutButton`](../features/auth/SignOutButton.tsx)).
 - Non connecté : Connexion et Inscription.
 - Pendant le chargement de la session, un espace réservé évite un clignotement.
 - La déconnexion fait une navigation complète vers `/` pour vider l'état du navigateur.
 
 ## Menu utilisateur
 
-[`UserMenu.tsx`](./layout/UserMenu.tsx) affiche l'image `public/utilisateur-connecte.svg`. Un clic ouvre un menu vers le calendrier, les rendez-vous médicaux, les statistiques, la fiche d'urgence, les articles et la gestion du compte (`/parametres/compte`).
+[`UserMenu.tsx`](./layout/UserMenu.tsx) affiche l'image `public/utilisateur-connecte.svg`. Un clic ouvre un menu vers le calendrier, les rendez-vous médicaux, les traitements (`/mes-traitements`), les statistiques, la fiche d'urgence, les articles et la gestion du compte (`/parametres/compte`).
 
 Le menu se ferme au second clic, au clic extérieur, avec Échap (le focus revient sur le bouton), quand le focus clavier en sort ou au clic sur un lien. Le bouton porte `aria-expanded`, `aria-controls` et `aria-label`.
 

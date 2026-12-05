@@ -2,7 +2,7 @@
 
 > **Statut :** le design n'est pas encore commencé, seules les fonctionnalités sont en place.
 
-Application web de suivi des crises d'épilepsie. Elle permet de consulter un calendrier de démonstration, de créer un compte, d'enregistrer ses crises dans un calendrier personnel, de suivre ses statistiques, de gérer ses rendez-vous médicaux, de préparer une fiche d'urgence imprimable et d'exporter un journal PDF pour son médecin.
+Application web de suivi des crises d'épilepsie. Elle permet de consulter un calendrier de démonstration, de créer un compte, d'enregistrer ses crises dans un calendrier personnel, de suivre ses statistiques, de gérer ses rendez-vous médicaux, de suivre ses traitements, de préparer une fiche d'urgence imprimable et d'exporter un journal PDF pour son médecin.
 
 > Les données manipulées peuvent être des données de santé sensibles. Cette application est un projet en développement et ne remplace ni un dispositif médical ni un avis médical.
 
@@ -15,6 +15,7 @@ Application web de suivi des crises d'épilepsie. Elle permet de consulter un ca
 - Calendrier personnel : ajout, modification et suppression de crises (date, heure, type, durée, déclencheur).
 - Export PDF du journal sur le mois affiché, trois mois, six mois ou toutes les crises, avec un résumé statistique.
 - Rendez-vous médicaux (`/rendez-vous`) : consultations et examens dans une vue calendrier, à venir et historique, notes et observations, choix d'un délai de rappel (envoi pas encore disponible), récapitulatif modifiable des crises depuis la dernière consultation, prochains rendez-vous sous le calendrier.
+- Suivi des traitements (`/mes-traitements`) : médicaments, dose, fréquence, horaires et période, prises du jour marquées effectuées ou oubliées, historique des prises, archivage, rappels affichés dans la page (aucun email ni notification pour l'instant).
 - Page de statistiques : total, répartition par type et déclencheur, crises par mois, durée moyenne, jours depuis la dernière crise.
 - Fiche d'urgence personnelle, modifiable et imprimable.
 - Page « Gestion du compte » (menu de l'image utilisateur) : informations, nom, mot de passe, déconnexion, export JSON des données et suppression définitive du compte.
@@ -198,7 +199,7 @@ Les développements se font sur une branche d'issue créée depuis `main`, puis 
 EPILEPSIE/
 ├─ app/                         # Routes Next.js App Router
 │  ├─ api/auth/[...all]/        # Route Better Auth
-│  ├─ calendrier/ rendez-vous/ statistiques/ compte/ urgence/modifier/   # Pages privées
+│  ├─ calendrier/ rendez-vous/ mes-traitements/ statistiques/ compte/ urgence/modifier/   # Pages privées
 │  ├─ urgence/ articles/ associations/ annuaire/ traitements/
 │  ├─ connexion/ inscription/ mot-de-passe-oublie/ reinitialiser-mot-de-passe/
 │  ├─ about/ contact/ confidentialite/ mentions-legales/
@@ -213,6 +214,7 @@ EPILEPSIE/
 │  ├─ calendar/                 # Calendrier et export PDF
 │  ├─ emergency/                # Fiche d'urgence
 │  ├─ information/              # Associations, annuaire, traitements
+│  ├─ medications/              # Suivi des traitements et des prises
 │  └─ stats/                    # Statistiques
 ├─ components/                  # Composants d'interface partagés
 │  ├─ layout/                   # Navbar, UserMenu, Footer, EmergencyButton
@@ -268,6 +270,7 @@ Par exemple, la page [`app/calendrier/page.tsx`](./app/calendrier/page.tsx) vér
 - [`features/auth/README.md`](./features/auth/README.md) — authentification ;
 - [`features/calendar/README.md`](./features/calendar/README.md) — calendrier et export PDF ;
 - [`features/emergency/README.md`](./features/emergency/README.md) — fiche d'urgence ;
+- [`features/medications/README.md`](./features/medications/README.md) — suivi des traitements et des prises ;
 - [`features/information/README.md`](./features/information/README.md) — associations, annuaire et traitements ;
 - [`features/stats/README.md`](./features/stats/README.md) — statistiques ;
 - [`components/README.md`](./components/README.md) — composants partagés ;
@@ -304,7 +307,7 @@ Par exemple, la page [`app/calendrier/page.tsx`](./app/calendrier/page.tsx) vér
 
 ### Pages privées
 
-1. [`proxy.ts`](./proxy.ts) redirige vers `/connexion` les requêtes sans cookie de session sur `/calendrier`, `/rendez-vous`, `/statistiques`, `/parametres/*` et `/urgence/modifier`.
+1. [`proxy.ts`](./proxy.ts) redirige vers `/connexion` les requêtes sans cookie de session sur `/calendrier`, `/rendez-vous`, `/mes-traitements`, `/statistiques`, `/parametres/*` et `/urgence/modifier`.
 2. Chaque page revérifie la session côté serveur avec `auth.api.getSession`.
 3. Les données sont chargées avec un filtre `userId` issu de la session.
 4. Les Server Actions revérifient la session et valident les entrées avant toute écriture.

@@ -14,6 +14,7 @@ features/
 ├─ calendar/       # Calendrier des crises, Server Actions, export PDF
 ├─ emergency/      # Fiche d'urgence imprimable
 ├─ information/    # Associations, annuaire et traitements
+├─ medications/    # Page /mes-traitements : suivi des traitements et des prises
 └─ stats/          # Statistiques personnelles
 ```
 
@@ -30,14 +31,16 @@ Le détail des fichiers est dans le README de chaque feature.
 | `calendar` | Calendrier de démonstration et personnel, ajout/modification/suppression de crises, export PDF. | `/`, `/calendrier` | Oui | [`calendar/README.md`](./calendar/README.md) |
 | `emergency` | Fiche d'urgence : saisie, affichage, impression, fiche vierge pour les visiteurs. | `/urgence`, `/urgence/modifier` | Oui | [`emergency/README.md`](./emergency/README.md) |
 | `information` | Contenu statique : associations, annuaire des centres spécialisés et traitements (France, Belgique, Suisse). | `/associations`, `/annuaire`, `/traitements` | Non | [`information/README.md`](./information/README.md) |
+| `medications` | Suivi des traitements : ajout/modification/archivage/suppression, prises du jour effectuées ou oubliées, historique, prochaines prises, rappels affichés dans la page. | `/mes-traitements` | Oui | [`medications/README.md`](./medications/README.md) |
 | `stats` | Calcul et affichage des statistiques personnelles. | `/statistiques` | Oui | [`stats/README.md`](./stats/README.md) |
 
 ## Dépendances entre features
 
-- `account` lit les types de `calendar`, `appointments` et `emergency`, et s'appuie sur la suppression de compte configurée dans `auth`.
+- `account` lit les types de `calendar`, `appointments`, `medications` et `emergency`, et s'appuie sur la suppression de compte configurée dans `auth`.
 - `calendar` utilise `stats` (`monthlyCounts`) pour le résumé de l'export PDF.
 - `stats` utilise le type `Seizure` de `calendar`.
 - `appointments` utilise `isValidDateKey` de `calendar` ; son récapitulatif lit les crises chargées par la page. `/calendrier` affiche son encadré `UpcomingAppointments`.
+- `medications` utilise `isValidDateKey` de `calendar`, `isWithinYearsAhead` et le fuseau `APP_TIME_ZONE` / `localNow` de `appointments`. Elle est indépendante de la page d'information `/traitements` (`information`).
 - Toutes les features privées utilisent `auth` pour vérifier la session côté serveur.
 
 ## Organisation d'une feature
@@ -83,4 +86,4 @@ import SeizureCalendar from "@/features/calendar/SeizureCalendar";
 
 ## Sécurité
 
-Les features `account`, `appointments`, `auth`, `calendar`, `emergency` et `stats` manipulent des données potentiellement sensibles. Toute feature qui accède à des données personnelles doit vérifier la session côté serveur, valider les entrées et limiter les requêtes à l'utilisateur connecté. Une nouvelle table liée à l'utilisateur doit aussi être ajoutée à l'export de la feature `account` et supprimée en cascade avec le compte.
+Les features `account`, `appointments`, `auth`, `calendar`, `emergency`, `medications` et `stats` manipulent des données potentiellement sensibles. Toute feature qui accède à des données personnelles doit vérifier la session côté serveur, valider les entrées et limiter les requêtes à l'utilisateur connecté. Une nouvelle table liée à l'utilisateur doit aussi être ajoutée à l'export de la feature `account` et supprimée en cascade avec le compte.
