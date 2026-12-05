@@ -11,6 +11,9 @@ import ExportButton from "@/features/account/ExportButton";
 import DeleteAccountForm from "@/features/account/DeleteAccountForm";
 import AddEmailForm from "@/features/account/AddEmailForm";
 import { visibleEmail } from "@/features/auth/username";
+import ConsentForm from "@/features/community-stats/ConsentForm";
+import ConsentInfo from "@/features/community-stats/ConsentInfo";
+import { getStatsConsent } from "@/features/community-stats/repository";
 
 export const metadata: Metadata = { title: "Gestion du compte" };
 
@@ -28,6 +31,7 @@ async function AccountContent() {
   const { user } = session;
   // Compte inscrit avec un identifiant : l'adresse factice n'est jamais affichée
   const email = visibleEmail(user.email);
+  const statsConsent = await getStatsConsent(user.id);
 
   return (
     <div className="space-y-6">
@@ -93,10 +97,25 @@ async function AccountContent() {
         />
       </section>
 
+      <section id="statistiques-globales" aria-labelledby="titre-statistiques-globales" className={sectionClass}>
+        <h2 id="titre-statistiques-globales" className="text-xl font-semibold">Statistiques globales anonymisées</h2>
+        <p className="text-sm font-medium">
+          Choix actuel :{" "}
+          {statsConsent === null
+            ? "pas encore de réponse (tes données ne sont pas utilisées)"
+            : statsConsent.consented
+              ? "tu contribues aux statistiques globales"
+              : "tu ne contribues pas aux statistiques globales"}
+        </p>
+        <ConsentInfo />
+        <ConsentForm initial={statsConsent} />
+      </section>
+
       <section aria-labelledby="exporter" className={sectionClass}>
         <h2 id="exporter" className="text-xl font-semibold">Exporter mes données</h2>
         <p className="text-sm">
-          Un fichier JSON avec ton profil, tes crises et ta fiche d&apos;urgence. Il ne contient
+          Un fichier JSON avec ton profil, tes crises, tes rendez-vous, tes traitements, ta fiche
+          d&apos;urgence et ton choix pour les statistiques globales. Il ne contient
           ni mot de passe ni jeton de connexion.
         </p>
         <ExportButton />

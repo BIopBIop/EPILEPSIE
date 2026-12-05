@@ -154,6 +154,7 @@ model User {
   intakes         MedicationIntake[]
   emergencyCard   EmergencyCard?
   rateLimits      ActionRateLimit[]
+  statsConsent    StatsConsent?
 
   @@unique([email])
   @@map("user")
@@ -246,4 +247,28 @@ model ActionRateLimit {
   windowStart DateTime
 
   @@id([userId, action])
+}
+
+// Choix de l'utilisateur pour les statistiques globales anonymisées (issue #106).
+// Aucune ligne : la question n'a pas encore reçu de réponse (rien n'est partagé).
+// consented = false : refus ou retrait ; l'année de naissance est alors effacée.
+model StatsConsent {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  consented Boolean
+  // Année de naissance de la personne suivie, facultative, seulement pour les tranches d'âge
+  birthYear Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Statistiques globales calculées une fois par jour. Ne contient que des agrégats déjà
+// anonymisés (petits effectifs masqués) : aucun identifiant, nom ou donnée individuelle.
+// Une seule ligne par jour (day unique) : un recalcul le même jour remplace la précédente.
+model CommunityStatsSnapshot {
+  id           String   @id @default(cuid())
+  day          String   @unique // AAAA-MM-JJ (UTC) du calcul
+  computedAt   DateTime
+  contributors Int
+  data         Json
 }

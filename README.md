@@ -17,6 +17,7 @@ Application web de suivi des crises d'épilepsie. Elle permet de consulter un ca
 - Rendez-vous médicaux (`/rendez-vous`) : consultations et examens dans une vue calendrier, à venir et historique, notes et observations, choix d'un délai de rappel (envoi pas encore disponible), récapitulatif modifiable des crises depuis la dernière consultation, prochains rendez-vous sous le calendrier.
 - Suivi des traitements (`/mes-traitements`) : médicaments, dose, fréquence, horaires et période, prises du jour marquées effectuées ou oubliées, historique des prises, archivage, rappels affichés dans la page (aucun email ni notification pour l'instant).
 - Page de statistiques : total, répartition par type et déclencheur, crises par mois, durée moyenne, jours depuis la dernière crise.
+- Statistiques globales anonymisées (`/statistiques-globales`, public) : participation facultative avec consentement explicite, recalcul automatique quotidien, valeurs concernant moins de 10 personnes masquées.
 - Fiche d'urgence personnelle, modifiable et imprimable.
 - Page « Gestion du compte » (menu de l'image utilisateur) : informations, nom, mot de passe, déconnexion, export JSON des données et suppression définitive du compte.
 
@@ -92,6 +93,7 @@ Créer un fichier `.env` à partir de [`.env.example`](./.env.example) et `.env.
 | `BETTER_AUTH_URL` | `.env` | URL complète de l'application, par exemple `http://localhost:3000`. |
 | `RESEND_API_KEY` | `.env` | Clé Resend. Sans elle, aucun email n'est envoyé. |
 | `EMAIL_FROM` | `.env` | Expéditeur des emails, sur un domaine vérifié dans Resend. |
+| `CRON_SECRET` | `.env` | Secret de la tâche planifiée des statistiques globales (32 caractères au moins, `openssl rand -hex 32`). Sans lui, la route d'actualisation refuse tout appel et les statistiques globales ne sont pas recalculées. |
 | `ENABLE_DEV_LOGIN` | `.env` | `true` pour afficher la connexion de développement (jamais active en production). |
 | `DATABASE_URL_TEST` | `.env.test` | Base dédiée aux tests d'intégration et E2E. Doit être différente de `DATABASE_URL`. |
 
@@ -212,6 +214,7 @@ EPILEPSIE/
 │  ├─ articles/                 # Articles externes
 │  ├─ auth/                     # Authentification
 │  ├─ calendar/                 # Calendrier et export PDF
+│  ├─ community-stats/          # Statistiques globales anonymisées
 │  ├─ emergency/                # Fiche d'urgence
 │  ├─ information/              # Associations, annuaire, traitements
 │  ├─ medications/              # Suivi des traitements et des prises
@@ -273,6 +276,7 @@ Par exemple, la page [`app/calendrier/page.tsx`](./app/calendrier/page.tsx) vér
 - [`features/medications/README.md`](./features/medications/README.md) — suivi des traitements et des prises ;
 - [`features/information/README.md`](./features/information/README.md) — associations, annuaire et traitements ;
 - [`features/stats/README.md`](./features/stats/README.md) — statistiques ;
+- [`features/community-stats/README.md`](./features/community-stats/README.md) — statistiques globales anonymisées, consentement et calcul quotidien ;
 - [`components/README.md`](./components/README.md) — composants partagés ;
 - [`lib/README.md`](./lib/README.md) — client Prisma et emails ;
 - [`prisma/README.md`](./prisma/README.md) — schéma et migrations ;
@@ -398,6 +402,7 @@ Les migrations ne sont pas appliquées par l'image : lancer `pnpm exec prisma mi
 3. Appliquer les migrations avec `pnpm exec prisma migrate deploy`.
 4. Construire avec `pnpm build`.
 5. Démarrer avec `pnpm start` ou utiliser la plateforme de déploiement.
+6. Statistiques globales : définir `CRON_SECRET`. Sur Vercel, [`vercel.json`](./vercel.json) planifie l'actualisation chaque jour à 03:00 UTC. Ailleurs (Docker, serveur Node), planifier `curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://<domaine>/api/statistiques-globales/actualiser` une fois par jour (même commande pour une relance manuelle).
 
 ## Règles de contribution
 

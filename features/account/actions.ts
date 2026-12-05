@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { listAppointments } from "@/features/appointments/repository";
 import { listSeizures } from "@/features/calendar/repository";
 import { listAllIntakes, listMedications } from "@/features/medications/repository";
+import { getStatsConsent } from "@/features/community-stats/repository";
 import { buildAccountExport, type AccountExport } from "@/features/account/export-data";
 import { validateEmail, validateName, validatePasswordChange } from "@/features/account/validate";
 import { isPlaceholderEmail } from "@/features/auth/username";
@@ -30,7 +31,7 @@ async function requireSession() {
 export async function exportMyData(): Promise<AccountExport> {
   const { user } = await requireSession();
 
-  const [seizures, appointments, medications, medicationIntakes, emergencyCard] = await Promise.all([
+  const [seizures, appointments, medications, medicationIntakes, emergencyCard, statsConsent] = await Promise.all([
     listSeizures(user.id),
     listAppointments(user.id),
     listMedications(user.id),
@@ -43,9 +44,12 @@ export async function exportMyData(): Promise<AccountExport> {
         allergies: true, neurologistName: true, neurologistPhone: true,
       },
     }),
+    getStatsConsent(user.id),
   ]);
 
-  return buildAccountExport({ user, seizures, appointments, medications, medicationIntakes, emergencyCard });
+  return buildAccountExport({
+    user, seizures, appointments, medications, medicationIntakes, emergencyCard, statsConsent,
+  });
 }
 
 export async function updateMyProfile(input: { name: string }): Promise<ActionResult> {

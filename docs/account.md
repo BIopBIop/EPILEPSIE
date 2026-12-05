@@ -36,6 +36,7 @@ La page est accessible uniquement depuis le lien « Gestion du compte » du [men
 | Modifier mes informations | Nom affiché (1 à 50 caractères, sans caractère de contrôle). Une adresse e-mail existante n'est pas modifiable. |
 | Sécurité | Changement du mot de passe avec vérification de l'ancien. |
 | Session | Bouton « Me déconnecter ». |
+| Statistiques globales anonymisées | Choix actuel, explication de ce qui est partagé et formulaire Oui/Non avec année de naissance facultative ([`ConsentForm`](../features/community-stats/ConsentForm.tsx)). Ancre `#statistiques-globales`. |
 | Exporter mes données | Téléchargement JSON. |
 | Supprimer mon compte | Confirmation dans une fenêtre, avec mot de passe. |
 
@@ -75,7 +76,7 @@ Un compte inscrit avec un simple identifiant n'a qu'une adresse factice (voir [`
 
 ## Export des données
 
-- `exportMyData` vérifie la session et lit uniquement les données de l'utilisateur connecté : profil, crises, rendez-vous médicaux, traitements, prises de traitement et fiche d'urgence. Chaque crise est exportée avec `id`, `occurredAt` (instant UTC), `timeZone`, `date` et `time` locales, `type` et `triggers` (codes stables), `durationSeconds` et `notes`.
+- `exportMyData` vérifie la session et lit uniquement les données de l'utilisateur connecté : profil, crises, rendez-vous médicaux, traitements, prises de traitement, fiche d'urgence et choix pour les statistiques globales (`statsConsent` : `{ consented, birthYear }`, ou `null` sans réponse). Chaque crise est exportée avec `id`, `occurredAt` (instant UTC), `timeZone`, `date` et `time` locales, `type` et `triggers` (codes stables), `durationSeconds` et `notes`.
 - Pour un compte inscrit avec un identifiant, l'export contient `username` et `email: null` : l'adresse factice générée par la feature Auth n'est jamais exportée ni affichée (voir `visibleEmail`).
 - `buildAccountExport` copie seulement des champs autorisés. Les sessions, les comptes Better Auth (mot de passe hashé), les tokens et les `userId` internes ne figurent jamais dans le fichier.
 - Le fichier JSON est généré dans le navigateur à partir de la réponse de la Server Action.
@@ -85,7 +86,7 @@ Un compte inscrit avec un simple identifiant n'a qu'une adresse factice (voir [`
 - La suppression est activée dans Better Auth (`user.deleteUser.enabled`) dans [`features/auth/auth.ts`](../features/auth/auth.ts).
 - Rien n'est supprimé au premier clic : une fenêtre de confirmation demande le mot de passe.
 - `deleteMyAccount(password)` appelle `auth.api.deleteUser` : Better Auth vérifie le mot de passe de l'utilisateur de la session, puis supprime l'utilisateur, ses sessions et ses comptes.
-- Les crises, les rendez-vous, les traitements, les prises et la fiche d'urgence sont supprimés en cascade (`onDelete: Cascade` dans [`prisma/schema.prisma`](../prisma/schema.prisma)).
+- Les crises, les rendez-vous, les traitements, les prises, la fiche d'urgence et le choix de participation aux statistiques globales sont supprimés en cascade (`onDelete: Cascade` dans [`prisma/schema.prisma`](../prisma/schema.prisma)).
 - En cas d'échec, le message reste volontairement générique (« Mot de passe incorrect. »).
 - Après la suppression, une navigation complète vers `/` vide l'état du navigateur.
 
@@ -99,7 +100,7 @@ Un compte inscrit avec un simple identifiant n'a qu'une adresse factice (voir [`
 | [`AddEmailForm.test.tsx`](../features/account/AddEmailForm.test.tsx) | Bouton désactivé sans saisie, adresse nettoyée, message « lien envoyé », adresse invalide et erreur serveur. |
 | [`ChangePasswordForm.test.tsx`](../features/account/ChangePasswordForm.test.tsx) | Libellés, confirmation différente, mot de passe trop court, succès et erreur serveur. |
 | [`DeleteAccountForm.test.tsx`](../features/account/DeleteAccountForm.test.tsx) | Confirmation obligatoire, annulation et mot de passe refusé. |
-| [`export-data.test.ts`](../features/account/export-data.test.ts) | Liste blanche de l'export, absence de champs sensibles, adresse factice remplacée par `null`. |
+| [`export-data.test.ts`](../features/account/export-data.test.ts) | Liste blanche de l'export, absence de champs sensibles, adresse factice remplacée par `null`, choix pour les statistiques globales. |
 | [`account-settings.integration.test.ts`](../features/account/account-settings.integration.test.ts) | Base de test et vrai Better Auth : refus sans session, modification du nom, changement du mot de passe, révocation des autres sessions, suppression et isolation entre deux comptes. |
 | [`cascade.integration.test.ts`](../features/account/cascade.integration.test.ts) | Suppression en cascade des crises, des rendez-vous, des traitements, des prises et de la fiche d'urgence sur la base de test. |
 | [`e2e/compte.spec.ts`](../e2e/compte.spec.ts) | Redirection des visiteurs, ancienne adresse, accès par le menu, nom, mot de passe, déconnexion, isolation de l'export et de la suppression entre deux comptes, absence du formulaire d'ajout d'email pour un compte avec email. Le parcours d'ajout d'email est dans [`e2e/inscription-identifiant.spec.ts`](../e2e/inscription-identifiant.spec.ts). |

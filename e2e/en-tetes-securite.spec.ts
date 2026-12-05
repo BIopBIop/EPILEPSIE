@@ -42,7 +42,10 @@ test("les en-têtes de sécurité sont présents sur /calendrier", async ({ page
 test("aucune violation de CSP sur les pages publiques", async ({ page }) => {
   const violations = await watchCspViolations(page);
 
-  for (const route of ["/", "/articles", "/associations", "/annuaire", "/connexion", "/inscription", "/about", "/contact"]) {
+  for (const route of [
+    "/", "/articles", "/associations", "/annuaire", "/connexion", "/inscription", "/about", "/contact",
+    "/statistiques-globales",
+  ]) {
     await page.goto(route);
     await page.waitForLoadState("networkidle");
   }

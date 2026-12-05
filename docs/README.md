@@ -51,6 +51,7 @@ Ce dossier regroupe les copies centralisées de la documentation du projet Calen
 | [`emergency.md`](./emergency.md) | Fiche d'urgence imprimable. |
 | [`information.md`](./information.md) | Associations, annuaire des centres spécialisés et traitements. |
 | [`stats.md`](./stats.md) | Statistiques personnelles. |
+| [`community-stats.md`](./community-stats.md) | Statistiques globales anonymisées : consentement, calcul quotidien, anonymisation, page publique. |
 
 ## Documentation canonique
 
@@ -74,6 +75,7 @@ Les fichiers présents dans les dossiers du projet restent les références loca
 | [`../features/emergency/README.md`](../features/emergency/README.md) | [`emergency.md`](./emergency.md) |
 | [`../features/information/README.md`](../features/information/README.md) | [`information.md`](./information.md) |
 | [`../features/stats/README.md`](../features/stats/README.md) | [`stats.md`](./stats.md) |
+| [`../features/community-stats/README.md`](../features/community-stats/README.md) | [`community-stats.md`](./community-stats.md) |
 
 Lorsqu'un README local est modifié, mettre à jour la copie correspondante dans `docs/` pour éviter les divergences. Les liens relatifs de la copie doivent être recalculés depuis `docs/` (par exemple `./actions.ts` dans `features/calendar/README.md` devient `../features/calendar/actions.ts`).
 

@@ -47,6 +47,13 @@ docs/                        # Documentation du projet
 4. `features/calendar/SeizureCalendar.tsx` affiche les données côté client.
 5. Les ajouts, modifications et suppressions utilisent les Server Actions de `features/calendar/actions.ts`, qui délèguent la logique métier à `service.ts` et l'accès aux données à `repository.ts`, puis renvoient un `ActionResult` (`{ ok, data }` ou `{ ok: false, error: { code, message } }`).
 
+### Statistiques globales anonymisées
+
+1. L'utilisateur donne ou refuse son accord (`ConsentForm` -> Server Action `saveMyStatsConsent` -> table `StatsConsent`).
+2. Chaque jour, la tâche planifiée appelle `/api/statistiques-globales/actualiser` avec `CRON_SECRET`.
+3. La route lit les données des seuls consentants sans identifiant (`loadCommunityStatsInput`), calcule les agrégats en masquant les petits effectifs (`computeCommunityStats`) et enregistre l'instantané du jour (`saveSnapshot`).
+4. La page publique `/statistiques-globales` n'affiche que le dernier instantané : elle ne lit jamais les tables des utilisateurs.
+
 ### Authentification
 
 1. `AuthForm` appelle `authClient` depuis le navigateur (email ou identifiant, plugin `username`).

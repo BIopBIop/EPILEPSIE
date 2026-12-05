@@ -8,6 +8,7 @@ import { listSeizures } from "@/features/calendar/repository";
 import UpcomingAppointments from "@/features/appointments/UpcomingAppointments";
 import { listAppointmentsFrom } from "@/features/appointments/repository";
 import { isUpcoming, localNow } from "@/features/appointments/time";
+import ConsentPrompt from "@/features/community-stats/ConsentPrompt";
 
 async function PersonalCalendar() {
   // Cette page dépend de la requête : on arrête le pré-rendu ici.
@@ -37,6 +38,8 @@ async function PersonalCalendar() {
       <UpcomingAppointments
         appointments={nextAppointments.filter((a) => isUpcoming(a, today)).slice(0, 3)}
       />
+      {/* Demande de participation aux statistiques globales, tant qu'elle est sans réponse */}
+      <ConsentPrompt userId={session.user.id} />
     </>
   );
 }
