@@ -7,8 +7,6 @@ export type RateLimitRule = {
   windowSeconds: number;
 };
 
-export const RATE_LIMIT_MESSAGE = "Trop de demandes en peu de temps. Patiente une minute puis réessaie.";
-
 /**
  * Compte un appel de l'action pour l'utilisateur et indique s'il est autorisé.
  *

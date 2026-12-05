@@ -25,11 +25,9 @@ export function isValidDateKey(key: string): boolean {
   );
 }
 
-// Lève une erreur si la date n'existe pas ou est trop lointaine dans le futur.
+// Vrai si la date n'est pas trop lointaine dans le futur (au plus MAX_DAYS_IN_FUTURE jours).
 // Comparaison de chaînes AAAA-MM-JJ : l'ordre lexicographique est l'ordre chronologique.
-export function assertValidSeizureDate(key: string, now = new Date()): void {
-  if (!isValidDateKey(key)) throw new Error("Date invalide");
-
+export function isWithinFutureLimit(key: string, now = new Date()): boolean {
   const limit = new Date(now.getTime() + MAX_DAYS_IN_FUTURE * DAY_MS).toISOString().slice(0, 10);
-  if (key > limit) throw new Error("Date trop éloignée dans le futur");
+  return key <= limit;
 }

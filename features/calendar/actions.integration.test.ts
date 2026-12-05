@@ -26,8 +26,8 @@ const input = {
 async function createSeizureAs(userId: string, extra: object = {}): Promise<string> {
   connectedAs(userId);
   const result = await addSeizure({ ...input, ...extra } as never);
-  if (!result.ok || !result.seizure.id) throw new Error("La crise créée n'a pas d'id");
-  return result.seizure.id;
+  if (!result.ok || !result.data.id) throw new Error("La crise créée n'a pas d'id");
+  return result.data.id;
 }
 
 async function cleanUp() {
@@ -53,7 +53,7 @@ describe("isolation des crises entre utilisateurs", () => {
     const id = await createSeizureAs("test-user-a");
 
     connectedAs("test-user-b");
-    await deleteSeizure(id);
+    expect(await deleteSeizure(id)).toMatchObject({ ok: false, error: { code: "not_found" } });
 
     const stillThere = await prisma.seizure.findUnique({ where: { id } });
     expect(stillThere).not.toBeNull();
@@ -62,7 +62,7 @@ describe("isolation des crises entre utilisateurs", () => {
   it("l'utilisateur A peut supprimer sa propre crise", async () => {
     const id = await createSeizureAs("test-user-a");
 
-    await deleteSeizure(id);
+    expect(await deleteSeizure(id)).toEqual({ ok: true, data: null });
 
     const gone = await prisma.seizure.findUnique({ where: { id } });
     expect(gone).toBeNull();
@@ -81,7 +81,11 @@ describe("modification des crises", () => {
     const id = await createSeizureAs("test-user-a");
 
     connectedAs("test-user-b");
-    await expect(updateSeizure(id, { ...input, type: "Myoclonie" })).rejects.toThrow();
+    // Même réponse qu'une crise inexistante : aucun détail ni erreur Prisma
+    expect(await updateSeizure(id, { ...input, type: "Myoclonie" })).toEqual({
+      ok: false,
+      error: { code: "not_found", message: "Cette crise est introuvable. Recharge la page." },
+    });
 
     const row = await prisma.seizure.findUnique({ where: { id } });
     expect(row?.type).toBe("Absence");
@@ -93,7 +97,7 @@ describe("modification des crises", () => {
 
     const updated = await updateSeizure(id, { ...input, type: "Myoclonie", duration: "45 s" });
 
-    expect(updated.ok && updated.seizure.type).toBe("Myoclonie");
+    expect(updated.ok && updated.data.type).toBe("Myoclonie");
     const row = await prisma.seizure.findUnique({ where: { id } });
     expect(row?.type).toBe("Myoclonie");
     expect(row?.duration).toBe("45 s");
@@ -112,10 +116,20 @@ describe("modification des crises", () => {
   it("une modification invalide laisse la crise intacte", async () => {
     const id = await createSeizureAs("test-user-a");
 
-    await expect(updateSeizure(id, { ...input, time: "25:00" })).rejects.toThrow("Heure invalide");
+    expect(await updateSeizure(id, { ...input, time: "25:00" })).toEqual({
+      ok: false,
+      error: { code: "invalid_input", message: "Heure invalide" },
+    });
 
     const row = await prisma.seizure.findUnique({ where: { id } });
     expect(row?.time).toBe("08:30");
+  });
+
+  it("renvoie not_found pour une crise inexistante", async () => {
+    expect(await updateSeizure("crise-inexistante", input)).toMatchObject({
+      ok: false,
+      error: { code: "not_found" },
+    });
   });
 
   it("normalise la durée vide en « Non précisée »", async () => {
@@ -139,7 +153,7 @@ describe("plafond de crises par utilisateur", () => {
     connectedAs("test-user-b");
     const result = await addSeizure(input);
 
-    expect(result.ok).toBe(false);
+    expect(result).toMatchObject({ ok: false, error: { code: "limit_reached" } });
     expect(await prisma.seizure.count({ where: { userId: "test-user-b" } })).toBe(MAX_SEIZURES_PER_USER);
     await prisma.seizure.deleteMany({ where: { userId: "test-user-b" } });
   }, 60_000);

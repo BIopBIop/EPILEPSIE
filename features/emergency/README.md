@@ -6,11 +6,14 @@ Cette feature gère la fiche d'urgence : un document imprimable qui indique aux 
 
 | Fichier | Rôle |
 | --- | --- |
-| [`types.ts`](./types.ts) | Type `EmergencyCardData`, résultat `EmergencyCardSaveResult`, gestes par défaut (`DEFAULT_DO_LIST`, `DEFAULT_DONT_LIST`) et fiche vierge `BLANK_EMERGENCY_CARD`. |
-| [`actions.ts`](./actions.ts) | Server Action `saveEmergencyCard` : vérifie la session, applique la limite de débit, valide puis enregistre la fiche (`upsert`). |
+| [`types.ts`](./types.ts) | Type `EmergencyCardData`, gestes par défaut (`DEFAULT_DO_LIST`, `DEFAULT_DONT_LIST`) et fiche vierge `BLANK_EMERGENCY_CARD`. |
+| [`actions.ts`](./actions.ts) | Server Action `saveEmergencyCard` : vérifie la session, applique la limite de débit, puis appelle la logique métier. Renvoie un `ActionResult`. |
+| [`service.ts`](./service.ts) | Logique métier sans Next.js ni Prisma : `saveCard` et le contrat `EmergencyCardRepository`. |
+| [`repository.ts`](./repository.ts) | Accès aux données : `prismaEmergencyCardRepository` (`upsert` sur le `userId` de la session). |
+| [`schemas.ts`](./schemas.ts) | Schéma Zod `emergencyCardSchema`, partagé par le formulaire et le serveur. |
 | [`limits.ts`](./limits.ts) | Limite de débit de l'enregistrement (`EMERGENCY_CARD_RATE_LIMIT` : 10 appels par minute). |
 | [`EmergencyCardView.tsx`](./EmergencyCardView.tsx) | Affichage imprimable de la fiche. Avec `blank`, les champs vides deviennent des lignes à remplir à la main. |
-| [`EmergencyCardForm.tsx`](./EmergencyCardForm.tsx) | Client Component : formulaire de saisie de la fiche. |
+| [`EmergencyCardForm.tsx`](./EmergencyCardForm.tsx) | Client Component : formulaire de saisie de la fiche, validé avec `emergencyCardSchema` avant l'envoi. |
 | [`PrintButton.tsx`](./PrintButton.tsx) | Client Component : bouton qui appelle `window.print()`. |
 | [`LoginPrompt.tsx`](./LoginPrompt.tsx) | Invitation à se connecter affichée aux visiteurs, masquée à l'impression. |
 
@@ -31,12 +34,10 @@ La fiche est stockée dans le modèle Prisma `EmergencyCard` (une fiche au maxim
 
 1. récupère l'utilisateur depuis la session serveur, jamais depuis le navigateur ;
 2. applique la limite de 10 enregistrements par minute (compteur en base, voir [`lib/rate-limit.ts`](../../lib/rate-limit.ts)) ;
-3. nettoie chaque champ (`trim`) et applique une longueur maximale par champ ;
-4. exige le nom complet ;
-5. vérifie le format des numéros de téléphone ;
-6. crée ou met à jour la fiche de l'utilisateur et renvoie `{ ok: true }`.
+3. valide la fiche avec `emergencyCardSchema` ([`schemas.ts`](./schemas.ts)) : `trim`, longueur maximale par champ, nom complet obligatoire, format des téléphones, champs inconnus retirés ;
+4. crée ou met à jour la fiche de l'utilisateur et renvoie `{ ok: true, data: null }`.
 
-Si la limite est atteinte, l'action renvoie `{ ok: false, error }` (un message levé serait masqué par Next.js en production) et `EmergencyCardForm` l'affiche.
+Comme les actions du calendrier, elle renvoie le type unique `ActionResult` de [`lib/action-result.ts`](../../lib/action-result.ts) et ne lève jamais d'erreur vers le navigateur : `unauthenticated`, `invalid_input` (message du champ fautif, par exemple « Nom complet : 100 caractères au maximum. »), `rate_limited` ou `internal` (message générique, erreur journalisée sans son contenu). `EmergencyCardForm` affiche `error.message`.
 
 ## Impression
 
@@ -47,5 +48,7 @@ Les éléments d'interface (navigation, footer, boutons, invitation) utilisent `
 | Fichier | Couverture |
 | --- | --- |
 | [`EmergencyCardView.test.tsx`](./EmergencyCardView.test.tsx) | Rendu de la fiche remplie et de la fiche vierge. |
-| [`actions.test.ts`](./actions.test.ts) | Session obligatoire, validation, utilisateur de la session et limite de débit par minute. |
+| [`EmergencyCardForm.test.tsx`](./EmergencyCardForm.test.tsx) | Affichage du message de chaque code d'erreur, validation avant envoi, erreur réseau. |
+| [`schemas.test.ts`](./schemas.test.ts) | Longueurs limites, nom obligatoire, champ manquant ou non textuel, téléphones, champs inconnus retirés. |
+| [`actions.test.ts`](./actions.test.ts) | Codes `unauthenticated`, `invalid_input`, `rate_limited` et `internal`, `userId` imposé par la session, journal sans donnée de la fiche. |
 | [`e2e/acces-prive.spec.ts`](../../e2e/acces-prive.spec.ts) | Fiche vierge accessible aux visiteurs, modification protégée. |

@@ -6,6 +6,8 @@ import { fakeSeizures } from "@/features/calendar/demo-data";
 import type { Seizure } from "@/features/calendar/types";
 import { SEIZURE_TYPES, SEIZURE_TRIGGERS } from "@/features/calendar/options";
 import { addSeizure, deleteSeizure, updateSeizure } from "@/features/calendar/actions";
+import { seizureInputSchema } from "@/features/calendar/schemas";
+import { firstIssueMessage } from "@/lib/action-result";
 import { dateKey, exportSeizuresPdf, formatDate } from "@/features/calendar/export-pdf";
 import { subtractMonths } from "@/features/calendar/period";
 import Dialog from "@/components/ui/Dialog";
@@ -118,7 +120,14 @@ export default function SeizureCalendar({
     setError("");
 
     const input = { date: selected, time, type, duration, trigger };
-    const normalized = { ...input, duration: duration.trim() || "Non précisée" };
+    // Même schéma que le serveur : erreur affichée sans aller-retour, durée normalisée
+    const parsed = seizureInputSchema.safeParse(input);
+    if (!parsed.success) {
+      setError(firstIssueMessage(parsed.error));
+      setSaving(false);
+      return;
+    }
+    const normalized: Seizure = parsed.data;
 
     try {
       if (editing) {
@@ -126,21 +135,22 @@ export default function SeizureCalendar({
         let updated: Seizure = normalized;
         if (isPersonal && target.id) {
           const result = await updateSeizure(target.id, input);
-          // Refus attendu (limite atteinte) : on garde le formulaire ouvert avec le message
-          if (!result.ok) return setError(result.error);
-          updated = result.seizure;
+          // Refus (session, validation, crise introuvable, limite…) : formulaire gardé ouvert
+          if (!result.ok) return setError(result.error.message);
+          updated = result.data;
         }
         setSeizures((prev) => prev.map((s) => (s === target ? updated : s)));
       } else if (isPersonal) {
         const result = await addSeizure(input);
-        if (!result.ok) return setError(result.error);
-        setSeizures((prev) => [...prev, result.seizure]);
+        if (!result.ok) return setError(result.error.message);
+        setSeizures((prev) => [...prev, result.data]);
       } else {
         setSeizures((prev) => [...prev, normalized]);
       }
       setDuration("");
       closeForm();
     } catch {
+      // Erreur réseau : l'action n'a pas pu répondre
       setError("Impossible d'enregistrer la crise. Réessaie.");
     } finally {
       setSaving(false);
@@ -160,7 +170,8 @@ export default function SeizureCalendar({
 
     try {
       if (isPersonal && target.id) {
-        await deleteSeizure(target.id);
+        const result = await deleteSeizure(target.id);
+        if (!result.ok) return setError(result.error.message);
       }
       setSeizures((prev) => prev.filter((s) => s !== target));
     } catch {

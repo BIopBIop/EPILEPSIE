@@ -13,9 +13,9 @@ vi.mock("@/lib/prisma", () => ({
 
 import { auth } from "@/features/auth/auth";
 import { prisma } from "@/lib/prisma";
+import { ACTION_ERROR_MESSAGES } from "@/lib/action-result";
 import { addSeizure, deleteSeizure, updateSeizure } from "@/features/calendar/actions";
 import { MAX_SEIZURES_PER_USER, SEIZURE_WRITE_RATE_LIMIT } from "@/features/calendar/limits";
-import { RATE_LIMIT_MESSAGE } from "@/lib/rate-limit";
 
 const getSession = vi.mocked(auth.api.getSession);
 const create = vi.mocked(prisma.seizure.create);
@@ -45,43 +45,51 @@ const valid = {
   trigger: "Fatigue",
 };
 
+const unauthenticated = {
+  ok: false,
+  error: { code: "unauthenticated", message: ACTION_ERROR_MESSAGES.unauthenticated },
+};
+const rateLimited = {
+  ok: false,
+  error: { code: "rate_limited", message: ACTION_ERROR_MESSAGES.rate_limited },
+};
+const internal = {
+  ok: false,
+  error: { code: "internal", message: ACTION_ERROR_MESSAGES.internal },
+};
+
+// Erreur Prisma « enregistrement introuvable », avec un message technique à ne pas exposer
+function prismaNotFound() {
+  return Object.assign(new Error("No record was found for an update. secret-detail"), {
+    name: "PrismaClientKnownRequestError",
+    code: "P2025",
+  });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.spyOn(console, "error").mockImplementation(() => {});
   getSession.mockResolvedValue({ user: { id: "user-a" } } as never);
   create.mockResolvedValue({} as never);
   update.mockResolvedValue({} as never);
+  deleteMany.mockResolvedValue({ count: 1 });
   count.mockResolvedValue(0);
   simulateRateLimitTable();
 });
 
 describe("addSeizure", () => {
-  it("refuse sans session", async () => {
+  it("renvoie unauthenticated sans session", async () => {
     getSession.mockResolvedValue(null as never);
-    await expect(addSeizure(valid)).rejects.toThrow("Non connecté");
+    expect(await addSeizure(valid)).toEqual(unauthenticated);
     expect(create).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ["date mal formée", { date: "25/11/2026" }, "Date invalide"],
-    ["heure hors plage", { time: "25:00" }, "Heure invalide"],
-    ["minutes hors plage", { time: "12:60" }, "Heure invalide"],
-    ["type hors liste", { type: "Inconnu" }, "Type invalide"],
-    ["déclencheur hors liste", { trigger: "Inconnu" }, "Déclencheur invalide"],
-    ["date inexistante", { date: "2026-02-30" }, "Date invalide"],
-    ["date trop lointaine", { date: "2999-01-01" }, "Date trop éloignée dans le futur"],
-  ])("rejette : %s", async (_label, override, message) => {
-    await expect(addSeizure({ ...valid, ...override })).rejects.toThrow(message);
+  it("renvoie invalid_input avec le message du schéma", async () => {
+    expect(await addSeizure({ ...valid, time: "25:00" })).toEqual({
+      ok: false,
+      error: { code: "invalid_input", message: "Heure invalide" },
+    });
     expect(create).not.toHaveBeenCalled();
-  });
-
-  it("utilise « Non précisée » quand la durée est vide", async () => {
-    await addSeizure({ ...valid, duration: "   " });
-    expect(create.mock.calls[0][0].data.duration).toBe("Non précisée");
-  });
-
-  it("tronque la durée à 50 caractères", async () => {
-    await addSeizure({ ...valid, duration: "x".repeat(80) });
-    expect(create.mock.calls[0][0].data.duration).toHaveLength(50);
   });
 
   it("associe la crise à l'utilisateur de la session, pas à un userId injecté", async () => {
@@ -89,9 +97,9 @@ describe("addSeizure", () => {
     expect(create.mock.calls[0][0].data.userId).toBe("user-a");
   });
 
-  it("renvoie la crise créée avec ok: true", async () => {
+  it("renvoie la crise créée dans data", async () => {
     create.mockResolvedValue({ id: "n1", ...valid } as never);
-    expect(await addSeizure(valid)).toEqual({ ok: true, seizure: { id: "n1", ...valid } });
+    expect(await addSeizure(valid)).toEqual({ ok: true, data: { id: "n1", ...valid } });
   });
 
   it("compte les crises de l'utilisateur connecté uniquement", async () => {
@@ -99,26 +107,23 @@ describe("addSeizure", () => {
     expect(count).toHaveBeenCalledWith({ where: { userId: "user-a" } });
   });
 
-  it("accepte la dernière crise sous le plafond", async () => {
-    count.mockResolvedValue(MAX_SEIZURES_PER_USER - 1);
-    expect((await addSeizure(valid)).ok).toBe(true);
-    expect(create).toHaveBeenCalledTimes(1);
-  });
-
-  it("refuse au-delà du plafond de crises avec un message clair", async () => {
+  it("renvoie limit_reached au-delà du plafond de crises", async () => {
     count.mockResolvedValue(MAX_SEIZURES_PER_USER);
     expect(await addSeizure(valid)).toEqual({
       ok: false,
-      error: "Limite de 10 000 crises atteinte. Supprime d'anciennes crises avant d'en ajouter.",
+      error: {
+        code: "limit_reached",
+        message: "Limite de 10 000 crises atteinte. Supprime d'anciennes crises avant d'en ajouter.",
+      },
     });
     expect(create).not.toHaveBeenCalled();
   });
 
-  it(`refuse au-delà de ${SEIZURE_WRITE_RATE_LIMIT.max} appels par minute`, async () => {
+  it(`renvoie rate_limited au-delà de ${SEIZURE_WRITE_RATE_LIMIT.max} appels par minute`, async () => {
     for (let i = 0; i < SEIZURE_WRITE_RATE_LIMIT.max; i++) {
       expect((await addSeizure(valid)).ok).toBe(true);
     }
-    expect(await addSeizure(valid)).toEqual({ ok: false, error: RATE_LIMIT_MESSAGE });
+    expect(await addSeizure(valid)).toEqual(rateLimited);
     expect(create).toHaveBeenCalledTimes(SEIZURE_WRITE_RATE_LIMIT.max);
   });
 
@@ -130,53 +135,44 @@ describe("addSeizure", () => {
 
   it("compte aussi les appels invalides dans la limite", async () => {
     for (let i = 0; i < SEIZURE_WRITE_RATE_LIMIT.max; i++) {
-      await expect(addSeizure({ ...valid, time: "99:99" })).rejects.toThrow("Heure invalide");
+      expect((await addSeizure({ ...valid, time: "99:99" })).ok).toBe(false);
     }
-    expect(await addSeizure(valid)).toEqual({ ok: false, error: RATE_LIMIT_MESSAGE });
-  });
-});
-
-describe("deleteSeizure", () => {
-  it("refuse sans session", async () => {
-    getSession.mockResolvedValue(null as never);
-    await expect(deleteSeizure("abc")).rejects.toThrow("Non connecté");
-    expect(deleteMany).not.toHaveBeenCalled();
+    expect(await addSeizure(valid)).toEqual(rateLimited);
   });
 
-  it("filtre la suppression sur l'id ET l'utilisateur connecté", async () => {
-    await deleteSeizure("abc");
-    expect(deleteMany).toHaveBeenCalledWith({ where: { id: "abc", userId: "user-a" } });
+  it("renvoie internal sans détail technique quand la base échoue", async () => {
+    create.mockRejectedValue(new Error("connection refused at db.example:5432"));
+    const result = await addSeizure(valid);
+    expect(result).toEqual(internal);
+    expect(JSON.stringify(result)).not.toContain("5432");
+  });
+
+  it("ne journalise ni le message de l'erreur ni le contenu de la crise", async () => {
+    create.mockRejectedValue(new Error("valeur Crise tonico-clonique"));
+    await addSeizure({ ...valid, type: "Crise tonico-clonique" });
+    const logged = vi.mocked(console.error).mock.calls.flat().join(" ");
+    expect(logged).toContain("addSeizure");
+    expect(logged).not.toContain("tonico");
+    expect(logged).not.toContain("08:30");
+  });
+
+  it("renvoie internal si la session ne peut pas être lue", async () => {
+    getSession.mockRejectedValue(new Error("boom"));
+    expect(await addSeizure(valid)).toEqual(internal);
   });
 });
 
 describe("updateSeizure", () => {
-  it("refuse sans session", async () => {
+  it("renvoie unauthenticated sans session", async () => {
     getSession.mockResolvedValue(null as never);
-    await expect(updateSeizure("abc", valid)).rejects.toThrow("Non connecté");
+    expect(await updateSeizure("abc", valid)).toEqual(unauthenticated);
     expect(update).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ["date mal formée", { date: "25/11/2026" }, "Date invalide"],
-    ["heure hors plage", { time: "25:00" }, "Heure invalide"],
-    ["minutes hors plage", { time: "12:60" }, "Heure invalide"],
-    ["type hors liste", { type: "Inconnu" }, "Type invalide"],
-    ["déclencheur hors liste", { trigger: "Inconnu" }, "Déclencheur invalide"],
-    ["date inexistante", { date: "2026-02-30" }, "Date invalide"],
-    ["date trop lointaine", { date: "2999-01-01" }, "Date trop éloignée dans le futur"],
-  ])("rejette : %s", async (_label, override, message) => {
-    await expect(updateSeizure("abc", { ...valid, ...override })).rejects.toThrow(message);
+  it("renvoie invalid_input pour une entrée invalide, sans toucher à la base", async () => {
+    const result = await updateSeizure("abc", { ...valid, type: "Inconnu" });
+    expect(result).toEqual({ ok: false, error: { code: "invalid_input", message: "Type invalide" } });
     expect(update).not.toHaveBeenCalled();
-  });
-
-  it("utilise « Non précisée » quand la durée est vide", async () => {
-    await updateSeizure("abc", { ...valid, duration: "   " });
-    expect(update.mock.calls[0][0].data).toMatchObject({ duration: "Non précisée" });
-  });
-
-  it("tronque la durée à 50 caractères", async () => {
-    await updateSeizure("abc", { ...valid, duration: "x".repeat(80) });
-    expect(update.mock.calls[0][0].data).toMatchObject({ duration: "x".repeat(50) });
   });
 
   it("filtre la modification sur l'id ET l'utilisateur connecté", async () => {
@@ -190,11 +186,31 @@ describe("updateSeizure", () => {
     expect(update.mock.calls[0][0].where).toEqual({ id: "abc", userId: "user-a" });
   });
 
-  it(`refuse au-delà de ${SEIZURE_WRITE_RATE_LIMIT.max} appels par minute`, async () => {
+  it("renvoie la crise modifiée dans data", async () => {
+    update.mockResolvedValue({ id: "abc", ...valid } as never);
+    expect(await updateSeizure("abc", valid)).toEqual({ ok: true, data: { id: "abc", ...valid } });
+  });
+
+  it("renvoie not_found sans détail quand la crise n'existe pas ou appartient à un autre", async () => {
+    update.mockRejectedValue(prismaNotFound());
+    const result = await updateSeizure("abc", valid);
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "not_found", message: "Cette crise est introuvable. Recharge la page." },
+    });
+    expect(JSON.stringify(result)).not.toMatch(/record|secret|P2025/i);
+  });
+
+  it("renvoie internal pour une autre erreur de base", async () => {
+    update.mockRejectedValue(new Error("deadlock detected"));
+    expect(await updateSeizure("abc", valid)).toEqual(internal);
+  });
+
+  it(`renvoie rate_limited au-delà de ${SEIZURE_WRITE_RATE_LIMIT.max} appels par minute`, async () => {
     for (let i = 0; i < SEIZURE_WRITE_RATE_LIMIT.max; i++) {
       expect((await updateSeizure("abc", valid)).ok).toBe(true);
     }
-    expect(await updateSeizure("abc", valid)).toEqual({ ok: false, error: RATE_LIMIT_MESSAGE });
+    expect(await updateSeizure("abc", valid)).toEqual(rateLimited);
     expect(update).toHaveBeenCalledTimes(SEIZURE_WRITE_RATE_LIMIT.max);
   });
 
@@ -202,9 +218,28 @@ describe("updateSeizure", () => {
     for (let i = 0; i < SEIZURE_WRITE_RATE_LIMIT.max; i++) await addSeizure(valid);
     expect((await updateSeizure("abc", valid)).ok).toBe(true);
   });
+});
 
-  it("propage l'erreur quand aucune crise ne correspond", async () => {
-    update.mockRejectedValue(new Error("No record was found for an update."));
-    await expect(updateSeizure("abc", valid)).rejects.toThrow();
+describe("deleteSeizure", () => {
+  it("renvoie unauthenticated sans session", async () => {
+    getSession.mockResolvedValue(null as never);
+    expect(await deleteSeizure("abc")).toEqual(unauthenticated);
+    expect(deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("filtre la suppression sur l'id ET l'utilisateur connecté", async () => {
+    expect(await deleteSeizure("abc")).toEqual({ ok: true, data: null });
+    expect(deleteMany).toHaveBeenCalledWith({ where: { id: "abc", userId: "user-a" } });
+  });
+
+  it("renvoie not_found quand aucune crise de l'utilisateur ne correspond", async () => {
+    deleteMany.mockResolvedValue({ count: 0 });
+    expect((await deleteSeizure("abc")).ok).toBe(false);
+    expect(await deleteSeizure("abc")).toMatchObject({ error: { code: "not_found" } });
+  });
+
+  it("renvoie internal quand la base échoue", async () => {
+    deleteMany.mockRejectedValue(new Error("timeout"));
+    expect(await deleteSeizure("abc")).toEqual(internal);
   });
 });

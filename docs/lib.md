@@ -12,7 +12,11 @@ lib/
 ├─ email.test.ts
 ├─ rate-limit.ts   # Limite de débit des Server Actions, stockée en base
 ├─ rate-limit.test.ts
-└─ rate-limit.integration.test.ts
+├─ rate-limit.integration.test.ts
+├─ action-result.ts # Type de résultat unique des Server Actions (importable côté client)
+├─ action-result.test.ts
+├─ run-action.ts   # Conversion des erreurs inattendues en code « internal »
+└─ run-action.test.ts
 ```
 
 ## Client Prisma
@@ -67,10 +71,11 @@ Pendant les tests E2E, `RESEND_API_KEY` et `EMAIL_FROM` sont vidés : aucun vrai
 Le fichier [`rate-limit.ts`](../lib/rate-limit.ts) compte les appels d'une action par utilisateur dans la table `ActionRateLimit`.
 
 ```ts
-import { consumeRateLimit, RATE_LIMIT_MESSAGE } from "@/lib/rate-limit";
+import { consumeRateLimit } from "@/lib/rate-limit";
+import { fail } from "@/lib/action-result";
 
 if (!(await consumeRateLimit(userId, "addSeizure", { max: 30, windowSeconds: 60 }))) {
-  return { ok: false, error: RATE_LIMIT_MESSAGE };
+  return fail("rate_limited");
 }
 ```
 
@@ -78,6 +83,32 @@ if (!(await consumeRateLimit(userId, "addSeizure", { max: 30, windowSeconds: 60 
 - Une seule requête SQL lit et met à jour le compteur, avec l'horloge de la base : le résultat reste correct avec des appels simultanés et plusieurs instances serverless.
 - `userId` doit venir de la session serveur. Les compteurs sont supprimés en cascade avec le compte.
 - Les valeurs des limites restent dans la feature concernée (`features/*/limits.ts`).
+
+## Résultat des Server Actions
+
+Le fichier [`action-result.ts`](../lib/action-result.ts) définit le type unique renvoyé par les Server Actions du calendrier et de la fiche d'urgence. Il n'a aucune dépendance serveur : les Client Components peuvent l'importer.
+
+```ts
+type ActionResult<T = null> =
+  | { ok: true; data: T }
+  | { ok: false; error: { code: ActionErrorCode; message: string } };
+```
+
+- Codes : `unauthenticated`, `invalid_input`, `not_found`, `rate_limited`, `limit_reached`, `internal`.
+- `ok(data)` et `fail(code, message?)` construisent le résultat. Sans message, `fail` utilise le message français générique de `ACTION_ERROR_MESSAGES`.
+- `firstIssueMessage(error)` renvoie le premier message d'une erreur Zod, avec un repli générique.
+
+Le fichier [`run-action.ts`](../lib/run-action.ts) exporte `runAction(nom, corps)`, qui enveloppe le corps d'une Server Action : toute erreur levée (Prisma, réseau, bug) devient `fail("internal")`. Le journal contient uniquement le nom de l'action et le type de l'erreur (`name` et `code` Prisma), jamais son message ni les entrées, qui peuvent contenir des données médicales.
+
+```ts
+export async function deleteSeizure(id: string): Promise<ActionResult> {
+  return runAction("deleteSeizure", async () => {
+    const userId = await sessionUserId();
+    if (!userId) return fail("unauthenticated");
+    return removeSeizure(prismaSeizureRepository, userId, id);
+  });
+}
+```
 
 ## Variables d'environnement
 

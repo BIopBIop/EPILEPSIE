@@ -7,10 +7,13 @@ Cette feature regroupe le calendrier de suivi des crises d'épilepsie, la persis
 | Fichier | Rôle |
 | --- | --- |
 | [`SeizureCalendar.tsx`](../features/calendar/SeizureCalendar.tsx) | Client Component d'affichage et d'interaction avec le calendrier. |
-| [`actions.ts`](../features/calendar/actions.ts) | Server Actions `addSeizure`, `updateSeizure` et `deleteSeizure`. |
-| [`validate-date.ts`](../features/calendar/validate-date.ts) | `isValidDateKey` et `assertValidSeizureDate` : date existante, année ≥ 1900, au plus 1 jour dans le futur. |
+| [`actions.ts`](../features/calendar/actions.ts) | Server Actions `addSeizure`, `updateSeizure` et `deleteSeizure` : session, limite de débit, puis appel de la logique métier. Renvoient un `ActionResult`. |
+| [`service.ts`](../features/calendar/service.ts) | Logique métier sans Next.js ni Prisma : `createSeizure`, `editSeizure`, `removeSeizure` et le contrat `SeizureRepository`. |
+| [`repository.ts`](../features/calendar/repository.ts) | Accès aux données : `prismaSeizureRepository`, requêtes toujours filtrées par `userId`. |
+| [`schemas.ts`](../features/calendar/schemas.ts) | Schémas Zod `seizureInputSchema` et `seizureIdSchema`, partagés par le formulaire et le serveur. |
+| [`validate-date.ts`](../features/calendar/validate-date.ts) | `isValidDateKey` et `isWithinFutureLimit` : date existante, année ≥ 1900, au plus 1 jour dans le futur. |
 | [`period.ts`](../features/calendar/period.ts) | `subtractMonths` : calcul des périodes d'export sans débordement de fin de mois. |
-| [`types.ts`](../features/calendar/types.ts) | Type partagé `Seizure` et résultat des actions d'écriture `SeizureActionResult`. |
+| [`types.ts`](../features/calendar/types.ts) | Type partagé `Seizure`. |
 | [`limits.ts`](../features/calendar/limits.ts) | Plafond de crises par utilisateur (`MAX_SEIZURES_PER_USER`) et limite de débit des écritures (`SEIZURE_WRITE_RATE_LIMIT`). |
 | [`options.ts`](../features/calendar/options.ts) | Types de crises (`SEIZURE_TYPES`) et déclencheurs (`SEIZURE_TRIGGERS`) proposés et acceptés. |
 | [`demo-data.ts`](../features/calendar/demo-data.ts) | Données fictives utilisées sur la page d'accueil. |
@@ -55,12 +58,38 @@ type Seizure = {
 - **Modification** : le bouton « Modifier » d'une crise ouvre le même formulaire, pré-rempli. L'heure, le type, la durée et le déclencheur sont modifiables ; la date ne l'est pas. Changer de jour ou de mois, ou cliquer sur « Annuler », abandonne la modification.
 - **Suppression** : le bouton « Supprimer » ouvre une fenêtre de confirmation basée sur le composant partagé [`Dialog`](../components/ui/Dialog.tsx), avec « Annuler » focalisé par défaut.
 
-La validation est centralisée dans `validateInput` (`actions.ts`) et partagée par l'ajout et la modification :
+## Validation et résultat des actions
 
-- date valide via `assertValidSeizureDate` ;
+La validation est décrite une seule fois, par le schéma Zod `seizureInputSchema` ([`schemas.ts`](../features/calendar/schemas.ts)) :
+
+- date valide (`isValidDateKey`) et au plus 1 jour dans le futur (`isWithinFutureLimit`, évalué à chaque validation) ;
 - heure au format `HH:MM` ;
 - type et déclencheur présents dans [`options.ts`](../features/calendar/options.ts) ;
-- durée tronquée à 50 caractères, « Non précisée » si vide.
+- durée nettoyée, tronquée à 50 caractères, « Non précisée » si vide ;
+- champs inconnus retirés (un `userId` injecté est ignoré).
+
+`SeizureCalendar` applique le même schéma avant l'envoi pour afficher l'erreur sans aller-retour ; le serveur le réapplique toujours.
+
+Chaque action est découpée en trois couches :
+
+| Couche | Fichier | Rôle |
+| --- | --- | --- |
+| Action | [`actions.ts`](../features/calendar/actions.ts) | Session, limite de débit, conversion de toute erreur inattendue en `internal` via [`runAction`](../lib/run-action.ts). |
+| Logique métier | [`service.ts`](../features/calendar/service.ts) | Validation Zod, plafond de crises, réponse `not_found`. Reçoit un dépôt : testable sans base. |
+| Données | [`repository.ts`](../features/calendar/repository.ts) | Requêtes Prisma filtrées par `id` + `userId`. |
+
+Toutes les actions renvoient le type unique `ActionResult` de [`lib/action-result.ts`](../lib/action-result.ts) : `{ ok: true, data }` ou `{ ok: false, error: { code, message } }`. Aucune action ne lève d'erreur vers le navigateur.
+
+| Code | Cas |
+| --- | --- |
+| `unauthenticated` | Pas de session. |
+| `invalid_input` | Entrée refusée par le schéma ; le message est celui du champ fautif (« Heure invalide »…). |
+| `not_found` | Crise inexistante ou appartenant à un autre utilisateur (même réponse, sans détail). |
+| `rate_limited` | Limite de débit atteinte. |
+| `limit_reached` | Plafond de 10 000 crises atteint. |
+| `internal` | Erreur inattendue (base de données…) : message générique, seul le type de l'erreur est journalisé. |
+
+`SeizureCalendar` affiche `error.message` et garde le formulaire ouvert (ou la crise, pour une suppression refusée).
 
 ## Sécurité des données
 
@@ -80,7 +109,7 @@ Définies dans [`limits.ts`](../features/calendar/limits.ts), vérifiées côté
 - **10 000 crises au maximum par utilisateur** : `addSeizure` compte les crises avant l'ajout ;
 - **30 appels par minute** pour `addSeizure`, et 30 pour `updateSeizure` (compteurs séparés), par utilisateur. Le compteur est stocké en base par [`lib/rate-limit.ts`](../lib/rate-limit.ts) pour être partagé entre les instances serverless.
 
-Une limite atteinte n'est pas levée comme une erreur : l'action renvoie `{ ok: false, error }`, car Next.js masque le message des erreurs levées en production. `SeizureCalendar` affiche ce message et garde le formulaire ouvert. Une entrée invalide continue de lever une erreur.
+Une limite atteinte est renvoyée avec le code `rate_limited` ou `limit_reached` (voir le tableau des codes ci-dessus).
 
 ## Export PDF
 
@@ -110,9 +139,11 @@ Le document contient un résumé (total, durée moyenne, détail par mois avec l
 
 | Fichier | Couverture |
 | --- | --- |
-| [`SeizureCalendar.test.tsx`](../features/calendar/SeizureCalendar.test.tsx) | Navigation entre les mois, compteur mensuel, ajout en mode démo et personnel. |
-| [`actions.test.ts`](../features/calendar/actions.test.ts) | Session obligatoire, normalisation de la durée, `userId` imposé par la session, plafond de crises et limite de débit par minute. |
-| [`actions.integration.test.ts`](../features/calendar/actions.integration.test.ts) | Isolation réelle des crises entre deux utilisateurs et plafond de crises sur la base de test. |
+| [`SeizureCalendar.test.tsx`](../features/calendar/SeizureCalendar.test.tsx) | Navigation entre les mois, compteur mensuel, ajout en mode démo et personnel, affichage du message de chaque code d'erreur, validation avant envoi. |
+| [`schemas.test.ts`](../features/calendar/schemas.test.ts) | Valeurs limites, champs manquants, valeurs hors liste, normalisation de la durée et retrait des champs inconnus. |
+| [`service.test.ts`](../features/calendar/service.test.ts) | Logique métier avec un dépôt en mémoire : `not_found` pour la crise d'un autre utilisateur, plafond, validation. |
+| [`actions.test.ts`](../features/calendar/actions.test.ts) | Codes `unauthenticated`, `invalid_input`, `not_found`, `rate_limited`, `limit_reached` et `internal` sans détail technique ni contenu médical journalisé ; `userId` imposé par la session. |
+| [`actions.integration.test.ts`](../features/calendar/actions.integration.test.ts) | Isolation réelle des crises entre deux utilisateurs (`not_found`), plafond de crises sur la base de test. |
 | [`validate-date.test.ts`](../features/calendar/validate-date.test.ts), [`period.test.ts`](../features/calendar/period.test.ts) | Dates invalides, tolérance de fuseau, fins de mois et années bissextiles. |
 | [`export-pdf.test.ts`](../features/calendar/export-pdf.test.ts), [`count-by.test.ts`](../features/calendar/count-by.test.ts) | Résumé du PDF et comptages. |
 | [`e2e/calendrier.spec.ts`](../e2e/calendrier.spec.ts), [`e2e/export-pdf.spec.ts`](../e2e/export-pdf.spec.ts) | Persistance, modification, suppression, isolation entre comptes et téléchargement du PDF. |

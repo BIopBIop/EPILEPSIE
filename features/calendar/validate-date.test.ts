@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { assertValidSeizureDate, isValidDateKey } from "@/features/calendar/validate-date";
+import { isValidDateKey, isWithinFutureLimit } from "@/features/calendar/validate-date";
 
 describe("isValidDateKey", () => {
   it.each(["2026-02-28", "2028-02-29", "2026-12-31", "1900-01-01"])("accepte %s", (key) => {
@@ -22,40 +22,30 @@ describe("isValidDateKey", () => {
   });
 });
 
-describe("assertValidSeizureDate", () => {
+describe("isWithinFutureLimit", () => {
   afterEach(() => vi.useRealTimers());
 
   // Midi UTC le 26 novembre 2026
   const NOW = new Date("2026-11-26T12:00:00Z");
 
   it("accepte aujourd'hui et le passé", () => {
-    expect(() => assertValidSeizureDate("2026-11-26", NOW)).not.toThrow();
-    expect(() => assertValidSeizureDate("2020-01-01", NOW)).not.toThrow();
+    expect(isWithinFutureLimit("2026-11-26", NOW)).toBe(true);
+    expect(isWithinFutureLimit("2020-01-01", NOW)).toBe(true);
   });
 
   it("tolère demain (décalage de fuseau horaire)", () => {
-    expect(() => assertValidSeizureDate("2026-11-27", NOW)).not.toThrow();
+    expect(isWithinFutureLimit("2026-11-27", NOW)).toBe(true);
   });
 
   it("refuse après-demain et au-delà", () => {
-    expect(() => assertValidSeizureDate("2026-11-28", NOW)).toThrow(
-      "Date trop éloignée dans le futur",
-    );
-    expect(() => assertValidSeizureDate("2999-01-01", NOW)).toThrow(
-      "Date trop éloignée dans le futur",
-    );
-  });
-
-  it("refuse une date inexistante avec « Date invalide »", () => {
-    expect(() => assertValidSeizureDate("2026-02-30", NOW)).toThrow("Date invalide");
-    expect(() => assertValidSeizureDate("2026-13-01", NOW)).toThrow("Date invalide");
-    expect(() => assertValidSeizureDate("2027-02-29", NOW)).toThrow("Date invalide");
+    expect(isWithinFutureLimit("2026-11-28", NOW)).toBe(false);
+    expect(isWithinFutureLimit("2999-01-01", NOW)).toBe(false);
   });
 
   it("utilise la date courante par défaut", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
-    expect(() => assertValidSeizureDate("2026-11-28")).toThrow();
-    expect(() => assertValidSeizureDate("2026-11-27")).not.toThrow();
+    expect(isWithinFutureLimit("2026-11-28")).toBe(false);
+    expect(isWithinFutureLimit("2026-11-27")).toBe(true);
   });
 });

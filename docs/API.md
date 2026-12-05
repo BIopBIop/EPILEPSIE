@@ -8,6 +8,27 @@
 
 Les handlers sont créés avec `toNextJsHandler(auth)` dans [`../app/api/auth/[...all]/route.ts`](../app/api/auth/[...all]/route.ts). Ils gèrent les opérations d'inscription, de connexion, de session et de déconnexion.
 
+## Résultat commun des Server Actions
+
+Les actions du calendrier et de la fiche d'urgence renvoient toutes le type `ActionResult` de [`../lib/action-result.ts`](../lib/action-result.ts) et ne lèvent jamais d'erreur vers le navigateur :
+
+```ts
+type ActionResult<T = null> =
+  | { ok: true; data: T }
+  | { ok: false; error: { code: ActionErrorCode; message: string } };
+```
+
+| Code | Cas | Message |
+| --- | --- | --- |
+| `unauthenticated` | Pas de session serveur. | « Ta session a expiré… » |
+| `invalid_input` | Entrée refusée par le schéma Zod. | Message du champ fautif, en français. |
+| `not_found` | Crise inexistante ou appartenant à un autre utilisateur. | Identique dans les deux cas, sans détail. |
+| `rate_limited` | Limite de débit atteinte. | « Trop de demandes en peu de temps… » |
+| `limit_reached` | Plafond de 10 000 crises atteint. | « Limite de 10 000 crises atteinte… » |
+| `internal` | Erreur inattendue (Prisma, réseau, bug). | Générique ; seuls le nom de l'action et le type de l'erreur sont journalisés. |
+
+Chaque action suit le même découpage : **action** (`actions.ts` : session, limite de débit, [`runAction`](../lib/run-action.ts)), **logique métier** (`service.ts` : validation Zod et règles, testable sans base) et **données** (`repository.ts` : Prisma, filtre `userId`). Les schémas Zod (`schemas.ts`) sont partagés avec les formulaires, qui les appliquent avant l'envoi ; le serveur les réapplique toujours.
+
 ## Server Actions du calendrier
 
 Les actions suivantes ne sont pas des endpoints REST publics. Elles sont appelées depuis le composant client via le mécanisme Server Actions de Next.js.
@@ -16,7 +37,7 @@ Les actions suivantes ne sont pas des endpoints REST publics. Elles sont appelé
 
 Fichier : [`../features/calendar/actions.ts`](../features/calendar/actions.ts)
 
-Entrée :
+Entrée (schéma `seizureInputSchema` de [`../features/calendar/schemas.ts`](../features/calendar/schemas.ts)) :
 
 ```ts
 {
@@ -28,49 +49,36 @@ Entrée :
 }
 ```
 
-Sortie :
-
-```ts
-{ ok: true; seizure: Seizure } | { ok: false; error: string }
-```
+Sortie : `ActionResult<Seizure>`.
 
 Comportement :
 
-1. vérifie la session ;
-2. applique la limite de débit (30 appels par minute) ;
-3. valide la date au format `AAAA-MM-JJ` ;
-4. valide l'heure au format `HH:MM` ;
-5. vérifie le type et le déclencheur dans les options autorisées ;
-6. limite la durée à 50 caractères ;
-7. refuse l'ajout si l'utilisateur a déjà 10 000 crises ;
-8. associe la crise à l'utilisateur connecté ;
-9. renvoie la crise créée.
-
-Une entrée invalide lève une erreur. Une limite atteinte est **renvoyée** (`ok: false`) et non levée : Next.js masque le message des erreurs levées en production, et l'utilisateur doit voir pourquoi son enregistrement est refusé.
+1. vérifie la session (`unauthenticated`) ;
+2. applique la limite de débit de 30 appels par minute (`rate_limited`) ;
+3. valide l'entrée avec `seizureInputSchema` (`invalid_input`) : date `AAAA-MM-JJ` existante et au plus 1 jour dans le futur, heure `HH:MM`, type et déclencheur dans les options autorisées, durée tronquée à 50 caractères ;
+4. refuse l'ajout si l'utilisateur a déjà 10 000 crises (`limit_reached`) ;
+5. associe la crise à l'utilisateur connecté ;
+6. renvoie la crise créée dans `data`.
 
 ### `updateSeizure`
 
-Entrée : `id: string` et le même objet que `addSeizure`. Même sortie que `addSeizure`.
+Entrée : `id: string` et le même objet que `addSeizure`. Sortie : `ActionResult<Seizure>`.
 
-L'action vérifie la session, applique sa propre limite de débit (30 appels par minute, compteur distinct de celui de l'ajout), valide les champs puis modifie uniquement la crise dont l'`id` et le `userId` correspondent.
+L'action vérifie la session, applique sa propre limite de débit (30 appels par minute, compteur distinct de celui de l'ajout), valide les champs puis modifie uniquement la crise dont l'`id` et le `userId` correspondent. Si aucune crise ne correspond, elle renvoie `not_found` : l'erreur Prisma `P2025` n'atteint jamais le navigateur.
 
 ### `deleteSeizure`
 
-Entrée :
+Entrée : `id: string`. Sortie : `ActionResult` (`data: null`).
 
-```ts
-id: string
-```
-
-L'action vérifie la session puis supprime uniquement la crise dont l'`id` et le `userId` correspondent. Une requête provenant d'un autre utilisateur ne doit jamais pouvoir supprimer une crise.
+L'action vérifie la session puis supprime uniquement la crise dont l'`id` et le `userId` correspondent. Si aucune crise ne correspond (inexistante ou appartenant à un autre utilisateur), elle renvoie `not_found` et rien n'est supprimé.
 
 ## Server Action de la fiche d'urgence
 
 ### `saveEmergencyCard`
 
-Fichier : [`../features/emergency/actions.ts`](../features/emergency/actions.ts). Entrée : `EmergencyCardData`. Sortie : `{ ok: true } | { ok: false; error: string }`.
+Fichier : [`../features/emergency/actions.ts`](../features/emergency/actions.ts). Entrée : `EmergencyCardData`. Sortie : `ActionResult` (`data: null`).
 
-L'action vérifie la session, applique la limite de débit (10 appels par minute), valide la longueur et le format des champs puis enregistre la fiche de l'utilisateur connecté (`upsert`).
+L'action vérifie la session, applique la limite de débit (10 appels par minute), valide la fiche avec `emergencyCardSchema` ([`../features/emergency/schemas.ts`](../features/emergency/schemas.ts) : longueurs, nom obligatoire, téléphones) puis enregistre la fiche de l'utilisateur connecté (`upsert`).
 
 ## Limites de débit et de volume
 
@@ -78,10 +86,10 @@ Ces limites protègent la base contre les écritures en rafale (script, double-c
 
 | Cible | Limite | Clé | Réponse en cas de dépassement |
 | --- | --- | --- | --- |
-| `addSeizure` | 30 appels par minute | utilisateur de la session | `{ ok: false, error: "Trop de demandes en peu de temps…" }` |
+| `addSeizure` | 30 appels par minute | utilisateur de la session | `{ ok: false, error: { code: "rate_limited", message: "Trop de demandes en peu de temps…" } }` |
 | `updateSeizure` | 30 appels par minute | utilisateur de la session | idem |
 | `saveEmergencyCard` | 10 appels par minute | utilisateur de la session | idem |
-| Crises par utilisateur | 10 000 au maximum | utilisateur de la session | `{ ok: false, error: "Limite de 10 000 crises atteinte…" }` |
+| Crises par utilisateur | 10 000 au maximum | utilisateur de la session | `{ ok: false, error: { code: "limit_reached", message: "Limite de 10 000 crises atteinte…" } }` |
 | `/api/auth/sign-in/*` | 5 requêtes par minute | IP + route | HTTP `429` avec l'en-tête `X-Retry-After` |
 | `/api/auth/sign-up/*`, `/change-password`, `/change-email` | 3 requêtes par 10 s (règle par défaut de Better Auth) | IP + route | HTTP `429` |
 | `/api/auth/request-password-reset`, `/send-verification-email` | 3 requêtes par minute (règle par défaut de Better Auth) | IP + route | HTTP `429` |
@@ -129,7 +137,7 @@ Le fichier [`../proxy.ts`](../proxy.ts) contrôle la présence du cookie de sess
 ## Ajouter une nouvelle API
 
 1. Déterminer si un Server Action suffit ou si une route HTTP est nécessaire.
-2. Définir une entrée typée et la valider côté serveur.
+2. Définir l'entrée par un schéma Zod partagé et la valider côté serveur ; renvoyer un `ActionResult`.
 3. Vérifier la session et le propriétaire des données.
 4. Ne renvoyer que les champs nécessaires.
 5. Ajouter la fonction dans [`functions.md`](./functions.md).
