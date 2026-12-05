@@ -133,7 +133,8 @@ describe("ajout d'un email plus tard", () => {
     // Le compte a maintenant un vrai email : /change-email est refusé
     const again = await post("/change-email", { newEmail: `autre-${newEmail}` }, cookie);
     expect(again.status).toBe(403);
-  });
+    // Huit requêtes avec hachage de mot de passe et latence de Neon : plus que les 5 s par défaut
+  }, 30_000);
 
   it("refuse /change-email pour un compte inscrit avec un email", async () => {
     // EMAIL a été créé non vérifié plus haut ; on le vérifie pour pouvoir se connecter
@@ -141,5 +142,5 @@ describe("ajout d'un email plus tard", () => {
     const cookie = cookieOf(await post("/sign-in/email", { email: EMAIL, password: PASSWORD }));
     expect((await post("/change-email", { newEmail: `pirate-${RUN}@test.local` }, cookie)).status).toBe(403);
     expect((await prisma.user.findUniqueOrThrow({ where: { email: EMAIL } })).email).toBe(EMAIL);
-  });
+  }, 15_000);
 });
