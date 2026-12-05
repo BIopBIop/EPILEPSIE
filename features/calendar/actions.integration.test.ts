@@ -17,9 +17,11 @@ const USERS = ["test-user-a", "test-user-b"];
 const input = {
   date: "2026-11-25",
   time: "08:30",
-  type: "Absence",
+  timeZone: "Europe/Paris",
+  type: "ABSENCE" as const,
   durationSeconds: 20,
-  trigger: "Fatigue",
+  triggers: ["FATIGUE" as const],
+  notes: null,
 };
 
 // Crée une crise au nom de l'utilisateur et renvoie son id
@@ -82,35 +84,79 @@ describe("modification des crises", () => {
 
     connectedAs("test-user-b");
     // Même réponse qu'une crise inexistante : aucun détail ni erreur Prisma
-    expect(await updateSeizure(id, { ...input, type: "Myoclonie" })).toEqual({
+    expect(await updateSeizure(id, { ...input, type: "MYOCLONIC" })).toEqual({
       ok: false,
       error: { code: "not_found", message: "Cette crise est introuvable. Recharge la page." },
     });
 
     const row = await prisma.seizure.findUnique({ where: { id } });
-    expect(row?.type).toBe("Absence");
+    expect(row?.type).toBe("ABSENCE");
     expect(row?.userId).toBe("test-user-a");
   });
 
   it("l'utilisateur A peut modifier sa propre crise", async () => {
     const id = await createSeizureAs("test-user-a");
 
-    const updated = await updateSeizure(id, { ...input, type: "Myoclonie", durationSeconds: 45 });
+    const updated = await updateSeizure(id, {
+      ...input,
+      type: "MYOCLONIC",
+      durationSeconds: 45,
+      triggers: ["STRESS", "FATIGUE"],
+      notes: "Note fictive",
+    });
 
-    expect(updated.ok && updated.data.type).toBe("Myoclonie");
+    expect(updated.ok && updated.data.type).toBe("MYOCLONIC");
     const row = await prisma.seizure.findUnique({ where: { id } });
-    expect(row?.type).toBe("Myoclonie");
-    expect(row?.duration).toBe("45 s");
+    expect(row?.type).toBe("MYOCLONIC");
     expect(row?.durationSeconds).toBe(45);
+    expect(row?.triggers).toEqual(["FATIGUE", "STRESS"]);
+    expect(row?.notes).toBe("Note fictive");
     expect(row?.userId).toBe("test-user-a");
   });
 
-  it("enregistre les secondes et génère le texte affiché, sans tenir compte d'un texte envoyé", async () => {
-    const id = await createSeizureAs("test-user-a", { durationSeconds: 90, duration: "30 seccc" });
+  it("enregistre l'instant, le fuseau et les codes, sans aucune colonne de l'ancien format", async () => {
+    const id = await createSeizureAs("test-user-a", { durationSeconds: 90, duration: "30 seccc", trigger: "Stress" });
 
     const row = await prisma.seizure.findUnique({ where: { id } });
-    expect(row?.durationSeconds).toBe(90);
-    expect(row?.duration).toBe("1 min 30 s");
+    expect(row).toMatchObject({
+      occurredAt: new Date("2026-11-25T07:30:00.000Z"),
+      timeZone: "Europe/Paris",
+      type: "ABSENCE",
+      durationSeconds: 90,
+      triggers: ["FATIGUE"],
+      notes: null,
+      legacyDate: null,
+      legacyTime: null,
+      legacyType: null,
+      legacyDuration: null,
+      legacyTrigger: null,
+    });
+  });
+
+  it("renvoie la date et l'heure locales calculées à partir de l'instant enregistré", async () => {
+    connectedAs("test-user-a");
+    const result = await addSeizure({ ...input, date: "2026-07-01", time: "00:15", timeZone: "Asia/Tokyo" });
+    expect(result.ok && [result.data.date, result.data.time, result.data.timeZone]).toEqual([
+      "2026-07-01",
+      "00:15",
+      "Asia/Tokyo",
+    ]);
+    // 00:15 à Tokyo (+09:00) = 15:15 UTC la veille
+    expect(result.ok && result.data.occurredAt).toBe("2026-06-30T15:15:00.000Z");
+  });
+
+  it("une modification efface les anciennes colonnes d'une crise convertie", async () => {
+    const id = await createSeizureAs("test-user-a");
+    // Crise telle qu'après la migration : anciennes colonnes encore remplies
+    await prisma.seizure.update({
+      where: { id },
+      data: { legacyDate: "2026-11-25", legacyTime: "08:30", legacyType: "Absence", legacyDuration: "20 s", legacyTrigger: "Fatigue" },
+    });
+
+    await updateSeizure(id, { ...input, type: "FOCAL" });
+
+    const row = await prisma.seizure.findUnique({ where: { id } });
+    expect(row).toMatchObject({ type: "FOCAL", legacyDate: null, legacyType: null, legacyTrigger: null });
   });
 
   it("refuse une durée envoyée en texte et n'écrit rien", async () => {
@@ -142,7 +188,7 @@ describe("modification des crises", () => {
     });
 
     const row = await prisma.seizure.findUnique({ where: { id } });
-    expect(row?.time).toBe("08:30");
+    expect(row?.occurredAt).toEqual(new Date("2026-11-25T07:30:00.000Z"));
   });
 
   it("renvoie not_found pour une crise inexistante", async () => {
@@ -152,13 +198,12 @@ describe("modification des crises", () => {
     });
   });
 
-  it("enregistre « Non précisée » quand la durée est null", async () => {
+  it("enregistre une durée null quand elle n'est pas précisée", async () => {
     const id = await createSeizureAs("test-user-a");
 
     await updateSeizure(id, { ...input, durationSeconds: null });
 
     const row = await prisma.seizure.findUnique({ where: { id } });
-    expect(row?.duration).toBe("Non précisée");
     expect(row?.durationSeconds).toBeNull();
   });
 });
@@ -168,7 +213,12 @@ describe("plafond de crises par utilisateur", () => {
     const { MAX_SEIZURES_PER_USER } = await import("@/features/calendar/limits");
     await prisma.seizure.deleteMany({ where: { userId: "test-user-b" } });
     await prisma.seizure.createMany({
-      data: Array.from({ length: MAX_SEIZURES_PER_USER }, () => ({ ...input, duration: "20 s", userId: "test-user-b" })),
+      data: Array.from({ length: MAX_SEIZURES_PER_USER }, () => ({
+        occurredAt: new Date("2026-11-25T07:30:00.000Z"),
+        timeZone: "Europe/Paris",
+        type: "ABSENCE" as const,
+        userId: "test-user-b",
+      })),
     });
 
     connectedAs("test-user-b");
@@ -178,4 +228,30 @@ describe("plafond de crises par utilisateur", () => {
     expect(await prisma.seizure.count({ where: { userId: "test-user-b" } })).toBe(MAX_SEIZURES_PER_USER);
     await prisma.seizure.deleteMany({ where: { userId: "test-user-b" } });
   }, 60_000);
+});
+
+describe("lecture des crises", () => {
+  it("listSeizures ne renvoie que les crises de l'utilisateur, dans l'ordre chronologique réel", async () => {
+    const { listSeizures } = await import("@/features/calendar/repository");
+    await prisma.seizure.deleteMany({ where: { userId: { in: USERS } } });
+    // 09:00 à New York (14:00 UTC) a lieu après 12:00 à Paris (11:00 UTC)
+    const ny = await createSeizureAs("test-user-a", { time: "09:00", timeZone: "America/New_York" });
+    const paris = await createSeizureAs("test-user-a", { time: "12:00" });
+    await createSeizureAs("test-user-b");
+
+    const list = await listSeizures("test-user-a");
+    expect(list.map((s) => s.id)).toEqual([paris, ny]);
+    expect(list[1]).toMatchObject({ date: "2026-11-25", time: "09:00", timeZone: "America/New_York" });
+  });
+
+  it("listSeizures ignore une crise pas encore convertie au lieu d'échouer", async () => {
+    const { listSeizures } = await import("@/features/calendar/repository");
+    await prisma.seizure.deleteMany({ where: { userId: { in: USERS } } });
+    // Ligne écrite par l'ancien code après la migration : seules les anciennes colonnes sont remplies
+    await prisma.seizure.create({
+      data: { userId: "test-user-a", legacyDate: "2026-11-25", legacyTime: "08:30", legacyType: "Absence", legacyDuration: "20 s", legacyTrigger: "Fatigue" },
+    });
+
+    expect(await listSeizures("test-user-a")).toEqual([]);
+  });
 });

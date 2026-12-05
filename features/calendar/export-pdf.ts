@@ -1,5 +1,7 @@
 import type { Seizure } from "@/features/calendar/types";
-import { formatSeconds } from "@/features/calendar/duration";
+import { durationLabel, formatSeconds } from "@/features/calendar/duration";
+import { formatTriggers, seizureTypeLabel } from "@/features/calendar/options";
+import { byOccurrence } from "@/features/calendar/seizure";
 import { computeStats, monthlyCounts } from "@/features/stats/stats";
 
 // "2026-11-24" -> "24/11/2026" (sans passer par Date, donc sans décalage de fuseau)
@@ -47,10 +49,18 @@ export function buildSummaryLines(seizures: Seizure[], today = new Date()): stri
   return lines;
 }
 
-export function countBy(list: Seizure[], key: "type" | "trigger") {
-  const map = new Map<string, number>();
-  for (const s of list) map.set(s[key], (map.get(s[key]) ?? 0) + 1);
-  return [...map.entries()].sort((a, b) => b[1] - a[1]);
+// Lignes du tableau détaillé : libellés français, durée et déclencheurs en texte
+export function buildTableRows(seizures: Seizure[]): string[][] {
+  return [...seizures]
+    .sort(byOccurrence)
+    .map((s) => [
+      formatDate(s.date),
+      s.time,
+      seizureTypeLabel(s.type),
+      durationLabel(s.durationSeconds),
+      formatTriggers(s.triggers),
+      s.notes ?? "",
+    ]);
 }
 
 type ExportOptions = {
@@ -64,9 +74,7 @@ export async function exportSeizuresPdf({ seizures, userName, periodLabel }: Exp
   const { jsPDF } = await import("jspdf");
   const autoTable = (await import("jspdf-autotable")).default;
 
-  const sorted = [...seizures].sort((a, b) =>
-    (a.date + a.time).localeCompare(b.date + b.time)
-  );
+  const sorted = [...seizures].sort(byOccurrence);
 
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -110,8 +118,8 @@ export async function exportSeizuresPdf({ seizures, userName, periodLabel }: Exp
   // Tableau détaillé
   autoTable(doc, {
     startY: y,
-    head: [["Date", "Heure", "Type", "Durée", "Déclencheur"]],
-    body: sorted.map((s) => [formatDate(s.date), s.time, s.type, s.duration, s.trigger]),
+    head: [["Date", "Heure", "Type", "Durée", "Déclencheurs", "Notes"]],
+    body: buildTableRows(sorted),
     styles: { fontSize: 9 },
     headStyles: { fillColor: [37, 99, 235] },
     margin: { left: 14, right: 14, bottom: 16 },

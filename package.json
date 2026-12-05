@@ -10,7 +10,7 @@
     "lint": "eslint",
     "postinstall": "prisma generate",
     "prisma:studio": "prisma studio",
-    "prisma:verifier-durees": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON prisma/scripts/verifier-durees-crises.mjs",
+    "prisma:verifier-crises": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON prisma/scripts/verifier-crises.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:integration": "vitest run --config vitest.integration.config.mts",

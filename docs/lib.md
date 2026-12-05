@@ -16,7 +16,9 @@ lib/
 ├─ action-result.ts # Type de résultat unique des Server Actions (importable côté client)
 ├─ action-result.test.ts
 ├─ run-action.ts   # Conversion des erreurs inattendues en code « internal »
-└─ run-action.test.ts
+├─ run-action.test.ts
+├─ time-zone.ts    # Instant <-> date et heure locales dans un fuseau IANA (sans import)
+└─ time-zone.test.ts
 ```
 
 ## Client Prisma

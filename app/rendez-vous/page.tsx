@@ -4,9 +4,9 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { auth } from "@/features/auth/auth";
-import { prisma } from "@/lib/prisma";
 import AppointmentCalendar from "@/features/appointments/AppointmentCalendar";
 import { listAppointments } from "@/features/appointments/repository";
+import { listSeizures } from "@/features/calendar/repository";
 import { localNow } from "@/features/appointments/time";
 
 export const metadata: Metadata = {
@@ -24,19 +24,15 @@ async function PersonalAppointments() {
 
   const [appointments, seizures] = await Promise.all([
     listAppointments(userId),
-    // Champs utiles au récapitulatif de consultation uniquement
-    prisma.seizure.findMany({
-      where: { userId },
-      select: { date: true, time: true, type: true, trigger: true },
-      orderBy: [{ date: "asc" }, { time: "asc" }],
-    }),
+    listSeizures(userId),
   ]);
 
   return (
     <AppointmentCalendar
       key={userId}
       initialAppointments={appointments}
-      seizures={seizures}
+      // Champs utiles au récapitulatif de consultation uniquement
+      seizures={seizures.map(({ date, time, type, triggers }) => ({ date, time, type, triggers }))}
       now={localNow()}
     />
   );

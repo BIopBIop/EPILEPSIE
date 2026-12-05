@@ -1,4 +1,5 @@
 import { appointmentTypeOption } from "@/features/appointments/options";
+import { seizureTypeLabel, triggerLabels } from "@/features/calendar/options";
 import { formatDate, sortKey } from "@/features/appointments/time";
 import type { Appointment, LocalNow, RecapSeizure } from "@/features/appointments/types";
 
@@ -42,9 +43,10 @@ export function previousConsultation(
   return before[0] ?? null;
 }
 
-function countBy(list: RecapSeizure[], key: "type" | "trigger"): [string, number][] {
+// Libellés comptés, du plus fréquent au moins fréquent, puis par ordre alphabétique
+function countLabels(labels: string[]): [string, number][] {
   const counts = new Map<string, number>();
-  for (const s of list) counts.set(s[key], (counts.get(s[key]) ?? 0) + 1);
+  for (const label of labels) counts.set(label, (counts.get(label) ?? 0) + 1);
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr"));
 }
 
@@ -94,12 +96,16 @@ export function buildConsultationRecap({ appointment, appointments, seizures, no
   if (inPeriod.length > 0) {
     const last = inPeriod.slice(-LAST_SEIZURES_SHOWN).reverse();
     lines.push(`Dernières crises : ${last.map((s) => `${formatDate(s.date)} à ${s.time}`).join(", ")}`);
-    lines.push(`Types de crises déclarés : ${formatCounts(countBy(inPeriod, "type"))}`);
+    lines.push(
+      `Types de crises déclarés : ${formatCounts(countLabels(inPeriod.map((s) => seizureTypeLabel(s.type))))}`,
+    );
     const months = perMonth(inPeriod, startDate, end.date).map(
       ([key, count]) => [key.split("-").reverse().join("/"), count] as [string, number],
     );
     lines.push(`Évolution par mois : ${formatCounts(months)}`);
-    lines.push(`Facteurs associés déclarés : ${formatCounts(countBy(inPeriod, "trigger"))}`);
+    // Une crise avec plusieurs déclencheurs compte pour chacun ; sans déclencheur : « Aucun identifié »
+    const triggers = countLabels(inPeriod.flatMap((s) => triggerLabels(s.triggers)));
+    lines.push(`Facteurs associés déclarés : ${formatCounts(triggers)}`);
   }
 
   lines.push("Changements de traitement et prises oubliées : non inclus dans ce récapitulatif (voir la page « Mes traitements »).");

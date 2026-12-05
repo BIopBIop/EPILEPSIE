@@ -98,11 +98,8 @@ await connection(); // la page dépend de la requête : pas de pré-rendu
 const session = await auth.api.getSession({ headers: await headers() });
 if (!session) redirect("/connexion");
 
-const seizures = await prisma.seizure.findMany({
-  where: { userId: session.user.id },
-  select: { id: true, date: true, time: true, type: true, duration: true, trigger: true },
-  orderBy: [{ date: "asc" }, { time: "asc" }],
-});
+// Lecture filtrée par l'utilisateur de la session (features/calendar/repository.ts)
+const seizures = await listSeizures(session.user.id);
 ```
 
 Le projet active `cacheComponents` : le contenu qui dépend de la requête (session, cookies, `searchParams`) est placé dans un composant asynchrone entouré de `<Suspense>`.

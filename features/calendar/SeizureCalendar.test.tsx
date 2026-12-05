@@ -16,17 +16,18 @@ vi.mock("@/features/calendar/export-pdf", async (importOriginal) => ({
 import SeizureCalendar from "@/features/calendar/SeizureCalendar";
 import { addSeizure, deleteSeizure, updateSeizure } from "@/features/calendar/actions";
 import { exportSeizuresPdf } from "@/features/calendar/export-pdf";
-import type { Seizure } from "@/features/calendar/types";
+import { fakeSeizure } from "@/features/calendar/fixtures";
 import { fail, ACTION_ERROR_MESSAGES, type ActionErrorCode } from "@/lib/action-result";
+import { currentTimeZone } from "@/lib/time-zone";
 
-const crise: Seizure = {
+const crise = fakeSeizure({
   id: "s1",
   date: "2026-11-10",
   time: "09:15",
-  type: "Absence",
-  duration: "20 s",
-  trigger: "Stress",
-};
+  type: "ABSENCE",
+  durationSeconds: 20,
+  triggers: ["STRESS"],
+});
 
 // Bouton d'un jour du calendrier (le texte du bouton est le numéro du jour)
 const day = (n: number) => screen.getByText(String(n), { selector: "button" });
@@ -109,14 +110,7 @@ describe("ajout d'une crise", () => {
     const user = userEvent.setup();
     vi.mocked(addSeizure).mockResolvedValue({
       ok: true,
-      data: {
-        id: "n1",
-        date: "2026-11-01",
-        time: "12:00",
-        type: "Absence",
-        duration: "Non précisée",
-        trigger: "Aucun identifié",
-      },
+      data: fakeSeizure({ id: "n1", date: "2026-11-01", durationSeconds: null, triggers: [] }),
     });
     render(<SeizureCalendar mode="personal" initialSeizures={[]} initialYear={2026} initialMonth={10} />);
 
@@ -124,14 +118,73 @@ describe("ajout d'une crise", () => {
     await user.click(screen.getByRole("button", { name: "+ Noter une crise" }));
     await user.click(screen.getByRole("button", { name: "Enregistrer" }));
 
+    // Codes stables et fuseau du navigateur : aucun libellé ni texte de durée envoyé
     expect(addSeizure).toHaveBeenCalledWith({
       date: "2026-11-01",
       time: "12:00",
-      type: "Absence",
+      timeZone: currentTimeZone(),
+      type: "ABSENCE",
       durationSeconds: null,
-      trigger: "Aucun identifié",
+      triggers: [],
+      notes: "",
     });
     expect(await screen.findByText("Absence à 12:00")).toBeTruthy();
+    expect(screen.getByText("Durée : Non précisée · Déclencheurs : Aucun identifié")).toBeTruthy();
+  });
+
+  it("envoie les déclencheurs cochés et les notes, puis les affiche", async () => {
+    const user = userEvent.setup();
+    vi.mocked(addSeizure).mockResolvedValue({
+      ok: true,
+      data: fakeSeizure({
+        id: "n1",
+        date: "2026-11-01",
+        type: "FOCAL",
+        durationSeconds: null,
+        triggers: ["FATIGUE", "STRESS"],
+        notes: "Note fictive",
+      }),
+    });
+    render(<SeizureCalendar mode="personal" initialSeizures={[]} initialYear={2026} initialMonth={10} />);
+
+    await user.click(day(1));
+    await user.click(screen.getByRole("button", { name: "+ Noter une crise" }));
+    await user.selectOptions(screen.getByLabelText("Type de crise"), "Crise focale");
+    await user.click(screen.getByLabelText("Stress"));
+    await user.click(screen.getByLabelText("Fatigue"));
+    await user.type(screen.getByLabelText("Notes (facultatives)"), "Note fictive");
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }));
+
+    expect(addSeizure).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "FOCAL", triggers: ["STRESS", "FATIGUE"], notes: "Note fictive" }),
+    );
+    expect(await screen.findByText("Crise focale à 12:00")).toBeTruthy();
+    expect(screen.getByText(/Déclencheurs : Fatigue, Stress/)).toBeTruthy();
+    expect(screen.getByText("Notes : Note fictive")).toBeTruthy();
+  });
+
+  it("décocher un déclencheur le retire", async () => {
+    const user = userEvent.setup();
+    vi.mocked(addSeizure).mockResolvedValue({ ok: false, error: { code: "internal", message: "x" } });
+    render(<SeizureCalendar mode="personal" initialSeizures={[]} initialYear={2026} initialMonth={10} />);
+
+    await user.click(day(1));
+    await user.click(screen.getByRole("button", { name: "+ Noter une crise" }));
+    await user.click(screen.getByLabelText("Stress"));
+    await user.click(screen.getByLabelText("Stress"));
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }));
+
+    expect(addSeizure).toHaveBeenCalledWith(expect.objectContaining({ triggers: [] }));
+  });
+
+  it("limite les notes à 500 caractères dans le formulaire", async () => {
+    const user = userEvent.setup();
+    render(<SeizureCalendar mode="personal" initialSeizures={[]} initialYear={2026} initialMonth={10} />);
+
+    await user.click(day(1));
+    await user.click(screen.getByRole("button", { name: "+ Noter une crise" }));
+    const notes = screen.getByLabelText("Notes (facultatives)") as HTMLTextAreaElement;
+    expect(notes.maxLength).toBe(500);
   });
 
   it("envoie la durée en secondes : 1 min 30 s -> 90", async () => {
@@ -375,7 +428,7 @@ describe("export PDF", () => {
 
   it("exporte uniquement le mois affiché", async () => {
     const user = userEvent.setup();
-    const octobre: Seizure = { ...crise, id: "s2", date: "2026-10-05" };
+    const octobre = fakeSeizure({ id: "s2", date: "2026-10-05", time: "09:15" });
     render(
       <SeizureCalendar
         mode="personal"
@@ -416,17 +469,37 @@ describe("modification d'une crise", () => {
 
     expect(screen.getByText("Modifier la crise")).toBeTruthy();
     expect((screen.getByLabelText("Heure") as HTMLInputElement).value).toBe("09:15");
-    expect((screen.getByLabelText("Type de crise") as HTMLSelectElement).value).toBe("Absence");
+    expect((screen.getByLabelText("Type de crise") as HTMLSelectElement).value).toBe("ABSENCE");
     expect((screen.getByLabelText("Minutes") as HTMLInputElement).value).toBe("");
     expect((screen.getByLabelText("Secondes") as HTMLInputElement).value).toBe("20");
-    expect((screen.getByLabelText("Déclencheur possible") as HTMLSelectElement).value).toBe("Stress");
+    expect((screen.getByLabelText("Stress") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("Fatigue") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByLabelText("Notes (facultatives)") as HTMLTextAreaElement).value).toBe("");
+  });
+
+  it("garde le fuseau d'origine d'une crise saisie ailleurs", async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateSeizure).mockResolvedValue({ ok: false, error: { code: "internal", message: "x" } });
+    // 09:15 à Tokyo le 10 novembre : la crise reste affichée et modifiée à l'heure de Tokyo
+    const tokyo = fakeSeizure({ id: "t1", date: "2026-11-10", time: "09:15", timeZone: "Asia/Tokyo" });
+    render(<SeizureCalendar mode="personal" initialSeizures={[tokyo]} initialYear={2026} initialMonth={10} />);
+
+    await user.click(day(10));
+    expect(screen.getByText("Absence à 09:15")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Modifier cette crise" }));
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }));
+
+    expect(updateSeizure).toHaveBeenCalledWith(
+      "t1",
+      expect.objectContaining({ date: "2026-11-10", time: "09:15", timeZone: "Asia/Tokyo" }),
+    );
   });
 
   it("en mode personnel : appelle updateSeizure et affiche les nouvelles valeurs", async () => {
     const user = userEvent.setup();
     vi.mocked(updateSeizure).mockResolvedValue({
       ok: true,
-      data: { ...crise, duration: "1 min 45 s", durationSeconds: 105 },
+      data: { ...crise, durationSeconds: 105 },
     });
     renderWithCrise();
 
@@ -440,9 +513,11 @@ describe("modification d'une crise", () => {
     expect(updateSeizure).toHaveBeenCalledWith("s1", {
       date: "2026-11-10",
       time: "09:15",
-      type: "Absence",
+      timeZone: "Europe/Paris",
+      type: "ABSENCE",
       durationSeconds: 105,
-      trigger: "Stress",
+      triggers: ["STRESS"],
+      notes: "",
     });
     expect(await screen.findByText(/Durée : 1 min 45 s/)).toBeTruthy();
     expect(addSeizure).not.toHaveBeenCalled();

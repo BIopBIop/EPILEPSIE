@@ -51,15 +51,17 @@ Entrée (schéma `seizureInputSchema` de [`../features/calendar/schemas.ts`](../
 
 ```ts
 {
-  date: string;
-  time: string;
-  type: string;
+  date: string;            // AAAA-MM-JJ, heure locale de la saisie
+  time: string;            // HH:MM
+  timeZone: string;        // fuseau IANA de la saisie ("Europe/Paris")
+  type: SeizureTypeCode;   // code stable : "ABSENCE", "FOCAL", "MYOCLONIC", "TONIC_CLONIC", "OTHER"
   durationSeconds: number | null; // entier de 1 à 86 400, ou null si non précisée
-  trigger: string;
+  triggers: SeizureTriggerCode[]; // codes "FATIGUE", "SLEEP_DEPRIVATION", "STRESS", "MISSED_MEDICATION", "OTHER" ; vide : aucun
+  notes?: string | null;   // 500 caractères au plus
 }
 ```
 
-Aucun texte de durée n'est accepté : `durationSeconds` doit être un vrai nombre entier (`"30"` ou `"30 sec"` sont refusés avec `invalid_input`). Le texte affiché (`duration`, par exemple « 1 min 30 s ») est généré par le serveur.
+Le serveur calcule l'instant de la crise (`occurredAt`) à partir de `date`, `time` et `timeZone`. Les libellés français (« Absence ») sont refusés : seuls les codes sont acceptés. Aucun texte de durée n'est accepté : `durationSeconds` doit être un vrai nombre entier (`"30"` ou `"30 sec"` sont refusés avec `invalid_input`).
 
 Sortie : `ActionResult<Seizure>`.
 
@@ -67,7 +69,7 @@ Comportement :
 
 1. vérifie la session (`unauthenticated`) ;
 2. applique la limite de débit de 30 appels par minute (`rate_limited`) ;
-3. valide l'entrée avec `seizureInputSchema` (`invalid_input`) : date `AAAA-MM-JJ` existante et au plus 1 jour dans le futur, heure `HH:MM`, type et déclencheur dans les options autorisées, `durationSeconds` entier de 1 s à 24 h ou `null`, puis génération du texte affiché ;
+3. valide l'entrée avec `seizureInputSchema` (`invalid_input`) : date `AAAA-MM-JJ` existante et au plus 1 jour dans le futur, heure `HH:MM`, fuseau IANA reconnu, type et déclencheurs parmi les codes autorisés, `durationSeconds` entier de 1 s à 24 h ou `null`, notes de 500 caractères au plus, puis calcul de `occurredAt` ;
 4. refuse l'ajout si l'utilisateur a déjà 10 000 crises (`limit_reached`) ;
 5. associe la crise à l'utilisateur connecté ;
 6. renvoie la crise créée dans `data`.
@@ -104,7 +106,7 @@ Fichier : [`../features/appointments/actions.ts`](../features/appointments/actio
 
 `AppointmentInput` contient `date` (`AAAA-MM-JJ`, entre 1900 et le 31 décembre dans 5 ans), `time` (`HH:MM`), `type` (liste fermée), `professional` (120 caractères), `address` (200), `description` (500), `notes`, `questions` et `observations` (2 000 chacun) et `reminder` (`none`, `24h`, `48h` ou `7d`). Les champs inconnus, dont un éventuel `userId`, sont retirés.
 
-La page [`../app/rendez-vous/page.tsx`](../app/rendez-vous/page.tsx) transmet au navigateur les rendez-vous de l'utilisateur (sans `userId`) et, pour le récapitulatif de consultation, la date, l'heure, le type et le déclencheur de ses crises. Le récapitulatif est calculé dans le navigateur et n'est ni enregistré ni envoyé.
+La page [`../app/rendez-vous/page.tsx`](../app/rendez-vous/page.tsx) transmet au navigateur les rendez-vous de l'utilisateur (sans `userId`) et, pour le récapitulatif de consultation, la date et l'heure locales, le type et les déclencheurs (codes) de ses crises. Le récapitulatif est calculé dans le navigateur et n'est ni enregistré ni envoyé.
 
 ## Server Actions des traitements
 
@@ -172,14 +174,18 @@ Le calendrier reçoit uniquement les champs nécessaires à l'interface :
 ```ts
 {
   id: string;
-  date: string;
-  time: string;
-  type: string;
-  duration: string;        // texte affiché (« 1 min 30 s », « Non précisée »)
+  occurredAt: string;      // instant ISO 8601 en UTC
+  timeZone: string;        // fuseau de la saisie
+  date: string;            // AAAA-MM-JJ, calculée à partir de occurredAt dans timeZone
+  time: string;            // HH:MM, idem
+  type: SeizureTypeCode;   // code stable, libellé dans features/calendar/options.ts
   durationSeconds: number | null; // durée en secondes, null si non précisée
-  trigger: string;
+  triggers: SeizureTriggerCode[]; // vide : aucun déclencheur identifié
+  notes: string | null;
 }
 ```
+
+Les pages lisent les crises avec `listSeizures` ([`../features/calendar/repository.ts`](../features/calendar/repository.ts)), qui ne sélectionne que les colonnes structurées. Les textes affichés (libellés, durée) sont calculés dans l'application.
 
 Les secrets, mots de passe et données internes Better Auth ne sont jamais transmis au Client Component.
 

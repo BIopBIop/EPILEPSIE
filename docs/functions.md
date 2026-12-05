@@ -47,17 +47,17 @@ La constante `metadata` définit le titre (« Calendrier Épilepsie ») et la de
 
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| [`PersonalCalendar`](../app/calendrier/page.tsx:12) | 12 | Serveur | Vérifie la session, charge les crises et les prochains rendez-vous de l'utilisateur (`listAppointmentsFrom`, filtrés par `isUpcoming`), puis affiche le calendrier personnel et l'encadré `UpcomingAppointments` (3 rendez-vous au plus). |
-| [`CalendrierPage`](../app/calendrier/page.tsx:48) | 48 | Serveur | Rend la page `/calendrier` et son état de chargement `Suspense`. |
+| [`PersonalCalendar`](../app/calendrier/page.tsx:12) | 12 | Serveur | Vérifie la session, charge les crises (`listSeizures`) et les prochains rendez-vous de l'utilisateur (`listAppointmentsFrom`, filtrés par `isUpcoming`), puis affiche le calendrier personnel et l'encadré `UpcomingAppointments` (3 rendez-vous au plus). |
+| [`CalendrierPage`](../app/calendrier/page.tsx:44) | 44 | Serveur | Rend la page `/calendrier` et son état de chargement `Suspense`. |
 
-`PersonalCalendar` doit toujours filtrer les requêtes Prisma avec `session.user.id`.
+`PersonalCalendar` doit toujours passer `session.user.id` aux fonctions de lecture.
 
 ### `app/rendez-vous/page.tsx`
 
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| [`PersonalAppointments`](../app/rendez-vous/page.tsx:17) | 17 | Serveur | Vérifie la session, charge les rendez-vous (`listAppointments`) et les crises (date, heure, type, déclencheur) de l'utilisateur, calcule `localNow()` et rend `AppointmentCalendar`. |
-| [`RendezVousPage`](../app/rendez-vous/page.tsx:45) | 45 | Serveur | Rend la page `/rendez-vous` et son état de chargement `Suspense`. |
+| [`PersonalAppointments`](../app/rendez-vous/page.tsx:17) | 17 | Serveur | Vérifie la session, charge les rendez-vous (`listAppointments`) et les crises (`listSeizures`) de l'utilisateur, ne transmet au navigateur que leur date, heure, type et déclencheurs, calcule `localNow()` et rend `AppointmentCalendar`. |
+| [`RendezVousPage`](../app/rendez-vous/page.tsx:41) | 41 | Serveur | Rend la page `/rendez-vous` et son état de chargement `Suspense`. |
 
 ### `app/mes-traitements/page.tsx`
 
@@ -161,13 +161,13 @@ Le composant utilise `authClient.useSession()` et son état local `open` pour af
 
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| `ActionResult` | 17 | Type | `{ ok: true }` ou `{ ok: false; error: string }` : seule réponse renvoyée au navigateur. |
-| `requireSession` | 22 | Serveur | Vérifie la session et lève `Non connecté` si elle est absente. |
-| [`exportMyData`](../features/account/actions.ts:29) | 29 | Serveur | Lit le profil, les crises, les rendez-vous (`listAppointments`), les traitements (`listMedications`), toutes les prises (`listAllIntakes`) et la fiche d'urgence de l'utilisateur connecté et renvoie l'export filtré par `buildAccountExport`. |
-| [`updateMyProfile`](../features/account/actions.ts:54) | 54 | Serveur | Valide le nom puis le modifie avec `auth.api.updateUser`. Tout autre champ reçu est ignoré. |
-| [`addMyEmail`](../features/account/actions.ts:73) | 73 | Serveur | Compte sans email uniquement : valide l'adresse, applique `ADD_EMAIL_RATE_LIMIT`, puis `auth.api.changeEmail` envoie un lien à la nouvelle adresse. L'email n'est enregistré qu'au clic. Réponse identique que l'adresse soit libre ou prise. |
-| [`changeMyPassword`](../features/account/actions.ts:97) | 97 | Serveur | Valide les mots de passe, refuse le compte de développement, puis appelle `auth.api.changePassword` (vérification de l'ancien) et `auth.api.revokeOtherSessions` (autres appareils déconnectés, session courante conservée). |
-| [`deleteMyAccount`](../features/account/actions.ts:134) | 134 | Serveur | Supprime le compte de la session après vérification du mot de passe par `auth.api.deleteUser`. Crises, rendez-vous, traitements, prises et fiche d'urgence partent en cascade. |
+| `ActionResult` | 19 | Type | `{ ok: true }` ou `{ ok: false; error: string }` : seule réponse renvoyée au navigateur. |
+| `requireSession` | 24 | Serveur | Vérifie la session et lève `Non connecté` si elle est absente. |
+| [`exportMyData`](../features/account/actions.ts:30) | 30 | Serveur | Lit le profil, les crises (`listSeizures`), les rendez-vous (`listAppointments`), les traitements (`listMedications`), toutes les prises (`listAllIntakes`) et la fiche d'urgence de l'utilisateur connecté et renvoie l'export filtré par `buildAccountExport`. |
+| [`updateMyProfile`](../features/account/actions.ts:51) | 51 | Serveur | Valide le nom puis le modifie avec `auth.api.updateUser`. Tout autre champ reçu est ignoré. |
+| [`addMyEmail`](../features/account/actions.ts:70) | 70 | Serveur | Compte sans email uniquement : valide l'adresse, applique `ADD_EMAIL_RATE_LIMIT`, puis `auth.api.changeEmail` envoie un lien à la nouvelle adresse. L'email n'est enregistré qu'au clic. Réponse identique que l'adresse soit libre ou prise. |
+| [`changeMyPassword`](../features/account/actions.ts:94) | 94 | Serveur | Valide les mots de passe, refuse le compte de développement, puis appelle `auth.api.changePassword` (vérification de l'ancien) et `auth.api.revokeOtherSessions` (autres appareils déconnectés, session courante conservée). |
+| [`deleteMyAccount`](../features/account/actions.ts:131) | 131 | Serveur | Supprime le compte de la session après vérification du mot de passe par `auth.api.deleteUser`. Crises, rendez-vous, traitements, prises et fiche d'urgence partent en cascade. |
 
 ### `features/account/validate.ts`
 
@@ -222,17 +222,22 @@ Logique métier sans Next.js ni Prisma : reçoit l'utilisateur de la session et 
 
 | Export / fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| `isRecordNotFound` | 18 | Reconnaît l'erreur Prisma `P2025` levée par `update` quand le filtre `id` + `userId` ne correspond à rien. |
-| [`prismaSeizureRepository`](../features/calendar/repository.ts:22) | 22 | Implémentation Prisma de `SeizureRepository`, chaque requête filtrée par `userId`. |
+| `SEIZURE_SELECT` | 11 | Colonnes lues : uniquement les champs structurés, jamais les anciennes colonnes `legacy*`. |
+| `CONVERTED` | 24 | Filtre de lecture qui ignore une ligne pas encore convertie (écrite par l'ancien code après la migration). |
+| `rowToSeizure` | 36 | Ligne Prisma → `Seizure` via `toSeizure`. |
+| `CLEAR_LEGACY` | 46 | Remet à `null` les anciennes colonnes texte lors d'une modification (à retirer avec elles, étape 3 de l'issue #121). |
+| `isRecordNotFound` | 55 | Reconnaît l'erreur Prisma `P2025` levée par `update` quand le filtre `id` + `userId` ne correspond à rien. |
+| [`listSeizures`](../features/calendar/repository.ts:60) | 60 | Crises converties de l'utilisateur, triées par `occurredAt`. Utilisée par `/calendrier`, `/statistiques`, `/rendez-vous` et l'export du compte. |
+| [`prismaSeizureRepository`](../features/calendar/repository.ts:69) | 69 | Implémentation Prisma de `SeizureRepository`, chaque requête filtrée par `userId`. |
 
 ### `features/calendar/schemas.ts`
 
 | Export | Ligne | Rôle |
 | --- | ---: | --- |
-| [`seizureInputSchema`](../features/calendar/schemas.ts:16) | 16 | Schéma Zod partagé par le formulaire et le serveur : date existante et au plus 1 jour dans le futur, heure `HH:MM`, type et déclencheur autorisés, `durationSeconds` nombre entier de 1 à 86 400 ou `null` (aucune conversion : une chaîne comme `"30"` ou `"30 sec"` est refusée), champs inconnus retirés. Génère le texte affiché `duration` avec `formatSeconds` (« Non précisée » si `null`) : un texte envoyé par le navigateur est ignoré. |
-| `SeizureInput`, `SeizureData` | 46 | Entrée envoyée (`durationSeconds`, sans texte) et données normalisées après validation (avec le texte `duration` généré). |
-| [`seizureIdSchema`](../features/calendar/schemas.ts:50) | 50 | Identifiant de crise : texte de 1 à 64 caractères. |
-| `DEFAULT_DURATION` | 10 | « Non précisée ». |
+| `MAX_NOTES_LENGTH` | 13 | 500 caractères, comme la colonne `notes`. |
+| [`seizureInputSchema`](../features/calendar/schemas.ts:18) | 18 | Schéma Zod partagé par le formulaire et le serveur : date existante et au plus 1 jour dans le futur, heure `HH:MM`, fuseau IANA valide, type parmi `SEIZURE_TYPES`, déclencheurs parmi `SEIZURE_TRIGGERS` (dédoublonnés et rangés), `durationSeconds` nombre entier de 1 à 86 400 ou `null` (une chaîne est refusée), notes de 500 caractères au plus (vides : `null`), champs inconnus retirés. Produit `occurredAt` avec `zonedDateTimeToInstant`. |
+| `SeizureInput`, `SeizureData` | 62 | Entrée envoyée (date, heure et fuseau locaux, codes) et données normalisées à enregistrer (`occurredAt`, `timeZone`, `type`, `durationSeconds`, `triggers`, `notes`). |
+| [`seizureIdSchema`](../features/calendar/schemas.ts:66) | 66 | Identifiant de crise : texte de 1 à 64 caractères. |
 
 ### `features/calendar/duration.ts`
 
@@ -240,14 +245,46 @@ Sans import, pour être utilisable par le formulaire, le schéma, les statistiqu
 
 | Export | Ligne | Rôle |
 | --- | ---: | --- |
-| `MAX_DURATION_SECONDS`, `MAX_DURATION_MINUTES` | 8 | 86 400 s, soit 1 440 min (24 h). |
-| `MINUTES_MAX_DIGITS`, `SECONDS_MAX_DIGITS` | 12 | Longueur des champs du formulaire : 4 chiffres pour les minutes, 2 pour les secondes. |
-| [`formatSeconds`](../features/calendar/duration.ts:18) | 18 | Affiche un nombre de secondes en `"1 min 30 s"`, `"2 min"` ou `"45 s"`. Génère le texte `duration` enregistré. |
-| [`keepDigits`](../features/calendar/duration.ts:25) | 25 | Retire tout ce qui n'est pas un chiffre d'une saisie et la limite en longueur. Appelé à chaque frappe dans les champs de durée. |
-| [`durationFromFields`](../features/calendar/duration.ts:35) | 35 | Champs « Minutes » et « Secondes » → secondes. Deux champs vides : `null`. Refuse lettres, secondes > 59, total nul et plus de 24 h, avec un message en français. |
-| [`durationToFields`](../features/calendar/duration.ts:54) | 54 | Secondes → valeurs des deux champs, pour pré-remplir une modification. |
-| [`seizureDurationSeconds`](../features/calendar/duration.ts:63) | 63 | Durée d'une crise en secondes : `durationSeconds` quand le champ est chargé (y compris `null`), sinon `parseDurationSeconds(duration)` (données de démonstration). |
-| [`parseDurationSeconds`](../features/calendar/duration.ts:77) | 77 | Lit une **ancienne** durée en texte libre (`"1 min 30 s"`, `"1,5 min"`) : `null` si illisible ou au-delà de 24 h. Sert aux données de démonstration et à la vérification de la migration `20261207120000_add_seizure_duration_seconds`, qui reproduit cette règle en SQL. |
+| `DEFAULT_DURATION` | 8 | « Non précisée ». |
+| `MAX_DURATION_SECONDS`, `MAX_DURATION_MINUTES` | 11 | 86 400 s, soit 1 440 min (24 h). |
+| `MINUTES_MAX_DIGITS`, `SECONDS_MAX_DIGITS` | 15 | Longueur des champs du formulaire : 4 chiffres pour les minutes, 2 pour les secondes. |
+| [`formatSeconds`](../features/calendar/duration.ts:21) | 21 | Affiche un nombre de secondes en `"1 min 30 s"`, `"2 min"` ou `"45 s"`. |
+| [`keepDigits`](../features/calendar/duration.ts:28) | 28 | Retire tout ce qui n'est pas un chiffre d'une saisie et la limite en longueur. Appelé à chaque frappe dans les champs de durée. |
+| [`durationFromFields`](../features/calendar/duration.ts:38) | 38 | Champs « Minutes » et « Secondes » → secondes. Deux champs vides : `null`. Refuse lettres, secondes > 59, total nul et plus de 24 h, avec un message en français. |
+| [`durationToFields`](../features/calendar/duration.ts:57) | 57 | Secondes → valeurs des deux champs, pour pré-remplir une modification. |
+| [`durationLabel`](../features/calendar/duration.ts:65) | 65 | Texte affiché d'une durée : `formatSeconds`, ou « Non précisée » pour `null`. Utilisé par le calendrier et le PDF. |
+| [`parseDurationSeconds`](../features/calendar/duration.ts:74) | 74 | Lit une **ancienne** durée en texte libre (`"1 min 30 s"`, `"1,5 min"`) : `null` si illisible ou au-delà de 24 h. Sert uniquement à vérifier la migration `20261207120000_add_seizure_duration_seconds` (`pnpm run prisma:verifier-crises`), qui reproduit cette règle en SQL. |
+
+### `features/calendar/seizure.ts`
+
+| Export | Ligne | Rôle |
+| --- | ---: | --- |
+| `SeizureFields` | 6 | Valeurs structurées d'une crise (`occurredAt` en `Date`), telles que stockées ou produites par le schéma. |
+| [`toSeizure`](../features/calendar/seizure.ts:17) | 17 | Valeurs structurées → `Seizure` : `occurredAt` en texte ISO, `date` et `time` locales calculées dans `timeZone`. |
+| [`byOccurrence`](../features/calendar/seizure.ts:33) | 33 | Comparateur de tri par instant réel (`occurredAt`). |
+
+### `features/calendar/legacy.ts`
+
+Sans import à l'exécution : utilisé par le script de vérification exécuté par Node seul.
+
+| Export | Ligne | Rôle |
+| --- | ---: | --- |
+| `LEGACY_TIME_ZONE` | 14 | `Europe/Paris`, fuseau des crises saisies avant l'issue #121. |
+| `LEGACY_TYPE_CODES`, `LEGACY_TRIGGER_CODES` | 16 | Anciens libellés → codes (« Aucun identifié » → liste vide). |
+| [`convertLegacySeizure`](../features/calendar/legacy.ts:64) | 64 | Convertit une crise de l'ancien format texte selon les règles de la migration `20261209120000_structure_seizures` et signale les cas non convertis tels quels (`issues` : date illisible remplacée par `createdAt`, type ou déclencheur inconnu remplacé par `OTHER`). Reçoit les fonctions de date (`isValidDate`, `toInstant`). |
+
+### `features/calendar/options.ts`
+
+| Export | Ligne | Rôle |
+| --- | ---: | --- |
+| `SEIZURE_TYPES`, `SeizureTypeCode` | 6 | Codes des types, identiques à l'énumération Prisma `SeizureType`. |
+| `SEIZURE_TYPE_LABELS` | 9 | Libellés français des types. |
+| `SEIZURE_TRIGGERS`, `SeizureTriggerCode` | 17 | Codes des déclencheurs, identiques à l'énumération Prisma `SeizureTrigger`. |
+| `SEIZURE_TRIGGER_LABELS`, `NO_TRIGGER_LABEL` | 26 | Libellés français des déclencheurs ; « Aucun identifié » pour une liste vide. |
+| [`seizureTypeLabel`](../features/calendar/options.ts:37) | 37 | Code → libellé du type. |
+| [`triggerLabels`](../features/calendar/options.ts:42) | 42 | Codes → libellés ; `["Aucun identifié"]` pour une liste vide. |
+| [`formatTriggers`](../features/calendar/options.ts:47) | 47 | Libellés joints par des virgules (« Fatigue, Stress »). |
+| [`normalizeTriggers`](../features/calendar/options.ts:52) | 52 | Retire les doublons et range les codes dans l'ordre de `SEIZURE_TRIGGERS`. |
 
 ### `features/calendar/validate-date.ts`
 
@@ -260,16 +297,17 @@ Sans import, pour être utilisable par le formulaire, le schéma, les statistiqu
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`SeizureCalendar`](../features/calendar/SeizureCalendar.tsx:39) | 39 | Composant client principal du calendrier, utilisable en mode `demo` ou `personal`. |
-| `toKey` | 79 | Transforme un numéro de jour en clé `AAAA-MM-JJ`. |
-| `seizuresOn` | 82 | Filtre et trie les crises d'une journée par heure. |
-| `changeMonth` | 90 | Change le mois affiché et réinitialise la sélection et le formulaire. |
-| `selectDay` | 99 | Sélectionne une journée et prépare l'affichage de ses crises. |
-| `startEdit` | 112 | Pré-remplit le formulaire avec la crise à modifier ; la durée est répartie en minutes et secondes par `durationToFields`. |
-| `handleSave` | 129 | Convertit les champs de durée en secondes (`durationFromFields`), valide la saisie avec `seizureInputSchema` (message affiché sans appel serveur), puis ajoute ou modifie la crise en base en mode personnel ou en mémoire en mode démo. Affiche `error.message` si l'action renvoie `ok: false`. |
-| `handleDelete` | 180 | Ouvre la fenêtre de confirmation de suppression. |
-| `confirmDelete` | 185 | Supprime la crise en base en mode personnel puis la retire de l'état local ; garde la crise et affiche `error.message` si l'action la refuse. |
-| `handleExport` | 204 | Sélectionne la période, prépare les données et lance l'export PDF. |
+| [`SeizureCalendar`](../features/calendar/SeizureCalendar.tsx:50) | 50 | Composant client principal du calendrier, utilisable en mode `demo` ou `personal`. Affiche les libellés français des codes, la durée (`durationLabel`), les déclencheurs et les notes. |
+| `toKey` | 92 | Transforme un numéro de jour en clé `AAAA-MM-JJ`. |
+| `seizuresOn` | 95 | Filtre les crises d'une journée (date locale) et les trie par heure. |
+| `changeMonth` | 103 | Change le mois affiché et réinitialise la sélection et le formulaire. |
+| `selectDay` | 112 | Sélectionne une journée et prépare l'affichage de ses crises. |
+| `startEdit` | 125 | Pré-remplit le formulaire avec la crise à modifier : type, durée répartie par `durationToFields`, déclencheurs cochés et notes. |
+| `toggleTrigger` | 138 | Coche ou décoche un déclencheur. |
+| `handleSave` | 147 | Convertit les champs de durée en secondes (`durationFromFields`), ajoute le fuseau (celui de la crise modifiée, sinon `currentTimeZone()`), valide la saisie avec `seizureInputSchema` (message affiché sans appel serveur), puis ajoute ou modifie la crise en base en mode personnel ou en mémoire en mode démo (`toSeizure`). Affiche `error.message` si l'action renvoie `ok: false`. |
+| `handleDelete` | 208 | Ouvre la fenêtre de confirmation de suppression. |
+| `confirmDelete` | 213 | Supprime la crise en base en mode personnel puis la retire de l'état local ; garde la crise et affiche `error.message` si l'action la refuse. |
+| `handleExport` | 232 | Sélectionne la période, prépare les données et lance l'export PDF. |
 
 Les callbacks `onClick`, `onChange` et les fonctions de rendu des tableaux sont des fonctions inline liées à l'interface du calendrier.
 
@@ -277,10 +315,11 @@ Les callbacks `onClick`, `onChange` et les fonctions de rendu des tableaux sont 
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`formatDate`](../features/calendar/export-pdf.ts:4) | 4 | Convertit une clé `AAAA-MM-JJ` en date lisible `JJ/MM/AAAA` sans décalage de fuseau. |
-| [`dateKey`](../features/calendar/export-pdf.ts:9) | 9 | Convertit une date JavaScript en clé locale `AAAA-MM-JJ`. |
-| `countBy` | 15 | Compte les crises par type ou par déclencheur et trie les résultats. |
-| [`exportSeizuresPdf`](../features/calendar/export-pdf.ts:27) | 27 | Construit le PDF, ajoute le résumé et le tableau détaillé, puis déclenche son téléchargement. |
+| [`formatDate`](../features/calendar/export-pdf.ts:8) | 8 | Convertit une clé `AAAA-MM-JJ` en date lisible `JJ/MM/AAAA` sans décalage de fuseau. |
+| [`dateKey`](../features/calendar/export-pdf.ts:13) | 13 | Convertit une date JavaScript en clé locale `AAAA-MM-JJ`. |
+| [`buildSummaryLines`](../features/calendar/export-pdf.ts:25) | 25 | Lignes de résumé du PDF (total, par mois, par type, durée moyenne, déclencheurs, dernière crise). |
+| [`buildTableRows`](../features/calendar/export-pdf.ts:53) | 53 | Lignes du tableau détaillé, dans l'ordre chronologique : date, heure, type (libellé), durée, déclencheurs, notes. |
+| [`exportSeizuresPdf`](../features/calendar/export-pdf.ts:72) | 72 | Construit le PDF, ajoute le résumé et le tableau détaillé, puis déclenche son téléchargement. |
 
 `jspdf` et `jspdf-autotable` sont chargés dynamiquement uniquement au moment de l'export.
 
@@ -288,10 +327,9 @@ Les callbacks `onClick`, `onChange` et les fonctions de rendu des tableaux sont 
 
 | Export | Fichier | Rôle |
 | --- | --- | --- |
-| `fakeSeizures` | [`demo-data.ts`](../features/calendar/demo-data.ts) | Données fictives du calendrier d'accueil. |
-| `SEIZURE_TYPES` | [`options.ts`](../features/calendar/options.ts) | Types de crises disponibles dans le formulaire. |
-| `SEIZURE_TRIGGERS` | [`options.ts`](../features/calendar/options.ts) | Déclencheurs disponibles dans le formulaire. |
-| `Seizure` | [`types.ts`](../features/calendar/types.ts) | Type partagé d'une crise : `durationSeconds` (secondes, facultatif car absent des données de démonstration) et texte affiché `duration`, généré par le serveur. |
+| `fakeSeizures` | [`demo-data.ts`](../features/calendar/demo-data.ts) | Données fictives du calendrier d'accueil, construites avec `toSeizure` à l'heure de Paris. |
+| `Seizure` | [`types.ts`](../features/calendar/types.ts) | Type partagé d'une crise : `occurredAt` (instant ISO), `timeZone`, `date` et `time` locales calculées, `type` et `triggers` (codes), `durationSeconds`, `notes`. |
+| [`fakeSeizure`](../features/calendar/fixtures.ts:19) | [`fixtures.ts`](../features/calendar/fixtures.ts) | Crise fictive pour les tests, à partir d'une date et d'une heure locales. |
 | `MAX_SEIZURES_PER_USER`, `SEIZURE_LIMIT_MESSAGE`, `SEIZURE_WRITE_RATE_LIMIT` | [`limits.ts`](../features/calendar/limits.ts) | Plafond de 10 000 crises par utilisateur, son message, et limite de 30 écritures par minute. |
 
 ## Statistiques
@@ -300,14 +338,18 @@ Les callbacks `onClick`, `onChange` et les fonctions de rendu des tableaux sont 
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`monthlyCounts`](../features/stats/stats.ts:19) | 19 | Crises par mois du premier au dernier mois concernés, mois vides inclus. Utilisé aussi par l'export PDF. |
-| [`computeStats`](../features/stats/stats.ts:64) | 64 | Total, répartitions par type et déclencheur, six derniers mois, durée moyenne (via `seizureDurationSeconds` de `features/calendar/duration.ts`) et jours depuis la dernière crise passée. |
+| `countLabels` | 6 | Compte des libellés et les trie du plus fréquent au moins fréquent. |
+| [`countByType`](../features/stats/stats.ts:13) | 13 | Crises par type, en libellés français. |
+| [`countByTrigger`](../features/stats/stats.ts:19) | 19 | Crises par déclencheur : une crise compte pour chacun de ses déclencheurs, « Aucun identifié » si elle n'en a pas. |
+| [`monthlyCounts`](../features/stats/stats.ts:32) | 32 | Crises par mois du premier au dernier mois concernés, mois vides inclus. Utilisé aussi par l'export PDF. |
+| [`computeStats`](../features/stats/stats.ts:77) | 77 | Total, répartitions par type et déclencheur, six derniers mois, durée moyenne (sur `durationSeconds` connus) et jours depuis la dernière crise passée (tri par instant réel). |
 
-### Script de vérification
+### Scripts de migration des crises
 
 | Script | Rôle |
 | --- | --- |
-| [`prisma/scripts/verifier-durees-crises.mjs`](../prisma/scripts/verifier-durees-crises.mjs) | `pnpm run prisma:verifier-durees` : compare `durationSeconds` à `parseDurationSeconds(duration)` sur la base `VERIFY_DATABASE_URL`, affiche les moyennes et le nombre de lignes divergentes (identifiants seulement) ; `--corriger` réécrit les lignes divergentes. |
+| [`prisma/scripts/verifier-crises.mjs`](../prisma/scripts/verifier-crises.mjs) | `pnpm run prisma:verifier-crises` : sur la base `VERIFY_DATABASE_URL`, compare les valeurs structurées de chaque crise qui a encore ses anciennes colonnes à `convertLegacySeizure` et `parseDurationSeconds`, affiche les types avant/après, les cas non convertis tels quels et les lignes divergentes (identifiants seulement) ; `--corriger` écrit la valeur de l'application sur ces lignes. |
+| [`prisma/scripts/retour-arriere-crises.sql`](../prisma/scripts/retour-arriere-crises.sql) | Remplit les anciennes colonnes des crises créées ou modifiées par la nouvelle application, pour redéployer l'ancien code. |
 
 ## Rendez-vous médicaux
 
@@ -338,7 +380,7 @@ Toute erreur inattendue devient `internal` via `runAction`, journalisée sans le
 | `APPOINTMENT_TYPE_OPTIONS`, [`appointmentTypeOption`](../features/appointments/options.ts:27), `REMINDER_OPTIONS`, [`reminderLabel`](../features/appointments/options.ts:42) | [`options.ts`](../features/appointments/options.ts) | Types de rendez-vous (icône, couleur, consultation ou non) et délais de rappel. |
 | `MAX_APPOINTMENTS_PER_USER`, `APPOINTMENT_LIMIT_MESSAGE`, `APPOINTMENT_WRITE_RATE_LIMIT` | [`limits.ts`](../features/appointments/limits.ts) | Plafond de 2 000 rendez-vous et limite de 30 écritures par minute. |
 | [`localNow`](../features/appointments/time.ts:9), [`isUpcoming`](../features/appointments/time.ts:29), `sortKey`, `formatDate` | [`time.ts`](../features/appointments/time.ts) | Date et heure dans le fuseau `APP_TIME_ZONE` (`Europe/Paris`), séparation à venir / passé, tri et affichage. |
-| [`buildConsultationRecap`](../features/appointments/recap.ts:73) | [`recap.ts`](../features/appointments/recap.ts) | Récapitulatif texte des crises depuis la dernière consultation (`previousConsultation`, ligne 30) ou les 3 derniers mois (`monthsBefore`, ligne 20) : nombre, dernières crises, types, évolution mensuelle, déclencheurs, questions. |
+| [`buildConsultationRecap`](../features/appointments/recap.ts:75) | [`recap.ts`](../features/appointments/recap.ts) | Récapitulatif texte des crises depuis la dernière consultation (`previousConsultation`, ligne 31) ou les 3 derniers mois (`monthsBefore`, ligne 21) : nombre, dernières crises, types (libellés), évolution mensuelle, déclencheurs (une crise compte pour chacun, `countLabels` ligne 47), questions. |
 | `Appointment`, `RecapSeizure`, `LocalNow` | [`types.ts`](../features/appointments/types.ts) | Types échangés entre serveur et navigateur. |
 
 ### Composants
@@ -500,6 +542,19 @@ Aucune dépendance serveur : importable par les Client Components.
 | --- | ---: | --- |
 | `describeError` | 5 | Nom et code éventuel d'une erreur, sans son message (qui peut contenir des données médicales). |
 | [`runAction`](../lib/run-action.ts:21) | 21 | Exécute le corps d'une Server Action ; toute erreur levée devient `fail("internal")` et seul le type de l'erreur est journalisé. |
+
+### `lib/time-zone.ts`
+
+Sans import : utilisé par le serveur, le navigateur et le script de vérification exécuté par Node seul.
+
+| Export / fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| `DEFAULT_TIME_ZONE`, `MAX_TIME_ZONE_LENGTH` | 5 | `Europe/Paris` (repli) et 64 caractères au plus. |
+| `formatter`, `localFields`, `offsetAt` | 16 | Formateur `Intl` mis en cache par fuseau, champs locaux d'un instant et décalage du fuseau à un instant. |
+| [`isValidTimeZone`](../lib/time-zone.ts:57) | 57 | Vrai pour un nom de fuseau IANA reconnu, de 64 caractères au plus. |
+| [`currentTimeZone`](../lib/time-zone.ts:68) | 68 | Fuseau du navigateur (ou du serveur), avec repli sur `Europe/Paris`. |
+| [`localDateTime`](../lib/time-zone.ts:80) | 80 | Instant → `{ date: "AAAA-MM-JJ", time: "HH:MM" }` dans un fuseau. |
+| [`zonedDateTimeToInstant`](../lib/time-zone.ts:93) | 93 | Date et heure locales dans un fuseau → instant, avec la règle de PostgreSQL aux changements d'heure (heure inexistante : décalage d'avant ; heure ambiguë : seconde occurrence). |
 
 ## Proxy
 

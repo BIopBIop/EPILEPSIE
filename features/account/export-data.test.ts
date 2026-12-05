@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { buildAccountExport } from "@/features/account/export-data";
+import { fakeSeizure } from "@/features/calendar/fixtures";
 import { fakeIntake, fakeMedication } from "@/features/medications/fixtures";
 
 const user = {
   id: "u1", name: "Alice", email: "alice@test.fr",
   emailVerified: true, createdAt: new Date("2026-11-01T10:00:00Z"),
 };
-const seizure = { id: "s1", date: "2026-11-10", time: "09:15", type: "Absence", duration: "20 s", trigger: "Stress" };
+const seizure = fakeSeizure({
+  id: "s1", date: "2026-11-10", time: "09:15", durationSeconds: 20, triggers: ["STRESS"], notes: "Note fictive",
+});
 const appointment = {
   id: "a1", date: "2026-12-01", time: "10:00", type: "EEG", professional: "Hôpital test",
   address: "1 rue fictive", description: "", notes: "À jeun", questions: "", observations: "", reminder: "24h",
@@ -25,6 +28,17 @@ describe("buildAccountExport", () => {
     expect(out.user.email).toBe("alice@test.fr");
     expect(out.user.username).toBeNull();
     expect(out.seizures).toEqual([seizure]);
+    expect(out.seizures[0]).toEqual({
+      id: "s1",
+      occurredAt: "2026-11-10T08:15:00.000Z",
+      timeZone: "Europe/Paris",
+      date: "2026-11-10",
+      time: "09:15",
+      type: "ABSENCE",
+      durationSeconds: 20,
+      triggers: ["STRESS"],
+      notes: "Note fictive",
+    });
     expect(out.appointments).toEqual([appointment]);
     expect(out.medications).toEqual([medication]);
     expect(out.medicationIntakes).toEqual([intake]);

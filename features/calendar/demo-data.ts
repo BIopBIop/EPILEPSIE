@@ -1,41 +1,65 @@
+import { zonedDateTimeToInstant } from "@/lib/time-zone";
+import type { SeizureTriggerCode, SeizureTypeCode } from "@/features/calendar/options";
+import { toSeizure } from "@/features/calendar/seizure";
 import type { Seizure } from "@/features/calendar/types";
+
+// Données fictives du calendrier de démonstration (mode "demo"), jamais enregistrées.
+// Heures locales de Paris : le calcul ne dépend ni de la date du jour ni du fuseau de la machine.
+const DEMO_TIME_ZONE = "Europe/Paris";
+
+function demo(
+  date: string,
+  time: string,
+  type: SeizureTypeCode,
+  durationSeconds: number,
+  triggers: SeizureTriggerCode[],
+): Seizure {
+  return toSeizure({
+    occurredAt: zonedDateTimeToInstant(date, time, DEMO_TIME_ZONE),
+    timeZone: DEMO_TIME_ZONE,
+    type,
+    durationSeconds,
+    triggers,
+    notes: null,
+  });
+}
 
 export const fakeSeizures: Seizure[] = [
   // Septembre
-  { date: "2026-09-02", time: "08:15", type: "Absence", duration: "20 s", trigger: "Fatigue" },
-  { date: "2026-09-05", time: "22:40", type: "Crise focale", duration: "1 min", trigger: "Manque de sommeil" },
-  { date: "2026-09-09", time: "14:05", type: "Myoclonie", duration: "10 s", trigger: "Stress" },
-  { date: "2026-09-13", time: "07:30", type: "Absence", duration: "25 s", trigger: "Aucun identifié" },
-  { date: "2026-09-13", time: "19:10", type: "Absence", duration: "15 s", trigger: "Aucun identifié" },
-  { date: "2026-09-18", time: "11:20", type: "Crise focale", duration: "1 min 30 s", trigger: "Stress" },
-  { date: "2026-09-24", time: "03:50", type: "Crise tonico-clonique", duration: "2 min", trigger: "Oubli de traitement" },
-  { date: "2026-09-29", time: "16:45", type: "Absence", duration: "30 s", trigger: "Fatigue" },
+  demo("2026-09-02", "08:15", "ABSENCE", 20, ["FATIGUE"]),
+  demo("2026-09-05", "22:40", "FOCAL", 60, ["SLEEP_DEPRIVATION"]),
+  demo("2026-09-09", "14:05", "MYOCLONIC", 10, ["STRESS"]),
+  demo("2026-09-13", "07:30", "ABSENCE", 25, []),
+  demo("2026-09-13", "19:10", "ABSENCE", 15, []),
+  demo("2026-09-18", "11:20", "FOCAL", 90, ["STRESS"]),
+  demo("2026-09-24", "03:50", "TONIC_CLONIC", 120, ["MISSED_MEDICATION"]),
+  demo("2026-09-29", "16:45", "ABSENCE", 30, ["FATIGUE"]),
 
   // Octobre
-  { date: "2026-10-01", time: "09:00", type: "Myoclonie", duration: "8 s", trigger: "Manque de sommeil" },
-  { date: "2026-10-04", time: "20:15", type: "Absence", duration: "20 s", trigger: "Aucun identifié" },
-  { date: "2026-10-08", time: "13:30", type: "Crise focale", duration: "45 s", trigger: "Stress" },
-  { date: "2026-10-12", time: "06:55", type: "Myoclonie", duration: "12 s", trigger: "Manque de sommeil" },
-  { date: "2026-10-15", time: "18:25", type: "Absence", duration: "35 s", trigger: "Fatigue" },
-  { date: "2026-10-15", time: "23:10", type: "Crise focale", duration: "1 min", trigger: "Fatigue" },
-  { date: "2026-10-21", time: "10:40", type: "Absence", duration: "20 s", trigger: "Aucun identifié" },
-  { date: "2026-10-26", time: "02:30", type: "Crise tonico-clonique", duration: "3 min", trigger: "Manque de sommeil" },
-  { date: "2026-10-30", time: "15:05", type: "Absence", duration: "25 s", trigger: "Stress" },
+  demo("2026-10-01", "09:00", "MYOCLONIC", 8, ["SLEEP_DEPRIVATION"]),
+  demo("2026-10-04", "20:15", "ABSENCE", 20, []),
+  demo("2026-10-08", "13:30", "FOCAL", 45, ["STRESS"]),
+  demo("2026-10-12", "06:55", "MYOCLONIC", 12, ["SLEEP_DEPRIVATION"]),
+  demo("2026-10-15", "18:25", "ABSENCE", 35, ["FATIGUE"]),
+  demo("2026-10-15", "23:10", "FOCAL", 60, ["FATIGUE"]),
+  demo("2026-10-21", "10:40", "ABSENCE", 20, []),
+  demo("2026-10-26", "02:30", "TONIC_CLONIC", 180, ["SLEEP_DEPRIVATION"]),
+  demo("2026-10-30", "15:05", "ABSENCE", 25, ["STRESS"]),
 
   // Novembre
-  { date: "2026-11-03", time: "08:20", type: "Absence", duration: "30 s", trigger: "Fatigue" },
-  { date: "2026-11-06", time: "21:00", type: "Myoclonie", duration: "10 s", trigger: "Manque de sommeil" },
-  { date: "2026-11-09", time: "12:15", type: "Crise focale", duration: "1 min", trigger: "Stress" },
-  { date: "2026-11-11", time: "17:45", type: "Absence", duration: "20 s", trigger: "Aucun identifié" },
-  { date: "2026-11-14", time: "07:10", type: "Crise focale", duration: "1 min 15 s", trigger: "Oubli de traitement" },
-  { date: "2026-11-14", time: "22:30", type: "Absence", duration: "15 s", trigger: "Fatigue" },
-  { date: "2026-11-19", time: "14:50", type: "Absence", duration: "25 s", trigger: "Stress" },
-  { date: "2026-11-22", time: "04:20", type: "Crise tonico-clonique", duration: "2 min", trigger: "Manque de sommeil" },
-  { date: "2026-11-27", time: "19:35", type: "Myoclonie", duration: "9 s", trigger: "Fatigue" },
-  { date: "2026-11-30", time: "11:00", type: "Absence", duration: "30 s", trigger: "Aucun identifié" },
+  demo("2026-11-03", "08:20", "ABSENCE", 30, ["FATIGUE"]),
+  demo("2026-11-06", "21:00", "MYOCLONIC", 10, ["SLEEP_DEPRIVATION"]),
+  demo("2026-11-09", "12:15", "FOCAL", 60, ["STRESS"]),
+  demo("2026-11-11", "17:45", "ABSENCE", 20, []),
+  demo("2026-11-14", "07:10", "FOCAL", 75, ["MISSED_MEDICATION"]),
+  demo("2026-11-14", "22:30", "ABSENCE", 15, ["FATIGUE"]),
+  demo("2026-11-19", "14:50", "ABSENCE", 25, ["STRESS"]),
+  demo("2026-11-22", "04:20", "TONIC_CLONIC", 120, ["SLEEP_DEPRIVATION"]),
+  demo("2026-11-27", "19:35", "MYOCLONIC", 9, ["FATIGUE"]),
+  demo("2026-11-30", "11:00", "ABSENCE", 30, []),
 
   // Décembre
-  { date: "2026-12-03", time: "09:25", type: "Absence", duration: "20 s", trigger: "Fatigue" },
-  { date: "2026-12-08", time: "20:40", type: "Crise focale", duration: "50 s", trigger: "Stress" },
-  { date: "2026-12-15", time: "05:10", type: "Myoclonie", duration: "11 s", trigger: "Manque de sommeil" },
+  demo("2026-12-03", "09:25", "ABSENCE", 20, ["FATIGUE"]),
+  demo("2026-12-08", "20:40", "FOCAL", 50, ["STRESS"]),
+  demo("2026-12-15", "05:10", "MYOCLONIC", 11, ["SLEEP_DEPRIVATION"]),
 ];

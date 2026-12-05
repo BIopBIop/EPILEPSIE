@@ -7,16 +7,17 @@ import {
 } from "@/features/calendar/service";
 import { MAX_SEIZURES_PER_USER } from "@/features/calendar/limits";
 import type { SeizureData } from "@/features/calendar/schemas";
-import type { Seizure } from "@/features/calendar/types";
+import { toSeizure } from "@/features/calendar/seizure";
+import { fakeSeizure } from "@/features/calendar/fixtures";
 
 // Dépôt en mémoire : la logique métier est testée sans base de données
-type Row = Seizure & { id: string; userId: string };
+type Row = SeizureData & { id: string; userId: string };
 
 function memoryRepository() {
   const rows: Row[] = [];
   let next = 1;
-  const strip = ({ id, date, time, type, duration, durationSeconds, trigger }: Row): Seizure =>
-    ({ id, date, time, type, duration, durationSeconds, trigger });
+  const strip = ({ id, occurredAt, timeZone, type, durationSeconds, triggers, notes }: Row) =>
+    toSeizure({ id, occurredAt, timeZone, type, durationSeconds, triggers, notes });
   const repo: SeizureRepository = {
     async countByUser(userId) {
       return rows.filter((r) => r.userId === userId).length;
@@ -45,9 +46,11 @@ function memoryRepository() {
 const valid = {
   date: "2026-11-25",
   time: "08:30",
-  type: "Absence",
+  timeZone: "Europe/Paris",
+  type: "ABSENCE",
   durationSeconds: 20,
-  trigger: "Fatigue",
+  triggers: ["FATIGUE"],
+  notes: null,
 };
 
 const NOT_FOUND = {
@@ -65,13 +68,13 @@ describe("createSeizure", () => {
     const result = await createSeizure(store.repo, "user-a", { ...valid, durationSeconds: null });
     expect(result).toEqual({
       ok: true,
-      data: { id: "s1", ...valid, durationSeconds: null, duration: "Non précisée" },
+      data: fakeSeizure({ id: "s1", date: "2026-11-25", time: "08:30", durationSeconds: null }),
     });
     expect(store.rows[0].userId).toBe("user-a");
   });
 
   it("renvoie invalid_input sans rien enregistrer", async () => {
-    const result = await createSeizure(store.repo, "user-a", { ...valid, trigger: "?" });
+    const result = await createSeizure(store.repo, "user-a", { ...valid, triggers: ["?"] });
     expect(result).toEqual({ ok: false, error: { code: "invalid_input", message: "Déclencheur invalide" } });
     expect(store.rows).toHaveLength(0);
   });
@@ -88,15 +91,18 @@ describe("createSeizure", () => {
 describe("editSeizure", () => {
   it("modifie la crise de l'utilisateur", async () => {
     await createSeizure(store.repo, "user-a", valid);
-    const result = await editSeizure(store.repo, "user-a", "s1", { ...valid, type: "Myoclonie" });
-    expect(result).toEqual({ ok: true, data: { id: "s1", ...valid, duration: "20 s", type: "Myoclonie" } });
+    const result = await editSeizure(store.repo, "user-a", "s1", { ...valid, type: "MYOCLONIC" });
+    expect(result).toEqual({
+      ok: true,
+      data: fakeSeizure({ id: "s1", date: "2026-11-25", time: "08:30", type: "MYOCLONIC", durationSeconds: 20 }),
+    });
   });
 
   it("renvoie not_found, sans détail, pour la crise d'un autre utilisateur", async () => {
     await createSeizure(store.repo, "user-a", valid);
-    const result = await editSeizure(store.repo, "user-b", "s1", { ...valid, type: "Myoclonie" });
+    const result = await editSeizure(store.repo, "user-b", "s1", { ...valid, type: "MYOCLONIC" });
     expect(result).toEqual(NOT_FOUND);
-    expect(store.rows[0].type).toBe("Absence");
+    expect(store.rows[0].type).toBe("ABSENCE");
   });
 
   it("renvoie la même réponse pour une crise inexistante", async () => {
@@ -111,7 +117,7 @@ describe("editSeizure", () => {
     await createSeizure(store.repo, "user-a", valid);
     const result = await editSeizure(store.repo, "user-a", "s1", { ...valid, time: "25:00" });
     expect(result).toMatchObject({ ok: false, error: { code: "invalid_input" } });
-    expect(store.rows[0].time).toBe("08:30");
+    expect(store.rows[0].occurredAt.toISOString()).toBe("2026-11-25T07:30:00.000Z");
   });
 });
 

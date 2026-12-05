@@ -2,7 +2,10 @@
 // et le script de vérification de la migration (exécuté par Node seul).
 //
 // La durée est saisie en minutes et secondes (chiffres uniquement) et stockée en secondes
-// dans durationSeconds. Le texte `duration` est généré par formatSeconds pour l'affichage.
+// dans durationSeconds. Le texte affiché est calculé par durationLabel, jamais stocké.
+
+// Texte affiché quand la durée n'est pas renseignée
+export const DEFAULT_DURATION = "Non précisée";
 
 // Au-delà de 24 h, la durée est refusée
 export const MAX_DURATION_SECONDS = 86_400;
@@ -58,20 +61,14 @@ export function durationToFields(total: number | null): { minutes: string; secon
   return { minutes: m > 0 ? String(m) : "", seconds: s > 0 ? String(s) : "" };
 }
 
-// Durée en secondes d'une crise : la colonne durationSeconds quand elle est chargée,
-// sinon lecture du texte (données de démonstration, objets sans ce champ).
-export function seizureDurationSeconds(seizure: {
-  duration: string;
-  durationSeconds?: number | null;
-}): number | null {
-  return seizure.durationSeconds !== undefined
-    ? seizure.durationSeconds
-    : parseDurationSeconds(seizure.duration);
+// Texte affiché d'une durée : 90 -> "1 min 30 s" ; null -> "Non précisée"
+export function durationLabel(seconds: number | null): string {
+  return seconds === null ? DEFAULT_DURATION : formatSeconds(seconds);
 }
 
 // Lecture des anciennes durées saisies en texte libre, avant le passage aux champs numériques.
-// Sert aux données de démonstration et à la vérification de la migration
-// 20261207120000_add_seizure_duration_seconds, qui reproduit cette règle en SQL :
+// Sert uniquement à vérifier la migration 20261207120000_add_seizure_duration_seconds, qui
+// reproduit cette règle en SQL (pnpm run prisma:verifier-crises compare les deux) :
 // toute modification ici doit rester cohérente avec elle (voir prisma/README.md).
 // "1 min 30 s" -> 90 ; "30 s" -> 30 ; "2 min" -> 120 ; "1,5 min" -> 90 ; "Non précisée" -> null
 export function parseDurationSeconds(text: string): number | null {
