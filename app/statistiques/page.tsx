@@ -11,7 +11,7 @@ async function PersonalStats() {
 
   const seizures = await prisma.seizure.findMany({
     where: { userId: session.user.id },
-    select: { id: true, date: true, time: true, type: true, duration: true, trigger: true },
+    select: { id: true, date: true, time: true, type: true, duration: true, durationSeconds: true, trigger: true },
     orderBy: [{ date: "asc" }, { time: "asc" }],
   });
 

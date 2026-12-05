@@ -10,13 +10,15 @@ datasource db {
 }
 
 model Seizure {
-  id        String   @id @default(cuid())
-  date      String // AAAA-MM-JJ
-  time      String // HH:MM
-  type      String
-  duration  String
-  trigger   String
-  createdAt DateTime @default(now())
+  id              String   @id @default(cuid())
+  date            String // AAAA-MM-JJ
+  time            String // HH:MM
+  type            String
+  duration        String // texte saisi, conservé pour l'affichage
+  // Durée en secondes lue dans `duration` (features/calendar/duration.ts), null si illisible
+  durationSeconds Int?
+  trigger         String
+  createdAt       DateTime @default(now())
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)

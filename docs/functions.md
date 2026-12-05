@@ -221,10 +221,25 @@ Logique métier sans Next.js ni Prisma : reçoit l'utilisateur de la session et 
 
 | Export | Ligne | Rôle |
 | --- | ---: | --- |
-| [`seizureInputSchema`](../features/calendar/schemas.ts:14) | 14 | Schéma Zod partagé par le formulaire et le serveur : date existante et au plus 1 jour dans le futur, heure `HH:MM`, type et déclencheur autorisés, durée tronquée à 50 caractères (« Non précisée » si vide), champs inconnus retirés. |
-| `SeizureInput`, `SeizureData` | 34 | Entrée du formulaire et données normalisées après validation. |
-| [`seizureIdSchema`](../features/calendar/schemas.ts:38) | 38 | Identifiant de crise : texte de 1 à 64 caractères. |
-| `DURATION_MAX_LENGTH`, `DEFAULT_DURATION` | 8 | 50 caractères ; « Non précisée ». |
+| [`seizureInputSchema`](../features/calendar/schemas.ts:16) | 16 | Schéma Zod partagé par le formulaire et le serveur : date existante et au plus 1 jour dans le futur, heure `HH:MM`, type et déclencheur autorisés, `durationSeconds` nombre entier de 1 à 86 400 ou `null` (aucune conversion : une chaîne comme `"30"` ou `"30 sec"` est refusée), champs inconnus retirés. Génère le texte affiché `duration` avec `formatSeconds` (« Non précisée » si `null`) : un texte envoyé par le navigateur est ignoré. |
+| `SeizureInput`, `SeizureData` | 46 | Entrée envoyée (`durationSeconds`, sans texte) et données normalisées après validation (avec le texte `duration` généré). |
+| [`seizureIdSchema`](../features/calendar/schemas.ts:50) | 50 | Identifiant de crise : texte de 1 à 64 caractères. |
+| `DEFAULT_DURATION` | 10 | « Non précisée ». |
+
+### `features/calendar/duration.ts`
+
+Sans import, pour être utilisable par le formulaire, le schéma, les statistiques et le script de vérification de migration exécuté par Node seul.
+
+| Export | Ligne | Rôle |
+| --- | ---: | --- |
+| `MAX_DURATION_SECONDS`, `MAX_DURATION_MINUTES` | 8 | 86 400 s, soit 1 440 min (24 h). |
+| `MINUTES_MAX_DIGITS`, `SECONDS_MAX_DIGITS` | 12 | Longueur des champs du formulaire : 4 chiffres pour les minutes, 2 pour les secondes. |
+| [`formatSeconds`](../features/calendar/duration.ts:18) | 18 | Affiche un nombre de secondes en `"1 min 30 s"`, `"2 min"` ou `"45 s"`. Génère le texte `duration` enregistré. |
+| [`keepDigits`](../features/calendar/duration.ts:25) | 25 | Retire tout ce qui n'est pas un chiffre d'une saisie et la limite en longueur. Appelé à chaque frappe dans les champs de durée. |
+| [`durationFromFields`](../features/calendar/duration.ts:35) | 35 | Champs « Minutes » et « Secondes » → secondes. Deux champs vides : `null`. Refuse lettres, secondes > 59, total nul et plus de 24 h, avec un message en français. |
+| [`durationToFields`](../features/calendar/duration.ts:54) | 54 | Secondes → valeurs des deux champs, pour pré-remplir une modification. |
+| [`seizureDurationSeconds`](../features/calendar/duration.ts:63) | 63 | Durée d'une crise en secondes : `durationSeconds` quand le champ est chargé (y compris `null`), sinon `parseDurationSeconds(duration)` (données de démonstration). |
+| [`parseDurationSeconds`](../features/calendar/duration.ts:77) | 77 | Lit une **ancienne** durée en texte libre (`"1 min 30 s"`, `"1,5 min"`) : `null` si illisible ou au-delà de 24 h. Sert aux données de démonstration et à la vérification de la migration `20261207120000_add_seizure_duration_seconds`, qui reproduit cette règle en SQL. |
 
 ### `features/calendar/validate-date.ts`
 
@@ -237,15 +252,16 @@ Logique métier sans Next.js ni Prisma : reçoit l'utilisateur de la session et 
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`SeizureCalendar`](../features/calendar/SeizureCalendar.tsx:31) | 31 | Composant client principal du calendrier, utilisable en mode `demo` ou `personal`. |
-| `toKey` | 69 | Transforme un numéro de jour en clé `AAAA-MM-JJ`. |
-| `seizuresOn` | 72 | Filtre et trie les crises d'une journée par heure. |
-| `changeMonth` | 80 | Change le mois affiché et réinitialise la sélection et le formulaire. |
-| `selectDay` | 89 | Sélectionne une journée et prépare l'affichage de ses crises. |
-| `handleSave` | 117 | Valide la saisie avec `seizureInputSchema` (message affiché sans appel serveur), puis ajoute ou modifie la crise en base en mode personnel ou en mémoire en mode démo. Affiche `error.message` si l'action renvoie `ok: false`. |
-| `handleDelete` | 161 | Ouvre la fenêtre de confirmation de suppression. |
-| `confirmDelete` | 166 | Supprime la crise en base en mode personnel puis la retire de l'état local ; garde la crise et affiche `error.message` si l'action la refuse. |
-| `handleExport` | 185 | Sélectionne la période, prépare les données et lance l'export PDF. |
+| [`SeizureCalendar`](../features/calendar/SeizureCalendar.tsx:39) | 39 | Composant client principal du calendrier, utilisable en mode `demo` ou `personal`. |
+| `toKey` | 79 | Transforme un numéro de jour en clé `AAAA-MM-JJ`. |
+| `seizuresOn` | 82 | Filtre et trie les crises d'une journée par heure. |
+| `changeMonth` | 90 | Change le mois affiché et réinitialise la sélection et le formulaire. |
+| `selectDay` | 99 | Sélectionne une journée et prépare l'affichage de ses crises. |
+| `startEdit` | 112 | Pré-remplit le formulaire avec la crise à modifier ; la durée est répartie en minutes et secondes par `durationToFields`. |
+| `handleSave` | 129 | Convertit les champs de durée en secondes (`durationFromFields`), valide la saisie avec `seizureInputSchema` (message affiché sans appel serveur), puis ajoute ou modifie la crise en base en mode personnel ou en mémoire en mode démo. Affiche `error.message` si l'action renvoie `ok: false`. |
+| `handleDelete` | 180 | Ouvre la fenêtre de confirmation de suppression. |
+| `confirmDelete` | 185 | Supprime la crise en base en mode personnel puis la retire de l'état local ; garde la crise et affiche `error.message` si l'action la refuse. |
+| `handleExport` | 204 | Sélectionne la période, prépare les données et lance l'export PDF. |
 
 Les callbacks `onClick`, `onChange` et les fonctions de rendu des tableaux sont des fonctions inline liées à l'interface du calendrier.
 
@@ -267,8 +283,23 @@ Les callbacks `onClick`, `onChange` et les fonctions de rendu des tableaux sont 
 | `fakeSeizures` | [`demo-data.ts`](../features/calendar/demo-data.ts) | Données fictives du calendrier d'accueil. |
 | `SEIZURE_TYPES` | [`options.ts`](../features/calendar/options.ts) | Types de crises disponibles dans le formulaire. |
 | `SEIZURE_TRIGGERS` | [`options.ts`](../features/calendar/options.ts) | Déclencheurs disponibles dans le formulaire. |
-| `Seizure` | [`types.ts`](../features/calendar/types.ts) | Type partagé d'une crise. |
+| `Seizure` | [`types.ts`](../features/calendar/types.ts) | Type partagé d'une crise : `durationSeconds` (secondes, facultatif car absent des données de démonstration) et texte affiché `duration`, généré par le serveur. |
 | `MAX_SEIZURES_PER_USER`, `SEIZURE_LIMIT_MESSAGE`, `SEIZURE_WRITE_RATE_LIMIT` | [`limits.ts`](../features/calendar/limits.ts) | Plafond de 10 000 crises par utilisateur, son message, et limite de 30 écritures par minute. |
+
+## Statistiques
+
+### `features/stats/stats.ts`
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| [`monthlyCounts`](../features/stats/stats.ts:19) | 19 | Crises par mois du premier au dernier mois concernés, mois vides inclus. Utilisé aussi par l'export PDF. |
+| [`computeStats`](../features/stats/stats.ts:64) | 64 | Total, répartitions par type et déclencheur, six derniers mois, durée moyenne (via `seizureDurationSeconds` de `features/calendar/duration.ts`) et jours depuis la dernière crise passée. |
+
+### Script de vérification
+
+| Script | Rôle |
+| --- | --- |
+| [`prisma/scripts/verifier-durees-crises.mjs`](../prisma/scripts/verifier-durees-crises.mjs) | `pnpm run prisma:verifier-durees` : compare `durationSeconds` à `parseDurationSeconds(duration)` sur la base `VERIFY_DATABASE_URL`, affiche les moyennes et le nombre de lignes divergentes (identifiants seulement) ; `--corriger` réécrit les lignes divergentes. |
 
 ## Rendez-vous médicaux
 

@@ -179,7 +179,7 @@ Les commandes destructives comme `prisma migrate reset`, `prisma db push --force
 6. Documenter en parallèle `docs/functions.md` dès qu'une fonction, un handler, un composant ou un export documenté est ajouté, supprimé ou modifié.
 7. Vérifier les diagnostics TypeScript/éditeur lorsque disponibles.
 8. Lancer les validations adaptées : `pnpm lint`, `pnpm build` et les commandes Prisma nécessaires.
-9. Résumer les fichiers modifiés, les vérifications exécutées et les éventuels points restant à traiter.
+9. Expliquer la modification de façon complète (voir « Expliquer chaque modification ») : situation de départ, problème, raison, changements fichier par fichier, choix, effets, vérifications exécutées et points restant à traiter.
 10. Donner systématiquement un nom de commit bien décrit, en français, qui résume précisément l'objectif de la modification.
 
 La documentation doit évoluer dans le même changement que le code : ne pas repousser la mise à jour des README ou de `docs/functions.md` à une étape ultérieure. Si une fonction change de comportement, modifier sa description et, si nécessaire, son lien ou son numéro de ligne dans `docs/functions.md`.
@@ -220,9 +220,24 @@ Le propriétaire veut être guidé à chaque étape du circuit Git. Ces règles 
 - GitHub supprime la branche distante après la fusion. Après un squash, `git branch -d` refuse de supprimer la branche locale : vérifier que `git diff --stat <branche> origin/main` est vide avant `git branch -D <branche>`.
 - Ne pas recréer de branche `Dev` ni de workflow qui impose une branche source, sauf demande explicite du propriétaire.
 
+### Expliquer chaque modification
+
+Le propriétaire veut comprendre en détail chaque changement, pas seulement en recevoir la liste. Toute réponse qui termine une modification (issue, correctif, refactorisation, documentation, configuration) contient une explication **précise et complète**, en français clair, rédigée pour quelqu'un qui n'a pas suivi le travail. Elle couvre à chaque fois :
+
+1. **La situation de départ** : comment cela fonctionnait avant, avec un exemple concret tiré du projet (une donnée, un écran, un fichier).
+2. **Le problème** : ce qui n'allait pas ou manquait, et ses conséquences réelles (bug, risque de sécurité ou de confidentialité, limite technique, dette, incohérence).
+3. **Pourquoi il fallait le faire** : ce qui se passerait si on ne changeait rien, et pourquoi maintenant.
+4. **Ce qui a été fait** : chaque changement expliqué, fichier par fichier ou bloc par bloc, avec le rôle de chacun et le lien entre eux. Pour une migration, dire ce qu'elle fait aux données existantes.
+5. **Les choix faits et les alternatives écartées** : pourquoi cette solution plutôt qu'une autre, et les compromis acceptés.
+6. **Ce que ça change** : pour l'utilisateur de l'application (visible ou non), pour les données en base, pour le code et pour les prochaines évolutions. Signaler tout changement de comportement, même petit.
+7. **Comment c'est vérifié** : tests ajoutés ou modifiés, commandes lancées et leur résultat réel, ce qui n'a pas pu être vérifié et pourquoi.
+8. **Ce qui reste à faire ou à surveiller** : étapes manuelles (migration en production, variables d'environnement…), limites connues, risques.
+
+Utiliser des titres, des tableaux ou des exemples avant/après quand ils aident à comprendre. Expliquer les termes techniques au moment où ils apparaissent. Ne pas raccourcir cette explication même si la modification paraît simple : une petite modification reçoit une explication plus courte, mais toujours avec les huit points.
+
 ### Quand une issue est résolue
 
-Dès que le travail d'une issue est terminé et vérifié, l'annoncer explicitement (« L'issue #N est résolue ») puis donner, dans cet ordre :
+Dès que le travail d'une issue est terminé et vérifié, l'annoncer explicitement (« L'issue #N est résolue »), donner l'explication complète décrite dans « Expliquer chaque modification », puis donner, dans cet ordre :
 
 1. **Le titre de la PR** branche d'issue → `main` : convention de commits, en français, sans numéro d'issue. Il devient le nom du commit sur `main`.
 2. **La description de la PR**, prête à copier, en suivant `.github/pull_request_template.md` : sections « Issue » (`Closes #N`), « Ce qui change », « Comment vérifier » et liste de vérification cochée selon ce qui a réellement été fait.

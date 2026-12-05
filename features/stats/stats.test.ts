@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Seizure } from "@/features/calendar/types";
-import {
-  computeStats,
-  formatSeconds,
-  monthlyCounts,
-  parseDurationSeconds,
-} from "@/features/stats/stats";
+import { computeStats, monthlyCounts } from "@/features/stats/stats";
 
 const make = (over: Partial<Seizure> = {}): Seizure => ({
   date: "2026-11-10",
@@ -18,33 +13,6 @@ const make = (over: Partial<Seizure> = {}): Seizure => ({
 
 // 26 novembre 2026, heure locale
 const TODAY = new Date(2026, 10, 26);
-
-describe("parseDurationSeconds", () => {
-  it.each([
-    ["30 s", 30],
-    ["30s", 30],
-    ["2 min", 120],
-    ["1 min 30 s", 90],
-    ["1,5 min", 90],
-    ["45 secondes", 45],
-  ])("interprète %s", (text, expected) => {
-    expect(parseDurationSeconds(text)).toBe(expected);
-  });
-
-  it.each(["Non précisée", "", "longue"])("renvoie null pour %j", (text) => {
-    expect(parseDurationSeconds(text)).toBeNull();
-  });
-});
-
-describe("formatSeconds", () => {
-  it.each([
-    [45, "45 s"],
-    [120, "2 min"],
-    [90, "1 min 30 s"],
-  ])("formate %i s", (seconds, expected) => {
-    expect(formatSeconds(seconds)).toBe(expected);
-  });
-});
 
 describe("monthlyCounts", () => {
   it("renvoie un tableau vide sans crise", () => {
@@ -99,6 +67,19 @@ describe("computeStats", () => {
         make({ duration: "30 s" }),
         make({ duration: "1 min 30 s" }),
         make({ duration: "Non précisée" }),
+      ],
+      TODAY,
+    );
+    expect(stats.averageDurationSeconds).toBe(60);
+    expect(stats.durationsUsed).toBe(2);
+  });
+
+  it("utilise durationSeconds quand il est chargé, même si le texte diffère", () => {
+    const stats = computeStats(
+      [
+        make({ duration: "texte libre", durationSeconds: 40 }),
+        make({ duration: "1 min", durationSeconds: 80 }),
+        make({ duration: "30 s", durationSeconds: null }),
       ],
       TODAY,
     );

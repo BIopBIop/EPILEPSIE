@@ -14,6 +14,7 @@ Cette feature regroupe le calendrier de suivi des crises d'épilepsie, la persis
 | [`validate-date.ts`](../features/calendar/validate-date.ts) | `isValidDateKey` et `isWithinFutureLimit` : date existante, année ≥ 1900, au plus 1 jour dans le futur. |
 | [`period.ts`](../features/calendar/period.ts) | `subtractMonths` : calcul des périodes d'export sans débordement de fin de mois. |
 | [`types.ts`](../features/calendar/types.ts) | Type partagé `Seizure`. |
+| [`duration.ts`](../features/calendar/duration.ts) | Durée des crises : conversion des champs minutes/secondes (`durationFromFields`, `durationToFields`, `keepDigits`), texte affiché (`formatSeconds`), lecture des anciennes durées en texte (`parseDurationSeconds`). Sans import, aussi utilisé par les statistiques et le script de vérification de migration. |
 | [`limits.ts`](../features/calendar/limits.ts) | Plafond de crises par utilisateur (`MAX_SEIZURES_PER_USER`) et limite de débit des écritures (`SEIZURE_WRITE_RATE_LIMIT`). |
 | [`options.ts`](../features/calendar/options.ts) | Types de crises (`SEIZURE_TYPES`) et déclencheurs (`SEIZURE_TRIGGERS`) proposés et acceptés. |
 | [`demo-data.ts`](../features/calendar/demo-data.ts) | Données fictives utilisées sur la page d'accueil. |
@@ -47,10 +48,22 @@ type Seizure = {
   date: string;     // AAAA-MM-JJ
   time: string;     // HH:MM
   type: string;
-  duration: string;
+  duration: string;  // texte affiché, généré par le serveur
+  durationSeconds?: number | null; // durée en secondes, absent en démo
   trigger: string;
 };
 ```
+
+## Saisie de la durée
+
+La durée se saisit dans deux champs, **Minutes** et **Secondes**, qui n'acceptent que des chiffres :
+
+- chaque frappe passe par `keepDigits` : lettres, espaces, virgules et signes sont retirés immédiatement (« 30 seccc » devient « 30 ») ; 4 chiffres au plus pour les minutes, 2 pour les secondes ;
+- `durationFromFields` convertit les deux champs en secondes : « 0 min 30 s » → 30, « 1 min 30 s » → 90. Deux champs vides : durée non précisée (`null`). Sont refusés, avec un message : secondes au-delà de 59, durée nulle, plus de 24 h ;
+- le formulaire envoie seulement `durationSeconds` (nombre entier ou `null`) ; le serveur revérifie avec `seizureInputSchema` et refuse tout ce qui n'est pas un entier de 1 à 86 400 (une chaîne, même `"30"`, est refusée) ;
+- le serveur génère le texte `duration` affiché (« 1 min 30 s », « 2 min », « Non précisée ») avec `formatSeconds`. Un texte envoyé par le navigateur est ignoré.
+
+Les crises enregistrées avant ce changement gardent leur texte d'origine à l'affichage ; leur `durationSeconds` a été rempli par la migration `20261207120000_add_seizure_duration_seconds` (voir [`prisma.md`](./prisma.md)). En les modifiant, les champs sont pré-remplis à partir de `durationSeconds` (`durationToFields`) et le texte est régénéré : une précision libre comme « environ » est perdue. Les données de démonstration n'ont pas `durationSeconds` : leur texte est lu par `parseDurationSeconds`.
 
 ## Ajout, modification et suppression
 
@@ -65,7 +78,7 @@ La validation est décrite une seule fois, par le schéma Zod `seizureInputSchem
 - date valide (`isValidDateKey`) et au plus 1 jour dans le futur (`isWithinFutureLimit`, évalué à chaque validation) ;
 - heure au format `HH:MM` ;
 - type et déclencheur présents dans [`options.ts`](../features/calendar/options.ts) ;
-- durée nettoyée, tronquée à 50 caractères, « Non précisée » si vide ;
+- `durationSeconds` nombre entier de 1 à 86 400 ou `null`, sans conversion depuis du texte, puis texte affiché `duration` généré par le serveur ;
 - champs inconnus retirés (un `userId` injecté est ignoré).
 
 `SeizureCalendar` applique le même schéma avant l'envoi pour afficher l'erreur sans aller-retour ; le serveur le réapplique toujours.
@@ -139,11 +152,13 @@ Le document contient un résumé (total, durée moyenne, détail par mois avec l
 
 | Fichier | Couverture |
 | --- | --- |
-| [`SeizureCalendar.test.tsx`](../features/calendar/SeizureCalendar.test.tsx) | Navigation entre les mois, compteur mensuel, ajout en mode démo et personnel, affichage du message de chaque code d'erreur, validation avant envoi. |
-| [`schemas.test.ts`](../features/calendar/schemas.test.ts) | Valeurs limites, champs manquants, valeurs hors liste, normalisation de la durée et retrait des champs inconnus. |
+| [`SeizureCalendar.test.tsx`](../features/calendar/SeizureCalendar.test.tsx) | Navigation entre les mois, compteur mensuel, ajout en mode démo et personnel, champs de durée sans lettre, 1 min 30 s envoyé comme 90, secondes > 59 refusées, affichage du message de chaque code d'erreur, validation avant envoi. |
+| [`schemas.test.ts`](../features/calendar/schemas.test.ts) | Valeurs limites, champs manquants, valeurs hors liste, durée refusée si texte, décimale, nulle, négative ou au-delà de 24 h, texte affiché généré et retrait des champs inconnus. |
 | [`service.test.ts`](../features/calendar/service.test.ts) | Logique métier avec un dépôt en mémoire : `not_found` pour la crise d'un autre utilisateur, plafond, validation. |
 | [`actions.test.ts`](../features/calendar/actions.test.ts) | Codes `unauthenticated`, `invalid_input`, `not_found`, `rate_limited`, `limit_reached` et `internal` sans détail technique ni contenu médical journalisé ; `userId` imposé par la session. |
-| [`actions.integration.test.ts`](../features/calendar/actions.integration.test.ts) | Isolation réelle des crises entre deux utilisateurs (`not_found`), plafond de crises sur la base de test. |
+| [`actions.integration.test.ts`](../features/calendar/actions.integration.test.ts) | Isolation réelle des crises entre deux utilisateurs (`not_found`), plafond de crises, durée en secondes et texte généré par le serveur, durée envoyée en texte refusée, sur la base de test. |
+| [`duration.test.ts`](../features/calendar/duration.test.ts) | Filtrage des chiffres, conversion minutes/secondes et messages d'erreur, pré-remplissage, texte affiché, lecture des anciennes durées en texte. |
+| [`duration-backfill.integration.test.ts`](../features/calendar/duration-backfill.integration.test.ts) | Rejoue le rétro-remplissage SQL de la migration sur un jeu réaliste : valeur identique à `parseDurationSeconds` pour chaque crise, durée moyenne identique avant/après, idempotence. |
 | [`validate-date.test.ts`](../features/calendar/validate-date.test.ts), [`period.test.ts`](../features/calendar/period.test.ts) | Dates invalides, tolérance de fuseau, fins de mois et années bissextiles. |
 | [`export-pdf.test.ts`](../features/calendar/export-pdf.test.ts), [`count-by.test.ts`](../features/calendar/count-by.test.ts) | Résumé du PDF et comptages. |
 | [`e2e/calendrier.spec.ts`](../e2e/calendrier.spec.ts), [`e2e/export-pdf.spec.ts`](../e2e/export-pdf.spec.ts) | Persistance, modification, suppression, isolation entre comptes et téléchargement du PDF. |

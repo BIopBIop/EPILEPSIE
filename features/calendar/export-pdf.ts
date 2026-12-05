@@ -1,5 +1,6 @@
 import type { Seizure } from "@/features/calendar/types";
-import { computeStats, formatSeconds, monthlyCounts } from "@/features/stats/stats";
+import { formatSeconds } from "@/features/calendar/duration";
+import { computeStats, monthlyCounts } from "@/features/stats/stats";
 
 // "2026-11-24" -> "24/11/2026" (sans passer par Date, donc sans décalage de fuseau)
 export function formatDate(key: string) {

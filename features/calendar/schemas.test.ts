@@ -6,7 +6,7 @@ const valid = {
   date: "2026-11-25",
   time: "08:30",
   type: "Absence",
-  duration: "20 s",
+  durationSeconds: 20,
   trigger: "Fatigue",
 };
 
@@ -20,7 +20,7 @@ describe("seizureInputSchema", () => {
   afterEach(() => vi.useRealTimers());
 
   it("accepte une crise valide", () => {
-    expect(seizureInputSchema.parse(valid)).toEqual(valid);
+    expect(seizureInputSchema.parse(valid)).toEqual({ ...valid, duration: "20 s" });
   });
 
   it.each([
@@ -34,7 +34,14 @@ describe("seizureInputSchema", () => {
     ["type hors liste", { type: "Inconnu" }, "Type invalide"],
     ["déclencheur hors liste", { trigger: "Inconnu" }, "Déclencheur invalide"],
     ["type d'une autre casse", { type: "absence" }, "Type invalide"],
-    ["durée non textuelle", { duration: 12 }, "Durée invalide"],
+    ["durée en texte", { durationSeconds: "30 sec" }, "Durée invalide"],
+    ["durée en chiffres mais sous forme de texte", { durationSeconds: "30" }, "Durée invalide"],
+    ["durée décimale", { durationSeconds: 1.5 }, "Durée invalide"],
+    ["durée nulle", { durationSeconds: 0 }, "Durée : au moins 1 seconde"],
+    ["durée négative", { durationSeconds: -30 }, "Durée : au moins 1 seconde"],
+    ["durée de plus de 24 h", { durationSeconds: 86_401 }, "Durée trop longue (24 h maximum)"],
+    ["durée infinie", { durationSeconds: Infinity }, "Durée invalide"],
+    ["durée NaN", { durationSeconds: NaN }, "Durée invalide"],
   ])("refuse : %s", (_label, override, message) => {
     expect(messageFor({ ...valid, ...override })).toBe(message);
   });
@@ -44,7 +51,7 @@ describe("seizureInputSchema", () => {
     ["time", "Heure invalide"],
     ["type", "Type invalide"],
     ["trigger", "Déclencheur invalide"],
-    ["duration", "Durée invalide"],
+    ["durationSeconds", "Durée invalide"],
   ])("refuse le champ manquant %s", (field, message) => {
     const input: Record<string, unknown> = { ...valid };
     delete input[field];
@@ -71,13 +78,25 @@ describe("seizureInputSchema", () => {
     expect(messageFor({ ...valid, date: "2026-11-28" })).toBe("Date trop éloignée dans le futur");
   });
 
-  it("utilise « Non précisée » quand la durée est vide", () => {
-    expect(seizureInputSchema.parse({ ...valid, duration: "   " }).duration).toBe("Non précisée");
+  it("génère « Non précisée » quand la durée est null", () => {
+    expect(seizureInputSchema.parse({ ...valid, durationSeconds: null })).toMatchObject({
+      durationSeconds: null,
+      duration: "Non précisée",
+    });
   });
 
-  it("nettoie et tronque la durée à 50 caractères", () => {
-    expect(seizureInputSchema.parse({ ...valid, duration: "  45 s  " }).duration).toBe("45 s");
-    expect(seizureInputSchema.parse({ ...valid, duration: "x".repeat(80) }).duration).toHaveLength(50);
+  it.each([
+    [1, "1 s"],
+    [90, "1 min 30 s"],
+    [120, "2 min"],
+    [86_400, "1440 min"],
+  ])("génère le texte affiché pour %i s", (durationSeconds, duration) => {
+    expect(seizureInputSchema.parse({ ...valid, durationSeconds }).duration).toBe(duration);
+  });
+
+  it("ignore un texte de durée envoyé par le navigateur", () => {
+    const data = seizureInputSchema.parse({ ...valid, duration: "30 seccc" });
+    expect(data.duration).toBe("20 s");
   });
 
   it("retire les champs inconnus, dont un userId injecté", () => {

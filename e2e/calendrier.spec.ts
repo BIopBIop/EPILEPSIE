@@ -7,7 +7,7 @@ test("une crise ajoutée est toujours là après rechargement", async ({ page })
   await firstDay(page).click();
   await page.getByRole("button", { name: "+ Noter une crise" }).click();
   await page.getByLabel("Type de crise").selectOption("Crise focale");
-  await page.getByLabel(/Durée/).fill("1 min");
+  await page.getByLabel("Minutes").fill("1");
   await page.getByRole("button", { name: "Enregistrer" }).click();
 
   await expect(page.getByText("Crise focale à 12:00")).toBeVisible();
@@ -16,6 +16,7 @@ test("une crise ajoutée est toujours là après rechargement", async ({ page })
   await firstDay(page).click();
   await expect(page.getByText("Crise focale à 12:00")).toBeVisible();
   await expect(page.getByText("1 crise ce mois-ci")).toBeVisible();
+  await expect(page.getByText(/Durée : 1 min ·/)).toBeVisible();
 });
 
 test("une crise modifiée puis supprimée disparaît bien de la base", async ({ page }) => {

@@ -18,7 +18,7 @@ const input = {
   date: "2026-11-25",
   time: "08:30",
   type: "Absence",
-  duration: "20 s",
+  durationSeconds: 20,
   trigger: "Fatigue",
 };
 
@@ -95,13 +95,33 @@ describe("modification des crises", () => {
   it("l'utilisateur A peut modifier sa propre crise", async () => {
     const id = await createSeizureAs("test-user-a");
 
-    const updated = await updateSeizure(id, { ...input, type: "Myoclonie", duration: "45 s" });
+    const updated = await updateSeizure(id, { ...input, type: "Myoclonie", durationSeconds: 45 });
 
     expect(updated.ok && updated.data.type).toBe("Myoclonie");
     const row = await prisma.seizure.findUnique({ where: { id } });
     expect(row?.type).toBe("Myoclonie");
     expect(row?.duration).toBe("45 s");
+    expect(row?.durationSeconds).toBe(45);
     expect(row?.userId).toBe("test-user-a");
+  });
+
+  it("enregistre les secondes et génère le texte affiché, sans tenir compte d'un texte envoyé", async () => {
+    const id = await createSeizureAs("test-user-a", { durationSeconds: 90, duration: "30 seccc" });
+
+    const row = await prisma.seizure.findUnique({ where: { id } });
+    expect(row?.durationSeconds).toBe(90);
+    expect(row?.duration).toBe("1 min 30 s");
+  });
+
+  it("refuse une durée envoyée en texte et n'écrit rien", async () => {
+    connectedAs("test-user-a");
+    const before = await prisma.seizure.count({ where: { userId: "test-user-a" } });
+
+    expect(await addSeizure({ ...input, durationSeconds: "30 sec" } as never)).toEqual({
+      ok: false,
+      error: { code: "invalid_input", message: "Durée invalide" },
+    });
+    expect(await prisma.seizure.count({ where: { userId: "test-user-a" } })).toBe(before);
   });
 
   it("un userId injecté ne transfère pas la crise à un autre utilisateur", async () => {
@@ -132,13 +152,14 @@ describe("modification des crises", () => {
     });
   });
 
-  it("normalise la durée vide en « Non précisée »", async () => {
+  it("enregistre « Non précisée » quand la durée est null", async () => {
     const id = await createSeizureAs("test-user-a");
 
-    await updateSeizure(id, { ...input, duration: "   " });
+    await updateSeizure(id, { ...input, durationSeconds: null });
 
     const row = await prisma.seizure.findUnique({ where: { id } });
     expect(row?.duration).toBe("Non précisée");
+    expect(row?.durationSeconds).toBeNull();
   });
 });
 
@@ -147,7 +168,7 @@ describe("plafond de crises par utilisateur", () => {
     const { MAX_SEIZURES_PER_USER } = await import("@/features/calendar/limits");
     await prisma.seizure.deleteMany({ where: { userId: "test-user-b" } });
     await prisma.seizure.createMany({
-      data: Array.from({ length: MAX_SEIZURES_PER_USER }, () => ({ ...input, userId: "test-user-b" })),
+      data: Array.from({ length: MAX_SEIZURES_PER_USER }, () => ({ ...input, duration: "20 s", userId: "test-user-b" })),
     });
 
     connectedAs("test-user-b");

@@ -41,7 +41,7 @@ const valid = {
   date: "2026-11-25",
   time: "08:30",
   type: "Absence",
-  duration: "20 s",
+  durationSeconds: 20,
   trigger: "Fatigue",
 };
 
