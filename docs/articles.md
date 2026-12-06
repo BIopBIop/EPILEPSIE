@@ -32,6 +32,10 @@ Ajouter une entrée dans `sources.ts`. Le site doit exposer l'API REST WordPress
 
 La politique de sécurité du contenu (CSP) de [`next.config.ts`](../next.config.ts) autorise automatiquement les images provenant des origines déclarées dans `sources.ts` : aucune autre modification n'est nécessaire.
 
+## Langue
+
+Les articles viennent de sites français : titre, extrait et contenu restent en français et sont marqués `lang="fr"`. Les textes autour (boutons, date de publication, messages d'erreur de chargement) suivent la langue de la page.
+
 ## Tests
 
 [`fetch-articles.test.ts`](../features/articles/fetch-articles.test.ts) vérifie la conversion en texte brut et le nettoyage du HTML : suppression des scripts, des gestionnaires d'événements, des images en `http://` et des liens `javascript:`, liens ouverts dans un nouvel onglet avec un `rel` sécurisé.

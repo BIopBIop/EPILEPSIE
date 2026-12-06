@@ -3,7 +3,7 @@ import type { Treatment } from "@/features/information/types";
 // Présentation générale des grandes familles de traitements.
 // Règles : aucune dose, aucun conseil personnalisé, au moins une source par fiche.
 // Tant qu'une fiche a `medicalReview: null`, la page /traitements n'est pas publiée
-// en production (voir app/traitements/page.tsx).
+// en production (voir app/[locale]/traitements/page.tsx).
 export const TREATMENTS: Treatment[] = [
   {
     id: "medicaments",

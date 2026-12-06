@@ -21,8 +21,8 @@ Cette feature gère la fiche d'urgence : un document imprimable qui indique aux 
 
 | Route | Fichier | Accès |
 | --- | --- | --- |
-| `/urgence` | [`app/urgence/page.tsx`](../app/urgence/page.tsx) | Public. Visiteur : fiche vierge à imprimer. Connecté : sa fiche, ou redirection vers `/urgence/modifier` si elle n'existe pas encore. |
-| `/urgence/modifier` | [`app/urgence/modifier/page.tsx`](../app/urgence/modifier/page.tsx) | Privé. Formulaire pré-rempli avec la fiche existante ou des valeurs par défaut. |
+| `/urgence` | [`app/[locale]/urgence/page.tsx`](../app/[locale]/urgence/page.tsx) | Public. Visiteur : fiche vierge à imprimer. Connecté : sa fiche, ou redirection vers `/urgence/modifier` si elle n'existe pas encore. |
+| `/urgence/modifier` | [`app/[locale]/urgence/modifier/page.tsx`](../app/[locale]/urgence/modifier/page.tsx) | Privé. Formulaire pré-rempli avec la fiche existante ou des valeurs par défaut. |
 
 Le bouton « Urgence » du footer ([`EmergencyButton`](../components/layout/EmergencyButton.tsx)) mène à `/urgence`.
 
@@ -42,6 +42,10 @@ Comme les actions du calendrier, elle renvoie le type unique `ActionResult` de [
 ## Impression
 
 Les éléments d'interface (navigation, footer, boutons, invitation) utilisent `print:hidden`. La fiche est limitée à une largeur A4 (`max-w-[190mm]`) et rappelle qu'elle ne constitue pas un avis médical.
+
+## Langue
+
+La fiche et son formulaire lisent leurs textes dans le dictionnaire (`t.emergency`). Les listes « Gestes à faire » et « Gestes à éviter » proposées par défaut (fiche vierge, première saisie) sont celles de la langue de la page. Une fois enregistrées, elles appartiennent à l'utilisateur et ne sont plus traduites. `EmergencyCardView` reçoit `i18n` (français par défaut).
 
 ## Tests
 

@@ -27,7 +27,7 @@ La page publique `/traitements` (feature `information`) est une présentation g�
 
 | Route | Fichier | Accès |
 | --- | --- | --- |
-| `/mes-traitements` | [`app/mes-traitements/page.tsx`](../../app/mes-traitements/page.tsx) | Privé. La page vérifie la session, charge les traitements de l'utilisateur et ses prises des 30 derniers jours. |
+| `/mes-traitements` | [`app/[locale]/mes-traitements/page.tsx`](../../app/[locale]/mes-traitements/page.tsx) | Privé. La page vérifie la session, charge les traitements de l'utilisateur et ses prises des 30 derniers jours. |
 
 `/mes-traitements` est dans le `matcher` de [`proxy.ts`](../../proxy.ts), accessible depuis la barre de navigation (« Mes traitements ») et le menu utilisateur.
 
@@ -99,6 +99,10 @@ L'heure est recalculée chaque minute tant que la page est ouverte. Le premier r
 ## Fuseau horaire
 
 Dates et horaires sont l'heure locale du fuseau de l'application (`APP_TIME_ZONE`, `Europe/Paris`, défini dans `features/appointments/time.ts`) : une prise à 08:00 reste à 08:00 en été et en hiver. Les calculs de jours se font sur des clés `AAAA-MM-JJ` en UTC (24 h par jour), donc l'alternance « un jour sur deux » ne glisse pas au changement d'heure. L'instant de référence est toujours calculé par le serveur, jamais par le fuseau du navigateur ou de la machine.
+
+## Langue
+
+Les valeurs stockées ne changent pas : dose normalisée (`"12.5"`), unité en libellé français (`comprimé(s)`), fréquence et délai de rappel en codes. Les fonctions de [`format.ts`](./format.ts) reçoivent `i18n` (français par défaut) : séparateur décimal (`12,5 mg` / `12.5 mg`), unité traduite (`doseUnitLabel`), jours de la semaine et dates par `Intl`, fréquence et période traduites.
 
 ## Hors périmètre
 

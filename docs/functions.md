@@ -15,80 +15,92 @@ Ce document recense les fonctions nommées et les handlers principaux du dossier
 | Information | [`features/information/`](../features/information/) | Affiche les associations et l'annuaire des centres spécialisés. |
 | Interface partagée | [`components/layout/`](../components/layout/) | Navigation et pied de page. |
 | Infrastructure | [`lib/`](../lib/) | Connexion partagée à Prisma/Neon. |
-| Proxy | [`proxy.ts`](../proxy.ts) | Protège les pages privées (`/calendrier`, `/rendez-vous`, `/mes-traitements`, etc.) grâce au cookie de session. |
+| Langues | [`lib/i18n/`](../lib/i18n/) | Langue de la page, dictionnaires français et anglais, dates et nombres selon la langue. |
+| Proxy | [`proxy.ts`](../proxy.ts) | Protège les pages privées (`/calendrier`, `/rendez-vous`, `/mes-traitements`, etc.) grâce au cookie de session et choisit la langue de la page. |
 
 ## Routes et pages
 
-### `app/layout.tsx`
+### `app/[locale]/layout.tsx`
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`RootLayout`](../app/layout.tsx:12) | 12 | Layout global de l'application : `<html lang="fr">`, `Navbar`, `<main>` et `Footer`. |
+| [`generateStaticParams`](../app/[locale]/layout.tsx:11) | 11 | Langues à prérendre (`fr`, `en`) : chaque page existe en une version par langue. |
+| [`generateMetadata`](../app/[locale]/layout.tsx:15) | 15 | Titre (« Calendrier Épilepsie ») et description globale dans la langue de la page. |
+| [`RootLayout`](../app/[locale]/layout.tsx:23) | 23 | Layout racine : `<html lang>` selon la langue, `I18nProvider`, `Navbar`, `<main>` et `Footer`. |
 
-La constante `metadata` définit le titre (« Calendrier Épilepsie ») et la description globale du site. Aucune police web n'est chargée : le texte utilise la pile système définie dans `app/globals.css`.
+`app/[locale]` est le segment racine : le proxy y envoie chaque adresse sans changer l'URL visible (voir [`lib/i18n/README.md`](../lib/i18n/README.md)). Aucune police web n'est chargée : le texte utilise la pile système définie dans `app/globals.css`.
 
-### `app/page.tsx`
+### `app/[locale]/not-found.tsx` et `app/[locale]/[...rest]/page.tsx`
+
+| Fonction | Rôle |
+| --- | --- |
+| `NotFound` | Page 404 traduite, affichée dans le layout et la langue du visiteur. |
+| `CatchAllPage` | Reçoit toute adresse sans page et appelle `notFound()`. `instant = false` : rien à valider pour la navigation instantanée. |
+
+Les pages ont chacune un `generateMetadata` qui lit le titre dans le dictionnaire (`getI18n`).
+
+### `app/[locale]/page.tsx`
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`HomePage`](../app/page.tsx:5) | 5 | Affiche l'accueil avec le calendrier en mode `demo` et le bouton de démarrage. |
+| [`HomePage`](../app/[locale]/page.tsx:6) | 6 | Affiche l'accueil avec le calendrier en mode `demo` et le bouton de démarrage. |
 
 ### Pages statiques
 
 | Fonction | Ligne | Fichier | Rôle |
 | --- | ---: | --- | --- |
-| [`AboutPage`](../app/about/page.tsx:2) | 2 | `app/about/page.tsx` | Page de présentation. |
-| [`ContactPage`](../app/contact/page.tsx:2) | 2 | `app/contact/page.tsx` | Page de contact. |
-| [`ConnexionPage`](../app/connexion/page.tsx:4) | 4 | `app/connexion/page.tsx` | Affiche `AuthForm` en mode connexion. |
-| [`InscriptionPage`](../app/inscription/page.tsx:4) | 4 | `app/inscription/page.tsx` | Affiche `AuthForm` en mode inscription. |
-| [`AssociationsPage`](../app/associations/page.tsx:12) | 12 | `app/associations/page.tsx` | Affiche les associations groupées par pays, avec navigation par ancres. |
-| [`AnnuairePage`](../app/annuaire/page.tsx:12) | 12 | `app/annuaire/page.tsx` | Affiche les annuaires officiels et centres spécialisés groupés par pays. |
+| [`AboutPage`](../app/[locale]/about/page.tsx:8) | 8 | `app/[locale]/about/page.tsx` | Page de présentation. |
+| [`ContactPage`](../app/[locale]/contact/page.tsx:8) | 8 | `app/[locale]/contact/page.tsx` | Page de contact. |
+| [`ConnexionPage`](../app/[locale]/connexion/page.tsx:4) | 4 | `app/[locale]/connexion/page.tsx` | Affiche `AuthForm` en mode connexion. |
+| [`InscriptionPage`](../app/[locale]/inscription/page.tsx:4) | 4 | `app/[locale]/inscription/page.tsx` | Affiche `AuthForm` en mode inscription. |
+| [`AssociationsPage`](../app/[locale]/associations/page.tsx:12) | 12 | `app/[locale]/associations/page.tsx` | Affiche les associations groupées par pays, avec navigation par ancres. |
+| [`AnnuairePage`](../app/[locale]/annuaire/page.tsx:12) | 12 | `app/[locale]/annuaire/page.tsx` | Affiche les annuaires officiels et centres spécialisés groupés par pays. |
 
-### `app/calendrier/page.tsx`
+### `app/[locale]/calendrier/page.tsx`
 
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| [`PersonalCalendar`](../app/calendrier/page.tsx:13) | 13 | Serveur | Vérifie la session, charge les crises (`listSeizures`) et les prochains rendez-vous de l'utilisateur (`listAppointmentsFrom`, filtrés par `isUpcoming`), puis affiche le calendrier personnel, l'encadré `UpcomingAppointments` (3 rendez-vous au plus) et l'invitation `ConsentPrompt` aux statistiques globales (tant qu'elle est sans réponse). |
-| [`CalendrierPage`](../app/calendrier/page.tsx:47) | 47 | Serveur | Rend la page `/calendrier` et son état de chargement `Suspense`. |
+| [`PersonalCalendar`](../app/[locale]/calendrier/page.tsx:14) | 14 | Serveur | Vérifie la session, charge les crises (`listSeizures`) et les prochains rendez-vous de l'utilisateur (`listAppointmentsFrom`, filtrés par `isUpcoming`), puis affiche le calendrier personnel, l'encadré `UpcomingAppointments` (3 rendez-vous au plus) et l'invitation `ConsentPrompt` aux statistiques globales (tant qu'elle est sans réponse). |
+| [`CalendrierPage`](../app/[locale]/calendrier/page.tsx:48) | 48 | Serveur | Rend la page `/calendrier` et son état de chargement `Suspense`. |
 
 `PersonalCalendar` doit toujours passer `session.user.id` aux fonctions de lecture.
 
-### `app/rendez-vous/page.tsx`
+### `app/[locale]/rendez-vous/page.tsx`
 
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| [`PersonalAppointments`](../app/rendez-vous/page.tsx:17) | 17 | Serveur | Vérifie la session, charge les rendez-vous (`listAppointments`) et les crises (`listSeizures`) de l'utilisateur, ne transmet au navigateur que leur date, heure, type et déclencheurs, calcule `localNow()` et rend `AppointmentCalendar`. |
-| [`RendezVousPage`](../app/rendez-vous/page.tsx:41) | 41 | Serveur | Rend la page `/rendez-vous` et son état de chargement `Suspense`. |
+| [`PersonalAppointments`](../app/[locale]/rendez-vous/page.tsx:18) | 18 | Serveur | Vérifie la session, charge les rendez-vous (`listAppointments`) et les crises (`listSeizures`) de l'utilisateur, ne transmet au navigateur que leur date, heure, type et déclencheurs, calcule `localNow()` et rend `AppointmentCalendar`. |
+| [`RendezVousPage`](../app/[locale]/rendez-vous/page.tsx:42) | 42 | Serveur | Rend la page `/rendez-vous` et son état de chargement `Suspense`. |
 
-### `app/mes-traitements/page.tsx`
-
-| Fonction | Ligne | Exécution | Rôle |
-| --- | ---: | --- | --- |
-| [`PersonalMedications`](../app/mes-traitements/page.tsx:18) | 18 | Serveur | Vérifie la session, calcule `localNow()`, charge les traitements (`listMedications`) et les prises des `INTAKE_HISTORY_DAYS` derniers jours (`listIntakesFrom`) de l'utilisateur, puis rend `MedicationTracker`. |
-| [`MesTraitementsPage`](../app/mes-traitements/page.tsx:43) | 43 | Serveur | Rend la page `/mes-traitements`, son avertissement (le suivi ne remplace ni la prescription ni l'avis médical) et son état de chargement `Suspense`. |
-
-### `app/parametres/compte/page.tsx`
+### `app/[locale]/mes-traitements/page.tsx`
 
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| [`AccountContent`](../app/parametres/compte/page.tsx:25) | 25 | Serveur | Vérifie la session, redirige vers `/connexion` sans session, affiche les informations du compte (identifiant s'il existe, email ou « Aucune » pour une adresse factice, nom, date de création), la section « Ajouter une adresse e-mail » pour un compte sans email, les formulaires de la feature `account` et la section « Statistiques globales anonymisées » (choix actuel lu par `getStatsConsent`, `ConsentInfo`, `ConsentForm`). |
-| [`GestionComptePage`](../app/parametres/compte/page.tsx:136) | 136 | Serveur | Rend la page `/parametres/compte` et son état de chargement `Suspense`. |
+| [`PersonalMedications`](../app/[locale]/mes-traitements/page.tsx:19) | 19 | Serveur | Vérifie la session, calcule `localNow()`, charge les traitements (`listMedications`) et les prises des `INTAKE_HISTORY_DAYS` derniers jours (`listIntakesFrom`) de l'utilisateur, puis rend `MedicationTracker`. |
+| [`MesTraitementsPage`](../app/[locale]/mes-traitements/page.tsx:44) | 44 | Serveur | Rend la page `/mes-traitements`, son avertissement (le suivi ne remplace ni la prescription ni l'avis médical) et son état de chargement `Suspense`. |
+
+### `app/[locale]/parametres/compte/page.tsx`
+
+| Fonction | Ligne | Exécution | Rôle |
+| --- | ---: | --- | --- |
+| [`AccountContent`](../app/[locale]/parametres/compte/page.tsx:27) | 27 | Serveur | Vérifie la session, redirige vers `/connexion` sans session, affiche les informations du compte (identifiant s'il existe, email ou « Aucune » pour une adresse factice, nom, date de création), la section « Ajouter une adresse e-mail » pour un compte sans email, les formulaires de la feature `account` et la section « Statistiques globales anonymisées » (choix actuel lu par `getStatsConsent`, `ConsentInfo`, `ConsentForm`). |
+| [`GestionComptePage`](../app/[locale]/parametres/compte/page.tsx:139) | 139 | Serveur | Rend la page `/parametres/compte` et son état de chargement `Suspense`. |
 
 L'ancienne adresse `/compte` est redirigée vers `/parametres/compte` par `redirects()` dans [`next.config.ts`](../next.config.ts).
 
-### `app/statistiques/page.tsx`
+### `app/[locale]/statistiques/page.tsx`
 
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| [`PersonalStats`](../app/statistiques/page.tsx:10) | 10 | Serveur | Vérifie la session, charge les crises de l'utilisateur (`listSeizures`), rend `StatsDashboard`, l'invitation `ConsentPrompt` (sans réponse) et un lien vers `/statistiques-globales`. |
-| [`StatistiquesPage`](../app/statistiques/page.tsx:29) | 29 | Serveur | Rend la page `/statistiques` et son état de chargement `Suspense`. |
+| [`PersonalStats`](../app/[locale]/statistiques/page.tsx:11) | 11 | Serveur | Vérifie la session, charge les crises de l'utilisateur (`listSeizures`), rend `StatsDashboard`, l'invitation `ConsentPrompt` (sans réponse) et un lien vers `/statistiques-globales`. |
+| [`StatistiquesPage`](../app/[locale]/statistiques/page.tsx:30) | 30 | Serveur | Rend la page `/statistiques` et son état de chargement `Suspense`. |
 
-### `app/statistiques-globales/page.tsx`
+### `app/[locale]/statistiques-globales/page.tsx`
 
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| [`GlobalStats`](../app/statistiques-globales/page.tsx:18) | 18 | Serveur | Lit les filtres de l'URL (`parseFilters`) et le dernier instantané (`getLatestSnapshot`), puis rend `CommunityStatsDashboard` ; message d'attente si aucun instantané n'existe. Affiche `DevStatsTools` si `isDevLoginEnabled()`. Ne lit jamais les tables des utilisateurs. |
-| [`StatistiquesGlobalesPage`](../app/statistiques-globales/page.tsx:34) | 34 | Serveur | Page publique `/statistiques-globales` : titre, avertissement (pas un avis médical) et `Suspense`. |
+| [`GlobalStats`](../app/[locale]/statistiques-globales/page.tsx:19) | 19 | Serveur | Lit les filtres de l'URL (`parseFilters`) et le dernier instantané (`getLatestSnapshot`), puis rend `CommunityStatsDashboard` ; message d'attente si aucun instantané n'existe. Affiche `DevStatsTools` si `isDevLoginEnabled()`. Ne lit jamais les tables des utilisateurs. |
+| [`StatistiquesGlobalesPage`](../app/[locale]/statistiques-globales/page.tsx:35) | 35 | Serveur | Page publique `/statistiques-globales` : titre, avertissement (pas un avis médical) et `Suspense`. |
 
 ### `app/api/statistiques-globales/actualiser/route.ts`
 
@@ -112,7 +124,14 @@ Les deux handlers sont produits par `toNextJsHandler(auth)` et ne doivent pas ê
 
 | Export | Rôle |
 | --- | --- |
-| `auth` | Instance serveur Better Auth configurée avec l'adaptateur Prisma PostgreSQL, l'authentification email/mot de passe, le plugin `username` (inscription et connexion par identifiant), un hook `before` (`assertNotDevAccount` puis `withPlaceholderEmail`), un hook de base `user.create.before` qui vérifie d'office les comptes à adresse factice, et la limite de débit stockée en base (5 connexions/min, 10 inscriptions/h, 30 vérifications d'identifiant/min par IP). Aucun email n'est envoyé à une adresse factice. |
+| `auth` | Instance serveur Better Auth configurée avec l'adaptateur Prisma PostgreSQL, l'authentification email/mot de passe, le plugin `username` (inscription et connexion par identifiant), un hook `before` (`assertNotDevAccount` puis `withPlaceholderEmail`), un hook `after` qui pose le cookie `langue` à la connexion quand le compte a une langue enregistrée, le champ additionnel `locale` (`input: false` : jamais reçu du navigateur), un hook de base `user.create.before` qui vérifie d'office les comptes à adresse factice, et la limite de débit stockée en base (5 connexions/min, 10 inscriptions/h, 30 vérifications d'identifiant/min par IP). Les emails sont écrits dans la langue de l'utilisateur (`localizedEmail`). Aucun email n'est envoyé à une adresse factice. |
+
+### `features/auth/email-i18n.ts`
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| [`emailLocale`](../features/auth/email-i18n.ts:7) | 7 | Langue d'un email : celle du compte (`user.locale`), sinon le cookie `langue` ou l'en-tête `Accept-Language` de la requête, sinon le français. |
+| [`localizedEmail`](../features/auth/email-i18n.ts:17) | 17 | Objet et texte de l'email `resetPassword` ou `verifyEmail` dans la langue donnée, avec le nom et le lien. |
 
 ### `features/auth/auth-client.ts`
 
@@ -151,7 +170,7 @@ Constantes exportées : `USERNAME_MIN_LENGTH` (3), `USERNAME_MAX_LENGTH` (30), `
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`AuthForm`](../features/auth/AuthForm.tsx:20) | 20 | Composant client partagé pour l'inscription et la connexion. |
+| [`AuthForm`](../features/auth/AuthForm.tsx:21) | 21 | Composant client partagé pour l'inscription et la connexion. |
 | `handleUsernameChange` | 45 | Met à jour l'identifiant, le contrôle localement puis vérifie sa disponibilité (`isUsernameAvailable`) 400 ms après la dernière frappe, en ignorant les réponses périmées. |
 | `signUpWithUsername` | 67 | Inscription sans email (`signUp.email` avec `email: ""` et `username`), puis ouverture de session avec `signIn.username`. |
 | `signUpWithEmail` | 82 | Inscription avec email : affiche le message « Vérifie ta boîte mail ». |
@@ -166,7 +185,7 @@ Le prop `mode` vaut `"signin"` ou `"signup"`. À l'inscription, la méthode par 
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`StartCalendarButton`](../features/auth/StartCalendarButton.tsx:8) | 8 | Affiche un accès direct au calendrier si l'utilisateur est connecté, sinon un choix entre connexion et inscription. |
+| [`StartCalendarButton`](../features/auth/StartCalendarButton.tsx:9) | 9 | Affiche un accès direct au calendrier si l'utilisateur est connecté, sinon un choix entre connexion et inscription. |
 
 Le composant utilise `authClient.useSession()` et son état local `open` pour afficher le menu d'accès.
 
@@ -174,7 +193,7 @@ Le composant utilise `authClient.useSession()` et son état local `open` pour af
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`SignOutButton`](../features/auth/SignOutButton.tsx:7) | 7 | Bouton de déconnexion partagé (props `label` et `className`). Utilisé par `Navbar` et la page `/parametres/compte`. |
+| [`SignOutButton`](../features/auth/SignOutButton.tsx:8) | 8 | Bouton de déconnexion partagé (props `label` et `className`). Utilisé par `Navbar` et la page `/parametres/compte`. |
 | `handleSignOut` | 11 | Appelle `authClient.signOut()` puis fait une navigation complète vers `/`. |
 
 ## Compte
@@ -183,13 +202,14 @@ Le composant utilise `authClient.useSession()` et son état local `open` pour af
 
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| `ActionResult` | 20 | Type | `{ ok: true }` ou `{ ok: false; error: string }` : seule réponse renvoyée au navigateur. |
-| `requireSession` | 25 | Serveur | Vérifie la session et lève `Non connecté` si elle est absente. |
-| [`exportMyData`](../features/account/actions.ts:31) | 31 | Serveur | Lit le profil, les crises (`listSeizures`), les rendez-vous (`listAppointments`), les traitements (`listMedications`), toutes les prises (`listAllIntakes`), la fiche d'urgence et le choix pour les statistiques globales (`getStatsConsent`) de l'utilisateur connecté et renvoie l'export filtré par `buildAccountExport`. |
-| [`updateMyProfile`](../features/account/actions.ts:55) | 55 | Serveur | Valide le nom puis le modifie avec `auth.api.updateUser`. Tout autre champ reçu est ignoré. |
-| [`addMyEmail`](../features/account/actions.ts:74) | 74 | Serveur | Compte sans email uniquement : valide l'adresse, applique `ADD_EMAIL_RATE_LIMIT`, puis `auth.api.changeEmail` envoie un lien à la nouvelle adresse. L'email n'est enregistré qu'au clic. Réponse identique que l'adresse soit libre ou prise. |
-| [`changeMyPassword`](../features/account/actions.ts:98) | 98 | Serveur | Valide les mots de passe, refuse le compte de développement, puis appelle `auth.api.changePassword` (vérification de l'ancien) et `auth.api.revokeOtherSessions` (autres appareils déconnectés, session courante conservée). |
-| [`deleteMyAccount`](../features/account/actions.ts:135) | 135 | Serveur | Supprime le compte de la session après vérification du mot de passe par `auth.api.deleteUser`. Crises, rendez-vous, traitements, prises, fiche d'urgence et choix de participation aux statistiques globales partent en cascade. |
+| `ActionResult` | 21 | Type | `{ ok: true }` ou `{ ok: false; error: string }` : seule réponse renvoyée au navigateur. |
+| `requireSession` | 26 | Serveur | Vérifie la session et lève `Non connecté` si elle est absente. |
+| [`exportMyData`](../features/account/actions.ts:32) | 32 | Serveur | Lit le profil, les crises (`listSeizures`), les rendez-vous (`listAppointments`), les traitements (`listMedications`), toutes les prises (`listAllIntakes`), la fiche d'urgence et le choix pour les statistiques globales (`getStatsConsent`) de l'utilisateur connecté et renvoie l'export filtré par `buildAccountExport`. |
+| [`updateMyProfile`](../features/account/actions.ts:56) | 56 | Serveur | Valide le nom puis le modifie avec `auth.api.updateUser`. Tout autre champ reçu est ignoré. |
+| [`addMyEmail`](../features/account/actions.ts:75) | 75 | Serveur | Compte sans email uniquement : valide l'adresse, applique `ADD_EMAIL_RATE_LIMIT`, puis `auth.api.changeEmail` envoie un lien à la nouvelle adresse. L'email n'est enregistré qu'au clic. Réponse identique que l'adresse soit libre ou prise. |
+| [`changeMyPassword`](../features/account/actions.ts:99) | 99 | Serveur | Valide les mots de passe, refuse le compte de développement, puis appelle `auth.api.changePassword` (vérification de l'ancien) et `auth.api.revokeOtherSessions` (autres appareils déconnectés, session courante conservée). |
+| [`deleteMyAccount`](../features/account/actions.ts:136) | 136 | Serveur | Supprime le compte de la session après vérification du mot de passe par `auth.api.deleteUser`. Crises, rendez-vous, traitements, prises, fiche d'urgence et choix de participation aux statistiques globales partent en cascade. |
+| [`changeLanguage`](../features/account/actions.ts:155) | 155 | Serveur | Refuse une langue non prise en charge, pose le cookie `langue` (un an, `httpOnly`) et, si une session existe, enregistre la langue dans `user.locale` du compte de la session uniquement. Utilisable sans être connecté. |
 
 ### `features/account/validate.ts`
 
@@ -207,11 +227,11 @@ Constantes exportées : `NAME_MAX_LENGTH`, `EMAIL_MAX_LENGTH`, `PASSWORD_MIN_LEN
 
 | Fonction | Ligne | Fichier | Rôle |
 | --- | ---: | --- | --- |
-| [`ProfileForm`](../features/account/ProfileForm.tsx:8) | 8 | `ProfileForm.tsx` | Formulaire du nom ; `handleSubmit` (16) valide, appelle `updateMyProfile`, affiche la confirmation ou l'erreur et rafraîchit la page. |
-| [`AddEmailForm`](../features/account/AddEmailForm.tsx:9) | 9 | `AddEmailForm.tsx` | Formulaire d'ajout d'email (comptes sans email) ; `handleSubmit` (15) valide, appelle `addMyEmail` et affiche « un lien de confirmation vient d'y être envoyé ». |
-| [`ChangePasswordForm`](../features/account/ChangePasswordForm.tsx:9) | 9 | `ChangePasswordForm.tsx` | Formulaire du mot de passe ; `handleSubmit` (21) contrôle la confirmation, appelle `changeMyPassword` et vide les champs après succès. |
-| [`ExportButton`](../features/account/ExportButton.tsx:6) | 6 | `ExportButton.tsx` | `handleExport` (10) appelle `exportMyData` et télécharge le fichier JSON. |
-| [`DeleteAccountForm`](../features/account/DeleteAccountForm.tsx:7) | 7 | `DeleteAccountForm.tsx` | Fenêtre de confirmation ; `handleConfirm` (19) appelle `deleteMyAccount` puis revient à `/`. |
+| [`ProfileForm`](../features/account/ProfileForm.tsx:9) | 9 | `ProfileForm.tsx` | Formulaire du nom ; `handleSubmit` (16) valide, appelle `updateMyProfile`, affiche la confirmation ou l'erreur et rafraîchit la page. |
+| [`AddEmailForm`](../features/account/AddEmailForm.tsx:10) | 10 | `AddEmailForm.tsx` | Formulaire d'ajout d'email (comptes sans email) ; `handleSubmit` (15) valide, appelle `addMyEmail` et affiche « un lien de confirmation vient d'y être envoyé ». |
+| [`ChangePasswordForm`](../features/account/ChangePasswordForm.tsx:10) | 10 | `ChangePasswordForm.tsx` | Formulaire du mot de passe ; `handleSubmit` (21) contrôle la confirmation, appelle `changeMyPassword` et vide les champs après succès. |
+| [`ExportButton`](../features/account/ExportButton.tsx:7) | 7 | `ExportButton.tsx` | `handleExport` (10) appelle `exportMyData` et télécharge le fichier JSON. |
+| [`DeleteAccountForm`](../features/account/DeleteAccountForm.tsx:8) | 8 | `DeleteAccountForm.tsx` | Fenêtre de confirmation ; `handleConfirm` (19) appelle `deleteMyAccount` puis revient à `/`. |
 
 ## Calendrier et crises
 
@@ -274,8 +294,8 @@ Sans import, pour être utilisable par le formulaire, le schéma, les statistiqu
 | [`keepDigits`](../features/calendar/duration.ts:28) | 28 | Retire tout ce qui n'est pas un chiffre d'une saisie et la limite en longueur. Appelé à chaque frappe dans les champs de durée. |
 | [`durationFromFields`](../features/calendar/duration.ts:38) | 38 | Champs « Minutes » et « Secondes » → secondes. Deux champs vides : `null`. Refuse lettres, secondes > 59, total nul et plus de 24 h, avec un message en français. |
 | [`durationToFields`](../features/calendar/duration.ts:57) | 57 | Secondes → valeurs des deux champs, pour pré-remplir une modification. |
-| [`durationLabel`](../features/calendar/duration.ts:65) | 65 | Texte affiché d'une durée : `formatSeconds`, ou « Non précisée » pour `null`. Utilisé par le calendrier et le PDF. |
-| [`parseDurationSeconds`](../features/calendar/duration.ts:74) | 74 | Lit une **ancienne** durée en texte libre (`"1 min 30 s"`, `"1,5 min"`) : `null` si illisible ou au-delà de 24 h. Sert uniquement à vérifier la migration `20261207120000_add_seizure_duration_seconds` (`pnpm run prisma:verifier-crises`), qui reproduit cette règle en SQL. |
+| [`durationLabel`](../features/calendar/duration.ts:67) | 67 | Texte affiché d'une durée : `formatSeconds`, ou le texte `notSpecified` pour `null` (« Non précisée » par défaut, traduit par l'appelant). Utilisé par le calendrier et le PDF. |
+| [`parseDurationSeconds`](../features/calendar/duration.ts:76) | 76 | Lit une **ancienne** durée en texte libre (`"1 min 30 s"`, `"1,5 min"`) : `null` si illisible ou au-delà de 24 h. Sert uniquement à vérifier la migration `20261207120000_add_seizure_duration_seconds` (`pnpm run prisma:verifier-crises`), qui reproduit cette règle en SQL. |
 
 ### `features/calendar/seizure.ts`
 
@@ -303,10 +323,11 @@ Sans import à l'exécution : utilisé par le script de vérification exécuté 
 | `SEIZURE_TYPE_LABELS` | 9 | Libellés français des types. |
 | `SEIZURE_TRIGGERS`, `SeizureTriggerCode` | 17 | Codes des déclencheurs, identiques à l'énumération Prisma `SeizureTrigger`. |
 | `SEIZURE_TRIGGER_LABELS`, `NO_TRIGGER_LABEL` | 26 | Libellés français des déclencheurs ; « Aucun identifié » pour une liste vide. |
-| [`seizureTypeLabel`](../features/calendar/options.ts:37) | 37 | Code → libellé du type. |
-| [`triggerLabels`](../features/calendar/options.ts:42) | 42 | Codes → libellés ; `["Aucun identifié"]` pour une liste vide. |
-| [`formatTriggers`](../features/calendar/options.ts:47) | 47 | Libellés joints par des virgules (« Fatigue, Stress »). |
-| [`normalizeTriggers`](../features/calendar/options.ts:52) | 52 | Retire les doublons et range les codes dans l'ordre de `SEIZURE_TRIGGERS`. |
+| `SeizureLabels`, `FRENCH_SEIZURE_LABELS` | 40 | Libellés des types, des déclencheurs et de « Aucun identifié » ; français par défaut, `t.seizure` du dictionnaire pour une autre langue. |
+| [`seizureTypeLabel`](../features/calendar/options.ts:52) | 52 | Code → libellé du type, dans les libellés `labels` reçus (français par défaut). |
+| [`triggerLabels`](../features/calendar/options.ts:57) | 57 | Codes → libellés ; `[labels.noTrigger]` (« Aucun identifié ») pour une liste vide. |
+| [`formatTriggers`](../features/calendar/options.ts:65) | 65 | Libellés joints par des virgules (« Fatigue, Stress »). |
+| [`normalizeTriggers`](../features/calendar/options.ts:73) | 73 | Retire les doublons et range les codes dans l'ordre de `SEIZURE_TRIGGERS`. |
 
 ### `features/calendar/validate-date.ts`
 
@@ -319,7 +340,7 @@ Sans import à l'exécution : utilisé par le script de vérification exécuté 
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`SeizureCalendar`](../features/calendar/SeizureCalendar.tsx:50) | 50 | Composant client principal du calendrier, utilisable en mode `demo` ou `personal`. Affiche les libellés français des codes, la durée (`durationLabel`), les déclencheurs et les notes. |
+| [`SeizureCalendar`](../features/calendar/SeizureCalendar.tsx:44) | 44 | Composant client principal du calendrier, utilisable en mode `demo` ou `personal`. Affiche les libellés des codes dans la langue de la page (`useI18n`), les noms de mois et de jours calculés par `Intl`, la durée (`durationLabel`), les déclencheurs et les notes. |
 | `toKey` | 92 | Transforme un numéro de jour en clé `AAAA-MM-JJ`. |
 | `seizuresOn` | 95 | Filtre les crises d'une journée (date locale) et les trie par heure. |
 | `changeMonth` | 103 | Change le mois affiché et réinitialise la sélection et le formulaire. |
@@ -337,11 +358,11 @@ Les callbacks `onClick`, `onChange` et les fonctions de rendu des tableaux sont 
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`formatDate`](../features/calendar/export-pdf.ts:8) | 8 | Convertit une clé `AAAA-MM-JJ` en date lisible `JJ/MM/AAAA` sans décalage de fuseau. |
-| [`dateKey`](../features/calendar/export-pdf.ts:13) | 13 | Convertit une date JavaScript en clé locale `AAAA-MM-JJ`. |
-| [`buildSummaryLines`](../features/calendar/export-pdf.ts:25) | 25 | Lignes de résumé du PDF (total, par mois, par type, durée moyenne, déclencheurs, dernière crise). |
-| [`buildTableRows`](../features/calendar/export-pdf.ts:53) | 53 | Lignes du tableau détaillé, dans l'ordre chronologique : date, heure, type (libellé), durée, déclencheurs, notes. |
-| [`exportSeizuresPdf`](../features/calendar/export-pdf.ts:72) | 72 | Construit le PDF, ajoute le résumé et le tableau détaillé, puis déclenche son téléchargement. |
+| [`formatDate`](../features/calendar/export-pdf.ts:13) | 13 | Convertit une clé `AAAA-MM-JJ` en date lisible selon la langue (`JJ/MM/AAAA` en français et en anglais britannique) sans décalage de fuseau. |
+| [`dateKey`](../features/calendar/export-pdf.ts:18) | 18 | Convertit une date JavaScript en clé locale `AAAA-MM-JJ`. |
+| [`buildSummaryLines`](../features/calendar/export-pdf.ts:30) | 30 | Lignes de résumé du PDF (total, par mois, par type, durée moyenne, déclencheurs, dernière crise), dans la langue `i18n` (français par défaut). |
+| [`buildTableRows`](../features/calendar/export-pdf.ts:63) | 63 | Lignes du tableau détaillé, dans l'ordre chronologique : date, heure, type (libellé), durée, déclencheurs, notes. |
+| [`exportSeizuresPdf`](../features/calendar/export-pdf.ts:84) | 84 | Construit le PDF dans la langue `i18n` reçue (titres, colonnes, avertissement, nom du fichier), ajoute le résumé et le tableau détaillé, puis déclenche son téléchargement. |
 
 `jspdf` et `jspdf-autotable` sont chargés dynamiquement uniquement au moment de l'export.
 
@@ -361,10 +382,10 @@ Les callbacks `onClick`, `onChange` et les fonctions de rendu des tableaux sont 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
 | `countLabels` | 6 | Compte des libellés et les trie du plus fréquent au moins fréquent. |
-| [`countByType`](../features/stats/stats.ts:13) | 13 | Crises par type, en libellés français. |
-| [`countByTrigger`](../features/stats/stats.ts:19) | 19 | Crises par déclencheur : une crise compte pour chacun de ses déclencheurs, « Aucun identifié » si elle n'en a pas. |
+| [`countByType`](../features/stats/stats.ts:13) | 13 | Crises par type, avec les libellés `labels` reçus (français par défaut). |
+| [`countByTrigger`](../features/stats/stats.ts:19) | 19 | Crises par déclencheur : une crise compte pour chacun de ses déclencheurs, `labels.noTrigger` (« Aucun identifié ») si elle n'en a pas. |
 | [`monthlyCounts`](../features/stats/stats.ts:32) | 32 | Crises par mois du premier au dernier mois concernés, mois vides inclus. Utilisé aussi par l'export PDF. |
-| [`computeStats`](../features/stats/stats.ts:77) | 77 | Total, répartitions par type et déclencheur, six derniers mois, durée moyenne (sur `durationSeconds` connus) et jours depuis la dernière crise passée (tri par instant réel). |
+| [`computeStats`](../features/stats/stats.ts:77) | 77 | Total, répartitions par type et déclencheur (libellés `labels`), six derniers mois, durée moyenne (sur `durationSeconds` connus) et jours depuis la dernière crise passée (tri par instant réel). |
 
 ## Statistiques globales anonymisées
 
@@ -377,7 +398,7 @@ Documentation complète : [`community-stats.md`](./community-stats.md).
 | [`MIN_USERS`](../features/community-stats/options.ts:7) | 7 | Seuil d'affichage : 10 utilisateurs distincts. |
 | [`SNAPSHOT_RETENTION_DAYS`](../features/community-stats/options.ts:10) | 10 | Conservation des instantanés : 30 jours. |
 | [`AGE_BRACKETS`](../features/community-stats/options.ts:15) | 15 | Les sept tranches d'âge, plus le code `UNKNOWN` (« Âge non renseigné »). |
-| [`ageBracketLabel`](../features/community-stats/options.ts:31) | 31 | Libellé français d'une tranche. |
+| [`ageBracketLabel`](../features/community-stats/options.ts:31) | 31 | Libellé français d'une tranche (enregistré dans l'instantané). L'affichage utilise `t.communityStats.ageBrackets`. |
 | [`ageBracketAt`](../features/community-stats/options.ts:41) | 41 | Tranche d'âge au moment d'une crise à partir de l'année de naissance (à un an près) ; `UNKNOWN` sans année ou avant la naissance. |
 | [`PERIODS`](../features/community-stats/options.ts:48) | 48 | Périodes filtrables : `all`, `12m`, `30d`. |
 
@@ -435,14 +456,17 @@ Documentation complète : [`community-stats.md`](./community-stats.md).
 
 | Fonction | Ligne | Fichier | Rôle |
 | --- | ---: | --- | --- |
-| [`ConsentForm`](../features/community-stats/ConsentForm.tsx:15) | 15 | `ConsentForm.tsx` | Client : choix Oui/Non sans présélection et année facultative ; `handleSubmit` (27) valide, appelle `saveMyStatsConsent` et rafraîchit la page. |
-| [`ConsentInfo`](../features/community-stats/ConsentInfo.tsx:5) | 5 | `ConsentInfo.tsx` | Ce qui est partagé, seuil de 10 personnes, retrait, lien vers la page publique. |
-| [`ConsentPrompt`](../features/community-stats/ConsentPrompt.tsx:9) | 9 | `ConsentPrompt.tsx` | Serveur : invitation affichée seulement si `getStatsConsent` renvoie `null`. |
-| [`CommunityStatsDashboard`](../features/community-stats/CommunityStatsDashboard.tsx:102) | 102 | `CommunityStatsDashboard.tsx` | Serveur : date d'actualisation, indicateurs, filtres (`FilterForm`, 46 : options sans effectif suffisant désactivées), graphiques, traitements et méthode. |
-| [`DonutChart`](../features/community-stats/charts.tsx:44) | 44 | `charts.tsx` | Anneau SVG avec infobulles et légende chiffrée ; couleur fixée par catégorie. |
-| [`BarChart`](../features/community-stats/charts.tsx:104) | 104 | `charts.tsx` | Barres horizontales avec valeur et pourcentage écrits. |
-| [`MonthlyChart`](../features/community-stats/charts.tsx:141) | 141 | `charts.tsx` | Colonnes mensuelles ; mois masqué indiqué par « — » et un texte pour lecteur d'écran. |
-| [`QuarterTable`](../features/community-stats/charts.tsx:188) | 188 | `charts.tsx` | Tableau des parts par trimestre. |
+| [`ConsentForm`](../features/community-stats/ConsentForm.tsx:16) | 16 | `ConsentForm.tsx` | Client : choix Oui/Non sans présélection et année facultative ; `handleSubmit` (27) valide, appelle `saveMyStatsConsent` et rafraîchit la page. |
+| [`ConsentInfo`](../features/community-stats/ConsentInfo.tsx:6) | 6 | `ConsentInfo.tsx` | Serveur (`getI18n`) : ce qui est partagé, seuil de 10 personnes, retrait, lien vers la page publique. |
+| [`ConsentPrompt`](../features/community-stats/ConsentPrompt.tsx:10) | 10 | `ConsentPrompt.tsx` | Serveur : invitation affichée seulement si `getStatsConsent` renvoie `null`. |
+| [`CommunityStatsDashboard`](../features/community-stats/CommunityStatsDashboard.tsx:119) | 119 | `CommunityStatsDashboard.tsx` | Serveur : date d'actualisation, indicateurs, filtres (`FilterForm` : options sans effectif suffisant désactivées), graphiques, traitements et méthode, dans la langue `i18n` reçue de la page (français par défaut). `codeLabels` et `localize` remplacent les libellés français de l'instantané par ceux de la langue, à partir des codes ; les noms de substances restent ceux du catalogue. |
+| [`DonutChart`](../features/community-stats/charts.tsx:54) | 54 | `charts.tsx` | Anneau SVG avec infobulles et légende chiffrée ; couleur fixée par catégorie. |
+| [`BarChart`](../features/community-stats/charts.tsx:121) | 121 | `charts.tsx` | Barres horizontales avec valeur et pourcentage écrits. |
+| [`MonthlyChart`](../features/community-stats/charts.tsx:160) | 160 | `charts.tsx` | Colonnes mensuelles ; mois masqué indiqué par « — » et un texte pour lecteur d'écran. |
+| [`QuarterTable`](../features/community-stats/charts.tsx:216) | 216 | `charts.tsx` | Tableau des parts par trimestre. |
+| [`monthlyNote`](../features/community-stats/charts.tsx:200) | 200 | `charts.tsx` | Note « — : valeur masquée » sous le graphique mensuel (remplace la constante `MONTHLY_NOTE`). |
+
+Les graphiques, `NoData`, `formatNumber`, `percent` et `monthLabel` reçoivent une option `i18n` (français par défaut) : nombres, pourcentages, mois et trimestres sont écrits selon la langue.
 
 ### Outils de développement
 
@@ -453,7 +477,7 @@ Documentation complète : [`community-stats.md`](./community-stats.md).
 | [`devSeedCommunityUsers`](../features/community-stats/dev-tools.ts:31) | 31 | `dev-tools.ts` | Server Action de dev : remplace les comptes fictifs en une transaction (utilisateurs, consentements, crises, traitements). |
 | [`devRemoveCommunityUsers`](../features/community-stats/dev-tools.ts:84) | 84 | `dev-tools.ts` | Server Action de dev : supprime les seuls comptes fictifs (préfixe et domaine), données en cascade. |
 | [`devRefreshCommunityStats`](../features/community-stats/dev-tools.ts:93) | 93 | `dev-tools.ts` | Server Action de dev : `refreshCommunityStats` immédiat, sans attendre la tâche planifiée. |
-| [`DevStatsTools`](../features/community-stats/DevStatsTools.tsx:13) | 13 | `DevStatsTools.tsx` | Client : les trois boutons, message de confirmation ou d'erreur, rafraîchissement de la page. |
+| [`DevStatsTools`](../features/community-stats/DevStatsTools.tsx:14) | 14 | `DevStatsTools.tsx` | Client : les trois boutons, message de confirmation ou d'erreur, rafraîchissement de la page. |
 
 Les trois actions refusent tout si `isDevLoginEnabled()` est faux (production ou `ENABLE_DEV_LOGIN` différent de `true`).
 
@@ -490,19 +514,19 @@ Toute erreur inattendue devient `internal` via `runAction`, journalisée sans le
 | [`listAppointmentsFrom`](../features/appointments/repository.ts:64) | [`repository.ts`](../features/appointments/repository.ts) | Premiers rendez-vous d'un utilisateur à partir d'une date, pour l'encadré du calendrier. |
 | [`appointmentInputSchema`](../features/appointments/schemas.ts:36) | [`schemas.ts`](../features/appointments/schemas.ts) | Schéma Zod partagé : date réelle (1900 à 5 ans dans le futur, `isWithinYearsAhead` ligne 23), heure, type, rappel, textes `trim` et limités (`APPOINTMENT_TEXT_LIMITS`), champs inconnus retirés. |
 | `appointmentIdSchema` | [`schemas.ts`](../features/appointments/schemas.ts) | Identifiant de rendez-vous (1 à 64 caractères). |
-| `APPOINTMENT_TYPE_OPTIONS`, [`appointmentTypeOption`](../features/appointments/options.ts:27), `REMINDER_OPTIONS`, [`reminderLabel`](../features/appointments/options.ts:42) | [`options.ts`](../features/appointments/options.ts) | Types de rendez-vous (icône, couleur, consultation ou non) et délais de rappel. |
+| `APPOINTMENT_TYPE_OPTIONS`, [`appointmentTypeOption`](../features/appointments/options.ts:27), [`appointmentTypeLabel`](../features/appointments/options.ts:54), `REMINDER_OPTIONS`, `REMINDER_LABELS`, [`reminderLabel`](../features/appointments/options.ts:48) | [`options.ts`](../features/appointments/options.ts) | Types de rendez-vous (icône, couleur, consultation ou non) et délais de rappel. Le type reste enregistré en français ; `appointmentTypeLabel` et `reminderLabel` l'affichent avec les libellés de la langue reçus. |
 | `MAX_APPOINTMENTS_PER_USER`, `APPOINTMENT_LIMIT_MESSAGE`, `APPOINTMENT_WRITE_RATE_LIMIT` | [`limits.ts`](../features/appointments/limits.ts) | Plafond de 2 000 rendez-vous et limite de 30 écritures par minute. |
 | [`localNow`](../features/appointments/time.ts:9), [`isUpcoming`](../features/appointments/time.ts:29), `sortKey`, `formatDate` | [`time.ts`](../features/appointments/time.ts) | Date et heure dans le fuseau `APP_TIME_ZONE` (`Europe/Paris`), séparation à venir / passé, tri et affichage. |
-| [`buildConsultationRecap`](../features/appointments/recap.ts:75) | [`recap.ts`](../features/appointments/recap.ts) | Récapitulatif texte des crises depuis la dernière consultation (`previousConsultation`, ligne 31) ou les 3 derniers mois (`monthsBefore`, ligne 21) : nombre, dernières crises, types (libellés), évolution mensuelle, déclencheurs (une crise compte pour chacun, `countLabels` ligne 47), questions. |
+| [`buildConsultationRecap`](../features/appointments/recap.ts:79) | [`recap.ts`](../features/appointments/recap.ts) | Récapitulatif texte, dans la langue `i18n` reçue, des crises depuis la dernière consultation (`previousConsultation`, ligne 31) ou les 3 derniers mois (`monthsBefore`, ligne 21) : nombre, dernières crises, types (libellés), évolution mensuelle, déclencheurs (une crise compte pour chacun, `countLabels` ligne 47), questions. |
 | `Appointment`, `RecapSeizure`, `LocalNow` | [`types.ts`](../features/appointments/types.ts) | Types échangés entre serveur et navigateur. |
 
 ### Composants
 
 | Composant | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| [`AppointmentCalendar`](../features/appointments/AppointmentCalendar.tsx:53) | 53 | Client | Vue mensuelle (jours nommés avec le nombre de rendez-vous, icône de type), listes « À venir » et « Historique », fenêtres `Dialog` d'ajout/modification, de suppression et de récapitulatif. Handlers : `changeMonth` (74), `handleSubmit` (81, appelle `addAppointment` ou `updateAppointment`), `confirmDelete` (98), `openRecap` (115), `copyRecap` (123), `renderCard` (133). Helpers `emptyInput` (29) et `toInput` (45). |
-| [`AppointmentForm`](../features/appointments/AppointmentForm.tsx:23) | 23 | Client | Formulaire labellisé ; `handleSubmit` (39) valide avec `appointmentInputSchema` puis transmet l'entrée au parent et affiche son message d'erreur. Le champ « Observations » n'apparaît qu'en modification. |
-| [`UpcomingAppointments`](../features/appointments/UpcomingAppointments.tsx:8) | 8 | Serveur | Encadré « Prochains rendez-vous » avec lien vers `/rendez-vous`. |
+| [`AppointmentCalendar`](../features/appointments/AppointmentCalendar.tsx:54) | 54 | Client | Vue mensuelle (jours nommés avec le nombre de rendez-vous, icône de type), listes « À venir » et « Historique », fenêtres `Dialog` d'ajout/modification, de suppression et de récapitulatif. Handlers : `changeMonth` (74), `handleSubmit` (81, appelle `addAppointment` ou `updateAppointment`), `confirmDelete` (98), `openRecap` (115), `copyRecap` (123), `renderCard` (133). Helpers `emptyInput` (29) et `toInput` (45). |
+| [`AppointmentForm`](../features/appointments/AppointmentForm.tsx:24) | 24 | Client | Formulaire labellisé ; `handleSubmit` (39) valide avec `appointmentInputSchema` puis transmet l'entrée au parent et affiche son message d'erreur. Le champ « Observations » n'apparaît qu'en modification. |
+| [`UpcomingAppointments`](../features/appointments/UpcomingAppointments.tsx:9) | 9 | Serveur | Encadré « Prochains rendez-vous » avec lien vers `/rendez-vous`. |
 
 ## Traitements médicamenteux
 
@@ -538,8 +562,8 @@ Toute erreur inattendue devient `internal` via `runAction`, journalisée sans le
 | [`dueReminders`](../features/medications/schedule.ts:129), [`reminderTime`](../features/medications/schedule.ts:115), [`doseKey`](../features/medications/schedule.ts:106), [`intakeKey`](../features/medications/schedule.ts:110) | [`schedule.ts`](../features/medications/schedule.ts) | Rappels dus à `now` : prises du jour atteintes (avance comprise) et non renseignées, au plus un par clé `traitement\|date\|horaire`, sans rien modifier. |
 | [`addDays`](../features/medications/schedule.ts:32), [`daysBetween`](../features/medications/schedule.ts:37), [`isoWeekday`](../features/medications/schedule.ts:42), [`toMinutes`](../features/medications/schedule.ts:48), [`fromMinutes`](../features/medications/schedule.ts:54) | [`schedule.ts`](../features/medications/schedule.ts) | Arithmétique sur les clés `AAAA-MM-JJ` en UTC (indépendante des changements d'heure) et sur les horaires `HH:MM`. |
 | [`medicationInputSchema`](../features/medications/schemas.ts:34), [`normalizeDose`](../features/medications/schemas.ts:23), [`intakeInputSchema`](../features/medications/schemas.ts:114), [`recordIdSchema`](../features/medications/schemas.ts:107) | [`schemas.ts`](../features/medications/schemas.ts) | Validation partagée : dose positive normalisée, unité, fréquence, jours, 1 à 6 horaires distincts, dates, consignes, rappels ; statut de prise `taken` ou `missed`. |
-| [`formatDose`](../features/medications/format.ts:8), [`describeSchedule`](../features/medications/format.ts:13), [`describePeriod`](../features/medications/format.ts:30), [`formatRecordedAt`](../features/medications/format.ts:47) | [`format.ts`](../features/medications/format.ts) | Textes d'affichage ; l'instant d'enregistrement est formaté dans `APP_TIME_ZONE`. |
-| `FREQUENCY_OPTIONS`, [`frequencyLabel`](../features/medications/options.ts:14), `DOSE_UNITS`, `WEEKDAY_OPTIONS`, `REMINDER_OFFSET_OPTIONS`, [`reminderOffsetLabel`](../features/medications/options.ts:52), `INTAKE_STATUS_LABELS` | [`options.ts`](../features/medications/options.ts) | Listes fermées du formulaire et libellés. |
+| [`doseUnitLabel`](../features/medications/format.ts:14), [`formatDose`](../features/medications/format.ts:20), [`describeSchedule`](../features/medications/format.ts:29), [`describePeriod`](../features/medications/format.ts:44), [`formatRecordedAt`](../features/medications/format.ts:56) | [`format.ts`](../features/medications/format.ts) | Textes d'affichage dans la langue `i18n` reçue (français par défaut) : séparateur décimal, unité traduite, jours et dates par `Intl`. L'instant d'enregistrement est formaté dans `APP_TIME_ZONE`. |
+| `FREQUENCY_OPTIONS`, `FREQUENCY_LABELS`, [`frequencyLabel`](../features/medications/options.ts:20), `DOSE_UNITS`, `DOSE_UNIT_LABELS`, `WEEKDAY_OPTIONS`, `REMINDER_OFFSET_OPTIONS`, `REMINDER_OFFSET_LABELS`, [`reminderOffsetLabel`](../features/medications/options.ts:74), `INTAKE_STATUS_LABELS` | [`options.ts`](../features/medications/options.ts) | Listes fermées du formulaire et libellés français ; les fonctions de libellé acceptent les libellés d'une autre langue. |
 | `MAX_MEDICATIONS_PER_USER`, `MAX_INTAKES_PER_USER`, `INTAKE_RECORD_WINDOW_DAYS`, `INTAKE_HISTORY_DAYS`, `MEDICATION_WRITE_RATE_LIMIT`, `INTAKE_WRITE_RATE_LIMIT` | [`limits.ts`](../features/medications/limits.ts) | 200 traitements, 100 000 prises, 7 jours de saisie, 30 jours d'historique, 30 et 60 écritures par minute. |
 | `Medication`, `MedicationIntake`, `IntakeStatus`, `ScheduledDose` | [`types.ts`](../features/medications/types.ts) | Types échangés entre serveur et navigateur. |
 
@@ -547,8 +571,8 @@ Toute erreur inattendue devient `internal` via `runAction`, journalisée sans le
 
 | Composant | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| [`MedicationTracker`](../features/medications/MedicationTracker.tsx:80) | 80 | Client | Rappels, prises du jour (dont « si besoin »), traitements actifs et archivés, historique groupé par jour, fenêtres `Dialog` d'ajout/modification et de suppression. Un minuteur met à jour l'heure chaque minute. Handlers : `replaceMedication` (114), `run` (119, bloque les boutons et affiche le refus), `record` (133, appelle `recordIntake`), `cancel` (144, `cancelIntake`), `toggleArchive` (153, `setMedicationArchived`), `handleSubmit` (162, `addMedication` ou `updateMedication`), `confirmDelete` (177, `deleteMedication`), `renderDose` (195), `renderMedication` (235). Helpers `emptyInput` (37), `toInput` (54) et `StatusLabel` (71, icône et libellé). |
-| [`MedicationForm`](../features/medications/MedicationForm.tsx:31) | 31 | Client | Formulaire labellisé ; `set` (37), `setTime` (41), `toggleDay` (45) ; `handleSubmit` (49) valide avec `medicationInputSchema` puis transmet l'entrée au parent et affiche son message d'erreur. Jours de la semaine, horaires et rappels n'apparaissent que si la fréquence les utilise. |
+| [`MedicationTracker`](../features/medications/MedicationTracker.tsx:83) | 83 | Client | Rappels, prises du jour (dont « si besoin »), traitements actifs et archivés, historique groupé par jour, fenêtres `Dialog` d'ajout/modification et de suppression. Un minuteur met à jour l'heure chaque minute. Handlers : `replaceMedication` (114), `run` (119, bloque les boutons et affiche le refus), `record` (133, appelle `recordIntake`), `cancel` (144, `cancelIntake`), `toggleArchive` (153, `setMedicationArchived`), `handleSubmit` (162, `addMedication` ou `updateMedication`), `confirmDelete` (177, `deleteMedication`), `renderDose` (195), `renderMedication` (235). Helpers `emptyInput` (37), `toInput` (54) et `StatusLabel` (71, icône et libellé). |
+| [`MedicationForm`](../features/medications/MedicationForm.tsx:33) | 33 | Client | Formulaire labellisé ; `set` (37), `setTime` (41), `toggleDay` (45) ; `handleSubmit` (49) valide avec `medicationInputSchema` puis transmet l'entrée au parent et affiche son message d'erreur. Jours de la semaine, horaires et rappels n'apparaissent que si la fréquence les utilise. |
 
 ## Fiche d'urgence
 
@@ -565,7 +589,7 @@ Toute erreur inattendue devient `internal` via `runAction`, journalisée sans le
 | [`prismaEmergencyCardRepository`](../features/emergency/repository.ts:5) | [`repository.ts`](../features/emergency/repository.ts) | Implémentation Prisma : `upsert` sur le `userId` de la session. |
 | [`emergencyCardSchema`](../features/emergency/schemas.ts:25) | [`schemas.ts`](../features/emergency/schemas.ts) | Schéma Zod partagé par le formulaire et le serveur : `trim`, longueur maximale par champ, nom obligatoire, format des téléphones, champs inconnus retirés. Construit avec `text` (9) et `phone` (17). |
 | `EMERGENCY_CARD_RATE_LIMIT` | [`limits.ts`](../features/emergency/limits.ts) | 10 enregistrements par minute et par utilisateur. |
-| [`EmergencyCardForm`](../features/emergency/EmergencyCardForm.tsx:23) | `EmergencyCardForm.tsx` | `handleSubmit` (28) valide avec `emergencyCardSchema`, appelle `saveEmergencyCard`, affiche `error.message` en cas de refus, sinon revient à `/urgence`. |
+| [`EmergencyCardForm`](../features/emergency/EmergencyCardForm.tsx:25) | `EmergencyCardForm.tsx` | `handleSubmit` (28) valide avec `emergencyCardSchema`, appelle `saveEmergencyCard`, affiche `error.message` en cas de refus, sinon revient à `/urgence`. |
 
 ## Information
 
@@ -573,19 +597,19 @@ Toute erreur inattendue devient `internal` via `runAction`, journalisée sans le
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`AssociationCard`](../features/information/AssociationCard.tsx:4) | 4 | Carte d'une association : description, lien officiel et date de vérification. |
+| [`AssociationCard`](../features/information/AssociationCard.tsx:6) | 6 | Serveur (`getI18n`) : carte d'une association, description en français (`lang="fr"`), lien officiel et date de vérification dans la langue de la page. |
 
 ### `features/information/DirectoryCard.tsx`
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`DirectoryCard`](../features/information/DirectoryCard.tsx:5) | 5 | Carte d'un annuaire ou d'un centre, avec son type affiché en texte. |
+| [`DirectoryCard`](../features/information/DirectoryCard.tsx:6) | 6 | Serveur (`getI18n`) : carte d'un annuaire ou d'un centre, avec son type affiché en texte (`t.information.directory.kinds`) et sa description en français. |
 
 ### `features/information/format.ts`
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`formatDate`](../features/information/format.ts:2) | 2 | Convertit une clé `AAAA-MM-JJ` en `JJ/MM/AAAA` sans décalage de fuseau. |
+| [`formatDate`](../features/information/format.ts:4) | 4 | Convertit une clé `AAAA-MM-JJ` en date affichée selon la locale `Intl` reçue (`fr-FR` par défaut), sans décalage de fuseau. |
 
 ### Données
 
@@ -593,7 +617,6 @@ Toute erreur inattendue devient `internal` via `runAction`, journalisée sans le
 | --- | --- | --- |
 | `ASSOCIATIONS` | [`associations.ts`](../features/information/associations.ts) | Liste des associations par pays. |
 | `DIRECTORY` | [`directory.ts`](../features/information/directory.ts) | Annuaires officiels et centres spécialisés. |
-| `DIRECTORY_KIND_LABELS` | [`directory.ts`](../features/information/directory.ts) | Libellés des types de fiche de l'annuaire. |
 | `COUNTRIES` | [`countries.ts`](../features/information/countries.ts) | Pays affichés et leur libellé. |
 | `Association`, `DirectoryEntry`, `DirectoryKind`, `Country` | [`types.ts`](../features/information/types.ts) | Types partagés de la feature. |
 
@@ -603,7 +626,7 @@ Toute erreur inattendue devient `internal` via `runAction`, journalisée sans le
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`Navbar`](../components/layout/Navbar.tsx:9) | 9 | Affiche la navigation et adapte les liens selon la session courante (connecté : Mon calendrier, Rendez-vous, Mes traitements, Statistiques). La déconnexion utilise `SignOutButton`. |
+| [`Navbar`](../components/layout/Navbar.tsx:10) | 10 | Affiche la navigation et adapte les liens selon la session courante (connecté : Mon calendrier, Rendez-vous, Mes traitements, Statistiques). La déconnexion utilise `SignOutButton`. |
 
 `Navbar` est un Client Component car il utilise `authClient.useSession()` et des événements navigateur.
 
@@ -611,8 +634,75 @@ Toute erreur inattendue devient `internal` via `runAction`, journalisée sans le
 
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| `getYear` | 4 | Serveur | Fournit l'année affichée dans le footer. |
-| [`Footer`](../components/layout/Footer.tsx:9) | 9 | Serveur | Affiche le pied de page commun (liens À propos, Contact, Statistiques globales, Mentions légales, Confidentialité). |
+| `getYear` | 6 | Serveur | Fournit l'année affichée dans le footer (mise en cache). |
+| [`Footer`](../components/layout/Footer.tsx:11) | 11 | Serveur | Affiche le pied de page commun (liens À propos, Contact, Statistiques globales, Mentions légales, Confidentialité) et le sélecteur de langue. |
+
+### `components/layout/LanguageSwitcher.tsx`
+
+| Fonction | Ligne | Exécution | Rôle |
+| --- | ---: | --- | --- |
+| [`LanguageSwitcher`](../components/layout/LanguageSwitcher.tsx:13) | 13 | Client | Liste des langues (nom dans sa propre langue, attribut `lang`) ; `handleChange` appelle `changeLanguage` puis recharge la page, ou affiche l'erreur traduite. Utilisé dans le pied de page et la gestion du compte. |
+
+## Langues (`lib/i18n/`)
+
+Guide complet : [`lib/i18n/README.md`](../lib/i18n/README.md).
+
+### `lib/i18n/config.ts`
+
+Sans import : utilisé par le proxy, le serveur et le navigateur.
+
+| Export / fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| `LOCALES`, `Locale` | 6 | Langues prises en charge (`fr`, `en`) et leur type. |
+| `DEFAULT_LOCALE` | 10 | `fr` : langue par défaut et langue de secours. |
+| `LOCALE_COOKIE`, `LOCALE_COOKIE_MAX_AGE` | 13 | Cookie `langue` et sa durée (un an). |
+| `LOCALE_SETTINGS` | 24 | Nom de chaque langue dans sa langue et locale `Intl` (`fr-FR`, `en-GB`). |
+| [`isLocale`](../lib/i18n/config.ts:29) | 29 | Vrai pour un code de langue pris en charge. |
+| [`matchAcceptLanguage`](../lib/i18n/config.ts:35) | 35 | En-tête `Accept-Language` → première langue prise en charge selon les poids `q`, ou `null`. |
+| [`resolveLocale`](../lib/i18n/config.ts:53) | 53 | Cookie valide, sinon langue du navigateur, sinon français. |
+| [`localeFromCookieHeader`](../lib/i18n/config.ts:59) | 59 | Lit le cookie `langue` dans un en-tête `Cookie` brut. |
+
+### `lib/i18n/i18n.ts`
+
+| Export / fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| `DeepPartial`, `PluralForms`, `TemplateParams` | 9 | Dictionnaire partiel, formes du pluriel (`one`, `other`, `zero` facultatif), paramètres d'un texte. |
+| `mergeWithFallback` | 24 | Complète un dictionnaire par le français ; une liste de paragraphes est remplacée en entier. |
+| [`withFrenchFallback`](../lib/i18n/i18n.ts:42) | 42 | Dictionnaire partiel → dictionnaire complet (textes manquants en français). |
+| [`getMessages`](../lib/i18n/i18n.ts:49) | 49 | Dictionnaire complet d'une langue, mis en cache. |
+| [`interpolate`](../lib/i18n/i18n.ts:59) | 59 | Remplace `{nom}` par les paramètres ; un paramètre inconnu reste tel quel. |
+| `I18n` | 66 | `locale`, `intlLocale`, `t`, `format`, `plural`, `number`, `list`, `error`. |
+| `compileErrorPatterns` | 87 | Transforme les clés à paramètres de `errors` en expressions régulières. |
+| [`createI18n`](../lib/i18n/i18n.ts:109) | 109 | Outils d'une langue, mis en cache. `error(message)` traduit un message d'erreur français (exact, puis modèle à paramètres), sinon le renvoie tel quel. |
+
+### `lib/i18n/server.ts`
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| [`getLocale`](../lib/i18n/server.ts:9) | 9 | Langue de la page en cours de rendu, lue dans le paramètre racine `[locale]` (`next/root-params`). |
+| [`getI18n`](../lib/i18n/server.ts:14) | 14 | `createI18n(await getLocale())` pour les Server Components et `generateMetadata`. |
+| [`getRequestLocale`](../lib/i18n/server.ts:20) | 20 | Langue d'une Server Action ou d'une route API (cookie, puis `Accept-Language`, puis français). |
+
+### `lib/i18n/I18nProvider.tsx`
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| [`I18nProvider`](../lib/i18n/I18nProvider.tsx:13) | 13 | Donne la langue de la page aux Client Components (seul le code de langue traverse la frontière serveur/client). |
+| [`useI18n`](../lib/i18n/I18nProvider.tsx:17) | 17 | Outils de la langue courante ; français sans fournisseur (tests). |
+
+### `lib/i18n/dates.ts`
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| [`monthNames`](../lib/i18n/dates.ts:23) | 23 | Noms des 12 mois avec majuscule. |
+| [`weekdayNamesShort`](../lib/i18n/dates.ts:30) | 30 | Jours abrégés du lundi au dimanche, sans point final. |
+| [`weekdayNamesLong`](../lib/i18n/dates.ts:40) | 40 | Jours complets du lundi au dimanche. |
+| [`formatDateKey`](../lib/i18n/dates.ts:46) | 46 | `"AAAA-MM-JJ"` → date affichée selon la langue, calculée en UTC (aucun décalage). |
+| [`formatMonthKey`](../lib/i18n/dates.ts:56) | 56 | `"AAAA-MM"` → mois court ou long et année. |
+
+### `lib/i18n/messages/`
+
+`fr.ts` exporte `fr` (référence) et le type `Messages` ; `en.ts` exporte `en`, typé `Messages` : le compilateur refuse une clé manquante. `errors` associe chaque message d'erreur français à sa traduction.
 
 ### `lib/prisma.ts`
 
@@ -675,9 +765,10 @@ Sans import : utilisé par le serveur, le navigateur et le script de vérificati
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`proxy`](../proxy.ts:5) | 5 | Vérifie le cookie de session et redirige vers `/connexion` si une page privée est demandée sans session. |
+| `isProtected` | 11 | Vrai pour `/calendrier`, `/rendez-vous`, `/mes-traitements`, `/statistiques`, `/urgence/modifier` et `/parametres/*`. |
+| [`proxy`](../proxy.ts:18) | 18 | Redirige vers `/connexion` une page privée demandée sans cookie de session ; sinon réécrit l'adresse vers `/{langue}/…` (cookie `langue`, puis `Accept-Language`, puis français) sans changer l'URL visible ni poser de cookie. |
 
-La configuration `config.matcher` limite le proxy à `/calendrier`, `/rendez-vous`, `/mes-traitements`, `/statistiques`, `/parametres/:path*` et `/urgence/modifier`.
+`config.matcher` couvre toutes les pages, sauf `/api/`, `/_next/` et les fichiers statiques (adresse avec une extension).
 
 ## Règles pour ajouter une fonction
 

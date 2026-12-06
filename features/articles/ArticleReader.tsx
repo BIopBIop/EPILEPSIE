@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 
 type ArticleReaderProps = {
   title: string;
@@ -39,6 +40,8 @@ export default function ArticleReader({
   imageAlt,
 }: ArticleReaderProps) {
   const [open, setOpen] = useState(false);
+  const { t, format } = useI18n();
+  const ar = t.information.articles;
 
   return (
     <>
@@ -47,7 +50,7 @@ export default function ArticleReader({
         onClick={() => setOpen(true)}
         className="w-fit rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
       >
-        Lire l&apos;article
+        {ar.read}
       </button>
 
       <Dialog
@@ -55,7 +58,7 @@ export default function ArticleReader({
         onClose={() => setOpen(false)}
         title={title}
         eyebrow={sourceName}
-        closeLabel="Fermer l'article"
+        closeLabel={ar.close}
       >
         {imageUrl && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -68,6 +71,7 @@ export default function ArticleReader({
         )}
 
         <div
+          lang="fr"
           className={CONTENT_CLASSES}
           dangerouslySetInnerHTML={{ __html: contentHtml }}
         />
@@ -78,8 +82,8 @@ export default function ArticleReader({
           rel="noopener noreferrer"
           className="inline-block text-sm font-medium underline"
         >
-          Lire l&apos;article sur {sourceName}
-          <span className="sr-only"> (s&apos;ouvre dans un nouvel onglet)</span>
+          {format(ar.readOn, { source: sourceName })}
+          <span className="sr-only">{t.information.newTab}</span>
         </a>
       </Dialog>
     </>

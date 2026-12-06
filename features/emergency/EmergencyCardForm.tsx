@@ -5,22 +5,25 @@ import { saveEmergencyCard } from "@/features/emergency/actions";
 import { emergencyCardSchema } from "@/features/emergency/schemas";
 import type { EmergencyCardData } from "@/features/emergency/types";
 import { firstIssueMessage } from "@/lib/action-result";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 
-const FIELDS: { key: keyof EmergencyCardData; label: string; multiline?: boolean; type?: string }[] = [
-  { key: "fullName", label: "Mon nom complet" },
-  { key: "contactName", label: "Personne à contacter" },
-  { key: "contactPhone", label: "Téléphone de cette personne", type: "tel" },
-  { key: "epilepsyType", label: "Type d'épilepsie" },
-  { key: "usualDuration", label: "Durée habituelle de mes crises" },
-  { key: "doList", label: "Gestes à faire (une ligne par geste)", multiline: true },
-  { key: "dontList", label: "Gestes à éviter (une ligne par geste)", multiline: true },
-  { key: "medications", label: "Médicaments importants", multiline: true },
-  { key: "allergies", label: "Allergies", multiline: true },
-  { key: "neurologistName", label: "Nom du neurologue" },
-  { key: "neurologistPhone", label: "Téléphone du neurologue", type: "tel" },
+// Libellé de chaque champ : t.emergency.form[key]
+const FIELDS: { key: keyof EmergencyCardData; multiline?: boolean; type?: string }[] = [
+  { key: "fullName" },
+  { key: "contactName" },
+  { key: "contactPhone", type: "tel" },
+  { key: "epilepsyType" },
+  { key: "usualDuration" },
+  { key: "doList", multiline: true },
+  { key: "dontList", multiline: true },
+  { key: "medications", multiline: true },
+  { key: "allergies", multiline: true },
+  { key: "neurologistName" },
+  { key: "neurologistPhone", type: "tel" },
 ];
 
 export default function EmergencyCardForm({ initial }: { initial: EmergencyCardData }) {
+  const { t, error: translateError } = useI18n();
   const [data, setData] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -31,14 +34,14 @@ export default function EmergencyCardForm({ initial }: { initial: EmergencyCardD
     // Même schéma que le serveur : erreur affichée sans aller-retour
     const parsed = emergencyCardSchema.safeParse(data);
     if (!parsed.success) {
-      setError(firstIssueMessage(parsed.error));
+      setError(translateError(firstIssueMessage(parsed.error)));
       return;
     }
     setSaving(true);
     try {
       const result = await saveEmergencyCard(data);
       if (!result.ok) {
-        setError(result.error.message);
+        setError(translateError(result.error.message));
         setSaving(false);
         return;
       }
@@ -47,18 +50,18 @@ export default function EmergencyCardForm({ initial }: { initial: EmergencyCardD
       window.location.assign("/urgence");
     } catch {
       // Erreur réseau : l'action n'a pas pu répondre
-      setError("Impossible d'enregistrer la fiche. Réessaie.");
+      setError(t.emergency.saveError);
       setSaving(false);
     }
   }
 
   return (
     <form onSubmit={handleSubmit} className="w-full max-w-lg space-y-4 rounded-xl border p-6">
-      <h1 className="text-2xl font-bold">Ma fiche d&apos;urgence</h1>
+      <h1 className="text-2xl font-bold">{t.emergency.formTitle}</h1>
 
-      {FIELDS.map(({ key, label, multiline, type }) => (
+      {FIELDS.map(({ key, multiline, type }) => (
         <label key={key} className="block text-sm">
-          <span className="mb-1 block">{label}</span>
+          <span className="mb-1 block">{t.emergency.form[key]}</span>
           {multiline ? (
             <textarea
               rows={4}
@@ -85,7 +88,7 @@ export default function EmergencyCardForm({ initial }: { initial: EmergencyCardD
         disabled={saving}
         className="w-full rounded bg-blue-600 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
       >
-        {saving ? "Enregistrement…" : "Enregistrer"}
+        {saving ? t.common.saving : t.common.save}
       </button>
     </form>
   );

@@ -61,9 +61,11 @@ export function durationToFields(total: number | null): { minutes: string; secon
   return { minutes: m > 0 ? String(m) : "", seconds: s > 0 ? String(s) : "" };
 }
 
-// Texte affiché d'une durée : 90 -> "1 min 30 s" ; null -> "Non précisée"
-export function durationLabel(seconds: number | null): string {
-  return seconds === null ? DEFAULT_DURATION : formatSeconds(seconds);
+// Texte affiché d'une durée : 90 -> "1 min 30 s" ; null -> "Non précisée".
+// « min » et « s » sont des symboles d'unité communs aux langues prises en charge ;
+// seul le texte d'une durée absente se traduit (notSpecified, voir t.calendar.durationNotSpecified).
+export function durationLabel(seconds: number | null, notSpecified: string = DEFAULT_DURATION): string {
+  return seconds === null ? notSpecified : formatSeconds(seconds);
 }
 
 // Lecture des anciennes durées saisies en texte libre, avant le passage aux champs numériques.

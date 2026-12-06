@@ -2,7 +2,10 @@
 
 ## Langue et style
 
-- Interface utilisateur, commentaires et messages d'erreur en français.
+- Commentaires et messages d'erreur des schémas et actions en français.
+- Interface utilisateur en français par défaut et en anglais : aucun texte d'interface en dur dans un composant. Chaque texte est une clé de `lib/i18n/messages/fr.ts` avec sa traduction dans `en.ts` (voir [`i18n.md`](./i18n.md)). Un nouveau message d'erreur français reçoit sa traduction dans `errors` de `en.ts`.
+- Les dates, heures et nombres affichés passent par `Intl` avec la locale de la langue (`intlLocale`), jamais par une locale écrite en dur.
+- `pnpm lint` refuse un texte écrit en dur dans le JSX (`react/jsx-no-literals`) ; les chaînes des attributs (`aria-label`, `placeholder`) restent à vérifier en relecture.
 - Noms de fichiers, composants, fonctions et variables en anglais lorsque cela suit les conventions du framework ou du code existant.
 - Éviter les abréviations ambiguës.
 - Préférer des fonctions courtes avec une responsabilité claire.

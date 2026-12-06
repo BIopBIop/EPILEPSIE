@@ -1,4 +1,6 @@
-// "2026-11-26" -> "26/11/2026" (sans passer par Date, donc sans décalage de fuseau)
-export function formatDate(key: string): string {
-  return key.split("-").reverse().join("/");
+import { formatDateKey } from "@/lib/i18n/dates";
+
+// "2026-11-26" -> "26/11/2026" (fr-FR, en-GB), calculé en UTC : pas de décalage de fuseau
+export function formatDate(key: string, intlLocale = "fr-FR"): string {
+  return formatDateKey(key, intlLocale);
 }

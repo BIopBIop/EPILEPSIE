@@ -8,41 +8,59 @@ Les pages restent fines : elles vérifient la session si nécessaire, chargent l
 
 ```text
 app/
-├─ layout.tsx
-├─ page.tsx
 ├─ globals.css
-├─ about/page.tsx
-├─ contact/page.tsx
-├─ articles/page.tsx
-├─ associations/page.tsx
-├─ annuaire/page.tsx
-├─ traitements/page.tsx
-├─ confidentialite/page.tsx
-├─ mentions-legales/page.tsx
-├─ connexion/page.tsx
-├─ inscription/page.tsx
-├─ mot-de-passe-oublie/page.tsx
-├─ reinitialiser-mot-de-passe/page.tsx
-├─ calendrier/page.tsx
-├─ rendez-vous/page.tsx
-├─ mes-traitements/page.tsx
-├─ statistiques/page.tsx
-├─ statistiques-globales/page.tsx
-├─ parametres/compte/page.tsx
-├─ urgence/
+├─ favicon.ico
+├─ [locale]/                  # Segment racine : langue de la page (fr, en), absent des URL
+│  ├─ layout.tsx              # Layout racine : <html lang>, I18nProvider, navigation, footer
 │  ├─ page.tsx
-│  └─ modifier/page.tsx
+│  ├─ not-found.tsx           # Page 404 traduite
+│  ├─ [...rest]/page.tsx      # Adresse inconnue -> notFound()
+│  ├─ about/page.tsx
+│  ├─ contact/page.tsx
+│  ├─ articles/page.tsx
+│  ├─ associations/page.tsx
+│  ├─ annuaire/page.tsx
+│  ├─ traitements/page.tsx
+│  ├─ confidentialite/page.tsx
+│  ├─ mentions-legales/page.tsx
+│  ├─ connexion/page.tsx
+│  ├─ inscription/page.tsx
+│  ├─ mot-de-passe-oublie/page.tsx
+│  ├─ reinitialiser-mot-de-passe/page.tsx
+│  ├─ calendrier/page.tsx
+│  ├─ rendez-vous/page.tsx
+│  ├─ mes-traitements/page.tsx
+│  ├─ statistiques/page.tsx
+│  ├─ statistiques-globales/page.tsx
+│  ├─ parametres/compte/page.tsx
+│  └─ urgence/
+│     ├─ page.tsx
+│     └─ modifier/page.tsx
 ├─ api/auth/[...all]/route.ts
 ├─ api/statistiques-globales/actualiser/route.ts
-└─ generated/prisma/       # client Prisma généré, ignoré par Git
+└─ generated/prisma/          # client Prisma généré, ignoré par Git
 ```
+
+## Langue des pages
+
+Toutes les pages sont sous le segment `[locale]`, qui est le segment racine (il n'y a pas de `app/layout.tsx`). L'URL visible ne contient pas la langue : [`../proxy.ts`](../proxy.ts) réécrit `/calendrier` en `/fr/calendrier` ou `/en/calendrier` selon le cookie `langue`, puis la langue du navigateur, puis le français.
+
+- Les pages lisent la langue avec `getI18n()` ([`../lib/i18n/server.ts`](../lib/i18n/server.ts)) et leurs textes dans les dictionnaires, jamais en dur.
+- Chaque page déclare son titre avec `generateMetadata` (et non une constante `metadata`), pour qu'il soit traduit.
+- `generateStaticParams` du layout prérend chaque page publique en `fr` et en `en`.
+- Une adresse inconnue est reçue par `[...rest]/page.tsx`, qui affiche `not-found.tsx` dans le layout et la langue du visiteur.
+- Les routes `api/` ne sont pas sous `[locale]` : elles ne passent pas par la réécriture.
+
+Voir [`../lib/i18n/README.md`](../lib/i18n/README.md) pour le fonctionnement complet et l'ajout d'une langue.
 
 ## Fichiers principaux
 
 | Fichier | Rôle |
 | --- | --- |
-| [`layout.tsx`](./layout.tsx) | Layout global (`lang="fr"`) : navigation, contenu principal et footer. |
-| [`page.tsx`](./page.tsx) | Page d'accueil avec le calendrier de démonstration. |
+| [`[locale]/layout.tsx`](./[locale]/layout.tsx) | Layout racine : `<html lang>` selon la langue, `I18nProvider`, navigation, contenu principal et footer. |
+| [`[locale]/not-found.tsx`](./[locale]/not-found.tsx) | Page 404 traduite. |
+| [`[locale]/[...rest]/page.tsx`](./[locale]/[...rest]/page.tsx) | Reçoit toute adresse sans page et appelle `notFound()`. |
+| [`[locale]/page.tsx`](./[locale]/page.tsx) | Page d'accueil avec le calendrier de démonstration. |
 | [`globals.css`](./globals.css) | Styles CSS globaux et styles Tailwind. |
 | [`api/auth/[...all]/route.ts`](./api/auth/[...all]/route.ts) | Route catch-all utilisée par Better Auth. |
 | [`generated/prisma/`](./generated/prisma/) | Client Prisma généré automatiquement. Ne pas modifier manuellement. |
@@ -53,26 +71,26 @@ app/
 
 | URL | Fichier | Contenu |
 | --- | --- | --- |
-| `/` | [`page.tsx`](./page.tsx) | Calendrier de démonstration avec des données fictives. |
-| `/about` | [`about/page.tsx`](./about/page.tsx) | À propos (titre seul pour l'instant). |
-| `/contact` | [`contact/page.tsx`](./contact/page.tsx) | Contact (titre seul pour l'instant). |
-| `/articles` | [`articles/page.tsx`](./articles/page.tsx) | Articles d'Épilepsie-France et de la FFRE. |
-| `/associations` | [`associations/page.tsx`](./associations/page.tsx) | Associations par pays. |
-| `/annuaire` | [`annuaire/page.tsx`](./annuaire/page.tsx) | Annuaires officiels et centres spécialisés. |
-| `/traitements` | [`traitements/page.tsx`](./traitements/page.tsx) | Familles de traitements. 404 en production tant qu'une fiche n'a pas de relecture médicale. |
-| `/confidentialite` | [`confidentialite/page.tsx`](./confidentialite/page.tsx) | Politique de confidentialité (des champs restent `[À COMPLÉTER]`). |
-| `/mentions-legales` | [`mentions-legales/page.tsx`](./mentions-legales/page.tsx) | Mentions légales (des champs restent `[À COMPLÉTER]`). |
-| `/statistiques-globales` | [`statistiques-globales/page.tsx`](./statistiques-globales/page.tsx) | Statistiques globales anonymisées des utilisateurs qui ont consenti (dernier instantané quotidien, filtres dans l'URL). |
-| `/urgence` | [`urgence/page.tsx`](./urgence/page.tsx) | Fiche d'urgence : vierge pour un visiteur, personnelle pour un utilisateur connecté. |
+| `/` | [`[locale]/page.tsx`](./[locale]/page.tsx) | Calendrier de démonstration avec des données fictives. |
+| `/about` | [`[locale]/about/page.tsx`](./[locale]/about/page.tsx) | À propos (titre seul pour l'instant). |
+| `/contact` | [`[locale]/contact/page.tsx`](./[locale]/contact/page.tsx) | Contact (titre seul pour l'instant). |
+| `/articles` | [`[locale]/articles/page.tsx`](./[locale]/articles/page.tsx) | Articles d'Épilepsie-France et de la FFRE. |
+| `/associations` | [`[locale]/associations/page.tsx`](./[locale]/associations/page.tsx) | Associations par pays. |
+| `/annuaire` | [`[locale]/annuaire/page.tsx`](./[locale]/annuaire/page.tsx) | Annuaires officiels et centres spécialisés. |
+| `/traitements` | [`[locale]/traitements/page.tsx`](./[locale]/traitements/page.tsx) | Familles de traitements. 404 en production tant qu'une fiche n'a pas de relecture médicale. |
+| `/confidentialite` | [`[locale]/confidentialite/page.tsx`](./[locale]/confidentialite/page.tsx) | Politique de confidentialité (des champs restent `[À COMPLÉTER]`). Texte juridique en français seulement : les autres langues affichent un avertissement. |
+| `/mentions-legales` | [`[locale]/mentions-legales/page.tsx`](./[locale]/mentions-legales/page.tsx) | Mentions légales (des champs restent `[À COMPLÉTER]`). Texte en français seulement, comme la politique de confidentialité. |
+| `/statistiques-globales` | [`[locale]/statistiques-globales/page.tsx`](./[locale]/statistiques-globales/page.tsx) | Statistiques globales anonymisées des utilisateurs qui ont consenti (dernier instantané quotidien, filtres dans l'URL). |
+| `/urgence` | [`[locale]/urgence/page.tsx`](./[locale]/urgence/page.tsx) | Fiche d'urgence : vierge pour un visiteur, personnelle pour un utilisateur connecté. |
 
 ### Authentification
 
 | URL | Fichier | Contenu |
 | --- | --- | --- |
-| `/connexion` | [`connexion/page.tsx`](./connexion/page.tsx) | Connexion, et bouton de connexion de développement si activé. |
-| `/inscription` | [`inscription/page.tsx`](./inscription/page.tsx) | Création de compte. |
-| `/mot-de-passe-oublie` | [`mot-de-passe-oublie/page.tsx`](./mot-de-passe-oublie/page.tsx) | Demande d'un lien de réinitialisation. |
-| `/reinitialiser-mot-de-passe` | [`reinitialiser-mot-de-passe/page.tsx`](./reinitialiser-mot-de-passe/page.tsx) | Nouveau mot de passe à partir du `token` de l'URL. |
+| `/connexion` | [`[locale]/connexion/page.tsx`](./[locale]/connexion/page.tsx) | Connexion, et bouton de connexion de développement si activé. |
+| `/inscription` | [`[locale]/inscription/page.tsx`](./[locale]/inscription/page.tsx) | Création de compte. |
+| `/mot-de-passe-oublie` | [`[locale]/mot-de-passe-oublie/page.tsx`](./[locale]/mot-de-passe-oublie/page.tsx) | Demande d'un lien de réinitialisation. |
+| `/reinitialiser-mot-de-passe` | [`[locale]/reinitialiser-mot-de-passe/page.tsx`](./[locale]/reinitialiser-mot-de-passe/page.tsx) | Nouveau mot de passe à partir du `token` de l'URL. |
 | `/api/auth/*` | [`api/auth/[...all]/route.ts`](./api/auth/[...all]/route.ts) | API Better Auth. |
 | `/api/statistiques-globales/actualiser` | [`api/statistiques-globales/actualiser/route.ts`](./api/statistiques-globales/actualiser/route.ts) | Recalcul quotidien des statistiques globales, réservé à la tâche planifiée (`Authorization: Bearer CRON_SECRET`). |
 
@@ -80,12 +98,12 @@ app/
 
 | URL | Fichier | Contenu |
 | --- | --- | --- |
-| `/calendrier` | [`calendrier/page.tsx`](./calendrier/page.tsx) | Calendrier personnel, export PDF, encadré des 3 prochains rendez-vous et invitation à contribuer aux statistiques globales tant qu'elle est sans réponse. |
-| `/rendez-vous` | [`rendez-vous/page.tsx`](./rendez-vous/page.tsx) | Rendez-vous médicaux : vue calendrier, à venir, historique, préparation de consultation. |
-| `/mes-traitements` | [`mes-traitements/page.tsx`](./mes-traitements/page.tsx) | Suivi des traitements : rappels, prises du jour, traitements actifs et archivés, historique des prises (30 jours). À ne pas confondre avec la page d'information publique `/traitements`. |
-| `/statistiques` | [`statistiques/page.tsx`](./statistiques/page.tsx) | Statistiques personnelles, invitation à contribuer aux statistiques globales (sans réponse) et lien vers `/statistiques-globales`. |
-| `/parametres/compte` | [`parametres/compte/page.tsx`](./parametres/compte/page.tsx) | Gestion du compte : informations, nom, mot de passe, déconnexion, choix de participation aux statistiques globales, export JSON, suppression. L'ancienne adresse `/compte` y est redirigée ([`../next.config.ts`](../next.config.ts)). |
-| `/urgence/modifier` | [`urgence/modifier/page.tsx`](./urgence/modifier/page.tsx) | Saisie de la fiche d'urgence. |
+| `/calendrier` | [`[locale]/calendrier/page.tsx`](./[locale]/calendrier/page.tsx) | Calendrier personnel, export PDF, encadré des 3 prochains rendez-vous et invitation à contribuer aux statistiques globales tant qu'elle est sans réponse. |
+| `/rendez-vous` | [`[locale]/rendez-vous/page.tsx`](./[locale]/rendez-vous/page.tsx) | Rendez-vous médicaux : vue calendrier, à venir, historique, préparation de consultation. |
+| `/mes-traitements` | [`[locale]/mes-traitements/page.tsx`](./[locale]/mes-traitements/page.tsx) | Suivi des traitements : rappels, prises du jour, traitements actifs et archivés, historique des prises (30 jours). À ne pas confondre avec la page d'information publique `/traitements`. |
+| `/statistiques` | [`[locale]/statistiques/page.tsx`](./[locale]/statistiques/page.tsx) | Statistiques personnelles, invitation à contribuer aux statistiques globales (sans réponse) et lien vers `/statistiques-globales`. |
+| `/parametres/compte` | [`[locale]/parametres/compte/page.tsx`](./[locale]/parametres/compte/page.tsx) | Gestion du compte : informations, nom, mot de passe, déconnexion, langue, choix de participation aux statistiques globales, export JSON, suppression. L'ancienne adresse `/compte` y est redirigée ([`../next.config.ts`](../next.config.ts)). |
+| `/urgence/modifier` | [`[locale]/urgence/modifier/page.tsx`](./[locale]/urgence/modifier/page.tsx) | Saisie de la fiche d'urgence. |
 
 ## Protection des pages privées
 
@@ -94,7 +112,7 @@ La protection se fait en deux niveaux :
 1. [`../proxy.ts`](../proxy.ts) redirige vers `/connexion` toute requête sans cookie de session sur `/calendrier`, `/rendez-vous`, `/mes-traitements`, `/statistiques`, `/parametres/*` et `/urgence/modifier`. Ce contrôle est rapide mais ne valide pas la session.
 2. Chaque page appelle `auth.api.getSession(...)` côté serveur et redirige vers `/connexion` si la session est absente ou invalide. C'est ce contrôle qui fait foi.
 
-Exemple avec [`calendrier/page.tsx`](./calendrier/page.tsx) :
+Exemple avec [`[locale]/calendrier/page.tsx`](./[locale]/calendrier/page.tsx) :
 
 ```ts
 await connection(); // la page dépend de la requête : pas de pré-rendu
@@ -115,7 +133,8 @@ Le projet active `cacheComponents` : le contenu qui dépend de la requête (sess
 - Les composants fonctionnels sont regroupés dans [`../features/`](../features/).
 - Les composants de structure partagée sont dans [`../components/`](../components/).
 - Les accès à Prisma et aux données privées restent côté serveur, avec un `select` explicite.
-- Une nouvelle page privée doit être ajoutée au `matcher` de [`../proxy.ts`](../proxy.ts) et vérifier elle-même la session.
+- Une nouvelle page se crée sous `[locale]/`. Une page privée doit être ajoutée à `PROTECTED_PATHS` (ou `PROTECTED_PREFIXES`) de [`../proxy.ts`](../proxy.ts) et vérifier elle-même la session.
+- Aucun texte d'interface en dur : ajouter la clé dans `lib/i18n/messages/fr.ts` et sa traduction dans `en.ts`.
 - Utiliser l'alias `@/` pour les imports internes.
 - Ne jamais exposer `DATABASE_URL`, `BETTER_AUTH_SECRET` ou une autre variable secrète au navigateur.
 

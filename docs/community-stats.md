@@ -2,7 +2,7 @@
 
 Cette feature produit les **statistiques globales anonymisées** de la communauté (issue #106) : le consentement des utilisateurs, le calcul quotidien, les règles d'anonymisation et la page publique `/statistiques-globales`.
 
-Les statistiques **personnelles** (page privée `/statistiques`) restent dans [`features/stats`](./stats.md).
+Les statistiques **personnelles** (page privée `/statistiques`) restent dans [`features/stats`](../features/stats/README.md).
 
 ## Vue d'ensemble
 
@@ -50,7 +50,7 @@ Route HTTP associée : [`app/api/statistiques-globales/actualiser/route.ts`](../
 
 | Route | Fichier | Accès |
 | --- | --- | --- |
-| `/statistiques-globales` | [`app/statistiques-globales/page.tsx`](../app/statistiques-globales/page.tsx) | Public. Lit le dernier instantané. Filtres dans l'URL : `periode` (`all`, `12m`, `30d`), `age` (code de tranche) ou `type` (code de type de crise). |
+| `/statistiques-globales` | [`app/[locale]/statistiques-globales/page.tsx`](../app/[locale]/statistiques-globales/page.tsx) | Public. Lit le dernier instantané. Filtres dans l'URL : `periode` (`all`, `12m`, `30d`), `age` (code de tranche) ou `type` (code de type de crise). |
 | `GET`/`POST /api/statistiques-globales/actualiser` | [`route.ts`](../app/api/statistiques-globales/actualiser/route.ts) | Réservé à la tâche planifiée : `Authorization: Bearer <CRON_SECRET>`. `503` sans secret configuré, `401` sans le bon secret, `500` (message générique) si le calcul échoue. |
 
 L'invitation au consentement est affichée sur `/calendrier` et `/statistiques`, et le choix se modifie dans `/parametres/compte` (section « Statistiques globales anonymisées », ancre `#statistiques-globales`).
@@ -121,7 +121,7 @@ L'invitation au consentement est affichée sur `/calendrier` et `/statistiques`,
 
 ## Outils de développement
 
-Pour tester sans attendre la tâche planifiée ni réunir 10 vrais participants, `/statistiques-globales` affiche un encadré « 🛠 Outils de développement » quand la connexion de développement est active (`NODE_ENV` différent de `production` **et** `ENABLE_DEV_LOGIN=true`, le même garde-fou que [`devLogin`](./auth.md)).
+Pour tester sans attendre la tâche planifiée ni réunir 10 vrais participants, `/statistiques-globales` affiche un encadré « 🛠 Outils de développement » quand la connexion de développement est active (`NODE_ENV` différent de `production` **et** `ENABLE_DEV_LOGIN=true`, le même garde-fou que [`devLogin`](../features/auth/README.md)).
 
 | Bouton | Action | Effet |
 | --- | --- | --- |
@@ -147,6 +147,13 @@ Pour tester sans attendre la tâche planifiée ni réunir 10 vrais participants,
 - Les couleurs des séries (`--series-1` à `--series-8` dans [`app/globals.css`](../app/globals.css)) suivent un ordre fixe validé pour les daltonismes, avec des teintes propres au mode sombre ; une couleur suit la catégorie, pas son rang.
 - Les valeurs masquées sont signalées par « — » avec un texte pour les lecteurs d'écran.
 - Les filtres sont un formulaire `GET` avec des libellés associés ; une option indisponible est désactivée et porte la mention « (effectif insuffisant) ».
+
+## Langue
+
+- L'instantané garde un libellé français à côté de chaque code (types, déclencheurs, tranches d'âge, familles de traitement) : il n'est pas recalculé par langue.
+- `CommunityStatsDashboard` reçoit `i18n` de la page et remplace ces libellés par ceux de la langue à partir des codes (`t.seizure`, `t.communityStats.ageBrackets`, `treatmentStatus`, `medicationCategories`). Les noms de substances restent ceux du catalogue (dénominations communes).
+- Les graphiques (`charts.tsx`) écrivent nombres, pourcentages, mois et trimestres selon la langue (`Intl`).
+- `ConsentInfo` et `ConsentPrompt` sont des Server Components (`getI18n`) ; `ConsentForm` et `DevStatsTools` utilisent `useI18n()` et traduisent les messages d'erreur des schémas.
 
 ## Tests
 

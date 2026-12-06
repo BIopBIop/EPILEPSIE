@@ -22,7 +22,7 @@ Le bouton de déconnexion de la page est [`SignOutButton`](../features/auth/Sign
 
 | Route | Fichier | Accès |
 | --- | --- | --- |
-| `/parametres/compte` | [`app/parametres/compte/page.tsx`](../app/parametres/compte/page.tsx) | Privé. Le [`proxy.ts`](../proxy.ts) vérifie la présence du cookie sur `/parametres/*`, la page revérifie la session côté serveur. |
+| `/parametres/compte` | [`app/[locale]/parametres/compte/page.tsx`](../app/[locale]/parametres/compte/page.tsx) | Privé. Le [`proxy.ts`](../proxy.ts) vérifie la présence du cookie sur `/parametres/*`, la page revérifie la session côté serveur. |
 | `/compte` | Redirection permanente dans [`next.config.ts`](../next.config.ts) | Ancienne adresse, redirigée vers `/parametres/compte`. |
 
 La page est accessible uniquement depuis le lien « Gestion du compte » du [menu de l'image utilisateur](../components/layout/UserMenu.tsx) : la barre de navigation n'a pas de lien direct.
@@ -36,6 +36,7 @@ La page est accessible uniquement depuis le lien « Gestion du compte » du [men
 | Modifier mes informations | Nom affiché (1 à 50 caractères, sans caractère de contrôle). Une adresse e-mail existante n'est pas modifiable. |
 | Sécurité | Changement du mot de passe avec vérification de l'ancien. |
 | Session | Bouton « Me déconnecter ». |
+| Langue | Sélecteur de langue (`LanguageSwitcher`) : le choix est enregistré dans le compte et restauré à chaque connexion. Section `#langue`. |
 | Statistiques globales anonymisées | Choix actuel, explication de ce qui est partagé et formulaire Oui/Non avec année de naissance facultative ([`ConsentForm`](../features/community-stats/ConsentForm.tsx)). Ancre `#statistiques-globales`. |
 | Exporter mes données | Téléchargement JSON. |
 | Supprimer mon compte | Confirmation dans une fenêtre, avec mot de passe. |
@@ -89,6 +90,16 @@ Un compte inscrit avec un simple identifiant n'a qu'une adresse factice (voir [`
 - Les crises, les rendez-vous, les traitements, les prises, la fiche d'urgence et le choix de participation aux statistiques globales sont supprimés en cascade (`onDelete: Cascade` dans [`prisma/schema.prisma`](../prisma/schema.prisma)).
 - En cas d'échec, le message reste volontairement générique (« Mot de passe incorrect. »).
 - Après la suppression, une navigation complète vers `/` vide l'état du navigateur.
+
+## Langue
+
+L'action [`changeLanguage(locale)`](../features/account/actions.ts) :
+
+1. refuse une langue non prise en charge (`isLocale`) ;
+2. pose le cookie `langue` (un an, `httpOnly`, `SameSite=Lax`) ;
+3. si une session existe, enregistre la langue dans `user.locale` du compte de la session (jamais d'identifiant reçu du navigateur).
+
+Elle fonctionne aussi sans connexion (sélecteur du pied de page) : seul le cookie est alors posé. La page est ensuite rechargée pour être rendue dans la nouvelle langue. La date de création du compte est affichée selon la langue. L'export JSON garde des valeurs normalisées (codes, dates ISO) et ne dépend pas de la langue.
 
 ## Tests
 

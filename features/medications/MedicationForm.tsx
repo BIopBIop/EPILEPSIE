@@ -14,6 +14,8 @@ import {
   medicationInputSchema,
   type MedicationInput,
 } from "@/features/medications/schemas";
+import { useI18n } from "@/lib/i18n/I18nProvider";
+import { weekdayNamesLong } from "@/lib/i18n/dates";
 
 type Props = {
   initial: MedicationInput;
@@ -29,6 +31,10 @@ const HINT = "mt-1 block text-xs text-zinc-600 dark:text-zinc-400";
 // Formulaire d'ajout ou de modification d'un traitement, validé avec le même schéma
 // que le serveur avant l'envoi.
 export default function MedicationForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
+  const { t, format, intlLocale, error: translateError } = useI18n();
+  const f = t.medications.form;
+  // Noms des jours avec majuscule, pour les cases à cocher : "Lundi", "Monday"
+  const dayNames = weekdayNamesLong(intlLocale).map((name) => name.charAt(0).toLocaleUpperCase(intlLocale) + name.slice(1));
   const [values, setValues] = useState<MedicationInput>(initial);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -52,14 +58,14 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
     setError("");
 
     const parsed = medicationInputSchema.safeParse(values);
-    if (!parsed.success) return setError(firstIssueMessage(parsed.error));
+    if (!parsed.success) return setError(translateError(firstIssueMessage(parsed.error)));
 
     setSaving(true);
     try {
       const message = await onSubmit(values);
       if (message) setError(message);
     } catch {
-      setError("Impossible d'enregistrer le traitement. Réessaie.");
+      setError(f.saveError);
     } finally {
       setSaving(false);
     }
@@ -70,7 +76,7 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3 text-sm" aria-describedby={error ? errorId : undefined}>
       <label className="block">
-        <span className="mb-1 block font-medium">Nom du médicament</span>
+        <span className="mb-1 block font-medium">{f.name}</span>
         <input
           type="text"
           required
@@ -83,7 +89,7 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1 block font-medium">Dose par prise</span>
+          <span className="mb-1 block font-medium">{f.dose}</span>
           <input
             type="text"
             inputMode="decimal"
@@ -92,30 +98,30 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
             onChange={(e) => set("dose", e.target.value)}
             className={FIELD}
           />
-          <span className={HINT}>Telle qu&apos;indiquée sur l&apos;ordonnance, par exemple 500 ou 12,5.</span>
+          <span className={HINT}>{f.doseHint}</span>
         </label>
         <label className="block">
-          <span className="mb-1 block font-medium">Unité</span>
+          <span className="mb-1 block font-medium">{f.unit}</span>
           <select value={values.doseUnit} onChange={(e) => set("doseUnit", e.target.value)} className={FIELD}>
             {DOSE_UNITS.map((unit) => (
-              <option key={unit} value={unit} className="text-black">{unit}</option>
+              <option key={unit} value={unit} className="text-black">{t.medications.doseUnits[unit]}</option>
             ))}
           </select>
         </label>
       </div>
 
       <label className="block">
-        <span className="mb-1 block font-medium">Fréquence</span>
+        <span className="mb-1 block font-medium">{f.frequency}</span>
         <select value={values.frequency} onChange={(e) => set("frequency", e.target.value)} className={FIELD}>
           {FREQUENCY_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value} className="text-black">{option.label}</option>
+            <option key={option.value} value={option.value} className="text-black">{t.medications.frequencies[option.value]}</option>
           ))}
         </select>
       </label>
 
       {values.frequency === "weekly" && (
         <fieldset className="space-y-1">
-          <legend className="mb-1 font-medium">Jours de prise</legend>
+          <legend className="mb-1 font-medium">{f.days}</legend>
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             {WEEKDAY_OPTIONS.map((day) => (
               <label key={day.value} className="flex items-center gap-1">
@@ -124,7 +130,7 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
                   checked={values.weekDays.includes(day.value)}
                   onChange={() => toggleDay(day.value)}
                 />
-                {day.label}
+                {dayNames[day.value - 1]}
               </label>
             ))}
           </div>
@@ -133,21 +139,21 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
 
       {scheduled && (
         <fieldset className="space-y-2">
-          <legend className="mb-1 font-medium">Horaires de prise</legend>
+          <legend className="mb-1 font-medium">{f.times}</legend>
           {values.times.map((time, index) => (
             <div key={index} className="flex items-center gap-2">
               <label className="flex-1">
-                <span className="sr-only">Horaire de prise {index + 1}</span>
+                <span className="sr-only">{format(f.timeN, { n: index + 1 })}</span>
                 <input type="time" required value={time} onChange={(e) => setTime(index, e.target.value)} className={FIELD} />
               </label>
               {values.times.length > 1 && (
                 <button
                   type="button"
                   onClick={() => set("times", values.times.filter((_, i) => i !== index))}
-                  aria-label={`Retirer l'horaire de prise ${index + 1}`}
+                  aria-label={format(f.removeTimeN, { n: index + 1 })}
                   className="rounded border px-3 py-2 text-red-600"
                 >
-                  Retirer
+                  {f.remove}
                 </button>
               )}
             </div>
@@ -158,7 +164,7 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
               onClick={() => set("times", [...values.times, "12:00"])}
               className="text-blue-700 hover:underline dark:text-blue-400"
             >
-              + Ajouter un horaire
+              {f.addTime}
             </button>
           )}
         </fieldset>
@@ -166,17 +172,17 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1 block font-medium">Date de début</span>
+          <span className="mb-1 block font-medium">{f.startDate}</span>
           <input type="date" required value={values.startDate} onChange={(e) => set("startDate", e.target.value)} className={FIELD} />
         </label>
         <label className="block">
-          <span className="mb-1 block font-medium">Date de fin (facultative)</span>
+          <span className="mb-1 block font-medium">{f.endDate}</span>
           <input type="date" value={values.endDate} onChange={(e) => set("endDate", e.target.value)} className={FIELD} />
         </label>
       </div>
 
       <label className="block">
-        <span className="mb-1 block font-medium">Consignes (facultatif)</span>
+        <span className="mb-1 block font-medium">{f.instructions}</span>
         <textarea
           rows={2}
           maxLength={MEDICATION_TEXT_LIMITS.instructions}
@@ -184,22 +190,22 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
           onChange={(e) => set("instructions", e.target.value)}
           className={FIELD}
         />
-        <span className={HINT}>Par exemple les consignes de ton ordonnance (pendant le repas, etc.).</span>
+        <span className={HINT}>{f.instructionsHint}</span>
       </label>
 
       {scheduled && (
         <fieldset className="space-y-2 rounded border p-3">
-          <legend className="px-1 font-medium">Rappels</legend>
+          <legend className="px-1 font-medium">{f.reminders}</legend>
           <label className="flex items-center gap-2">
             <input
               type="checkbox"
               checked={values.remindersEnabled}
               onChange={(e) => set("remindersEnabled", e.target.checked)}
             />
-            Activer les rappels
+            {f.enableReminders}
           </label>
           <label className="block">
-            <span className="mb-1 block">Moment du rappel</span>
+            <span className="mb-1 block">{f.reminderTime}</span>
             <select
               value={values.reminderMinutesBefore}
               disabled={!values.remindersEnabled}
@@ -207,13 +213,12 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
               className={`${FIELD} disabled:opacity-50`}
             >
               {REMINDER_OFFSET_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value} className="text-black">{option.label}</option>
+                <option key={option.value} value={option.value} className="text-black">{t.medications.reminderOffsets[option.value]}</option>
               ))}
             </select>
           </label>
           <span className={HINT}>
-            Les rappels s&apos;affichent en haut de la page « Mes traitements » lorsqu&apos;elle est ouverte.
-            Aucun email ni notification n&apos;est envoyé pour l&apos;instant.
+            {f.remindersHelp}
           </span>
         </fieldset>
       )}
@@ -226,10 +231,10 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
           disabled={saving}
           className="flex-1 rounded bg-blue-600 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
         >
-          {saving ? "Enregistrement…" : submitLabel}
+          {saving ? t.common.saving : submitLabel}
         </button>
         <button type="button" onClick={onCancel} className="flex-1 rounded border py-2">
-          Annuler
+          {t.common.cancel}
         </button>
       </div>
     </form>

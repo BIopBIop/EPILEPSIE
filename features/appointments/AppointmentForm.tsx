@@ -1,10 +1,11 @@
 "use client";
 
 import { useId, useState } from "react";
-import { APPOINTMENT_TYPES, REMINDER_OPTIONS } from "@/features/appointments/options";
+import { APPOINTMENT_TYPES, appointmentTypeLabel, REMINDER_OPTIONS } from "@/features/appointments/options";
 import { APPOINTMENT_TEXT_LIMITS, appointmentInputSchema } from "@/features/appointments/schemas";
 import type { AppointmentInput } from "@/features/appointments/schemas";
 import { firstIssueMessage } from "@/lib/action-result";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 
 type Props = {
   initial: AppointmentInput;
@@ -27,6 +28,8 @@ export default function AppointmentForm({
   onSubmit,
   onCancel,
 }: Props) {
+  const { t, error: translateError } = useI18n();
+  const f = t.appointments.form;
   const [values, setValues] = useState<AppointmentInput>(initial);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -42,14 +45,14 @@ export default function AppointmentForm({
     setError("");
 
     const parsed = appointmentInputSchema.safeParse(values);
-    if (!parsed.success) return setError(firstIssueMessage(parsed.error));
+    if (!parsed.success) return setError(translateError(firstIssueMessage(parsed.error)));
 
     setSaving(true);
     try {
       const message = await onSubmit(values);
       if (message) setError(message);
     } catch {
-      setError("Impossible d'enregistrer le rendez-vous. Réessaie.");
+      setError(f.saveError);
     } finally {
       setSaving(false);
     }
@@ -59,26 +62,26 @@ export default function AppointmentForm({
     <form onSubmit={handleSubmit} noValidate className="space-y-3 text-sm" aria-describedby={error ? errorId : undefined}>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1 block font-medium">Date</span>
+          <span className="mb-1 block font-medium">{f.date}</span>
           <input type="date" required value={values.date} onChange={(e) => set("date", e.target.value)} className={FIELD} />
         </label>
         <label className="block">
-          <span className="mb-1 block font-medium">Heure</span>
+          <span className="mb-1 block font-medium">{f.time}</span>
           <input type="time" required value={values.time} onChange={(e) => set("time", e.target.value)} className={FIELD} />
         </label>
       </div>
 
       <label className="block">
-        <span className="mb-1 block font-medium">Type de rendez-vous</span>
+        <span className="mb-1 block font-medium">{f.type}</span>
         <select value={values.type} onChange={(e) => set("type", e.target.value)} className={FIELD}>
           {APPOINTMENT_TYPES.map((type) => (
-            <option key={type} value={type} className="text-black">{type}</option>
+            <option key={type} value={type} className="text-black">{appointmentTypeLabel(type, t.appointments.types)}</option>
           ))}
         </select>
       </label>
 
       <label className="block">
-        <span className="mb-1 block font-medium">Professionnel ou établissement</span>
+        <span className="mb-1 block font-medium">{f.professional}</span>
         <input
           type="text"
           maxLength={APPOINTMENT_TEXT_LIMITS.professional}
@@ -89,7 +92,7 @@ export default function AppointmentForm({
       </label>
 
       <label className="block">
-        <span className="mb-1 block font-medium">Adresse</span>
+        <span className="mb-1 block font-medium">{f.address}</span>
         <input
           type="text"
           maxLength={APPOINTMENT_TEXT_LIMITS.address}
@@ -100,7 +103,7 @@ export default function AppointmentForm({
       </label>
 
       <label className="block">
-        <span className="mb-1 block font-medium">Description</span>
+        <span className="mb-1 block font-medium">{f.description}</span>
         <textarea
           rows={2}
           maxLength={APPOINTMENT_TEXT_LIMITS.description}
@@ -111,7 +114,7 @@ export default function AppointmentForm({
       </label>
 
       <label className="block">
-        <span className="mb-1 block font-medium">Notes personnelles</span>
+        <span className="mb-1 block font-medium">{f.notes}</span>
         <textarea
           rows={3}
           maxLength={APPOINTMENT_TEXT_LIMITS.notes}
@@ -122,7 +125,7 @@ export default function AppointmentForm({
       </label>
 
       <label className="block">
-        <span className="mb-1 block font-medium">Questions à poser</span>
+        <span className="mb-1 block font-medium">{f.questions}</span>
         <textarea
           rows={3}
           maxLength={APPOINTMENT_TEXT_LIMITS.questions}
@@ -134,7 +137,7 @@ export default function AppointmentForm({
 
       {showObservations && (
         <label className="block">
-          <span className="mb-1 block font-medium">Observations après la consultation</span>
+          <span className="mb-1 block font-medium">{f.observations}</span>
           <textarea
             rows={3}
             maxLength={APPOINTMENT_TEXT_LIMITS.observations}
@@ -146,14 +149,14 @@ export default function AppointmentForm({
       )}
 
       <label className="block">
-        <span className="mb-1 block font-medium">Rappel</span>
+        <span className="mb-1 block font-medium">{f.reminder}</span>
         <select value={values.reminder} onChange={(e) => set("reminder", e.target.value)} className={FIELD}>
           {REMINDER_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value} className="text-black">{option.label}</option>
+            <option key={option.value} value={option.value} className="text-black">{t.appointments.reminders[option.value]}</option>
           ))}
         </select>
         <span className="mt-1 block text-xs text-zinc-600 dark:text-zinc-400">
-          Ton choix est enregistré. L&apos;envoi des rappels arrivera dans une prochaine version.
+          {f.reminderHelp}
         </span>
       </label>
 
@@ -165,10 +168,10 @@ export default function AppointmentForm({
           disabled={saving}
           className="flex-1 rounded bg-blue-600 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
         >
-          {saving ? "Enregistrement…" : submitLabel}
+          {saving ? t.common.saving : submitLabel}
         </button>
         <button type="button" onClick={onCancel} className="flex-1 rounded border py-2">
-          Annuler
+          {t.common.cancel}
         </button>
       </div>
     </form>

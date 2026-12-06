@@ -9,9 +9,9 @@ Cette feature regroupe le contenu d'information statique du site : associations,
 | [`types.ts`](../features/information/types.ts) | Types `Country`, `Association`, `DirectoryEntry`, `DirectoryKind`, `Treatment`, `TreatmentSource` et `MedicalReview`. |
 | [`countries.ts`](../features/information/countries.ts) | Liste `COUNTRIES` des pays affichés et de leurs libellés. |
 | [`associations.ts`](../features/information/associations.ts) | Données `ASSOCIATIONS`. |
-| [`directory.ts`](../features/information/directory.ts) | Données `DIRECTORY` (annuaires officiels et centres hospitaliers) et libellés `DIRECTORY_KIND_LABELS`. |
+| [`directory.ts`](../features/information/directory.ts) | Données `DIRECTORY` (annuaires officiels et centres hospitaliers). Les libellés des types sont dans les dictionnaires (`information.directory.kinds`). |
 | [`traitements.ts`](../features/information/traitements.ts) | Données `TREATMENTS` : grandes familles de traitements, sources et relecture médicale. |
-| [`format.ts`](../features/information/format.ts) | `formatDate` : `AAAA-MM-JJ` vers `JJ/MM/AAAA` sans décalage de fuseau. |
+| [`format.ts`](../features/information/format.ts) | `formatDate(key, intlLocale)` : `AAAA-MM-JJ` vers la date affichée selon la langue, sans décalage de fuseau. |
 | [`AssociationCard.tsx`](../features/information/AssociationCard.tsx) | Carte d'une association. |
 | [`DirectoryCard.tsx`](../features/information/DirectoryCard.tsx) | Carte d'un annuaire ou d'un centre. |
 | [`TreatmentCard.tsx`](../features/information/TreatmentCard.tsx) | Carte d'un traitement avec ses sources et l'état de sa relecture. |
@@ -20,9 +20,9 @@ Cette feature regroupe le contenu d'information statique du site : associations,
 
 | Route | Fichier | Contenu |
 | --- | --- | --- |
-| `/associations` | [`app/associations/page.tsx`](../app/associations/page.tsx) | Associations regroupées par pays. |
-| `/annuaire` | [`app/annuaire/page.tsx`](../app/annuaire/page.tsx) | Annuaires officiels et centres spécialisés par pays. |
-| `/traitements` | [`app/traitements/page.tsx`](../app/traitements/page.tsx) | Grandes familles de traitements. |
+| `/associations` | [`app/[locale]/associations/page.tsx`](../app/[locale]/associations/page.tsx) | Associations regroupées par pays. |
+| `/annuaire` | [`app/[locale]/annuaire/page.tsx`](../app/[locale]/annuaire/page.tsx) | Annuaires officiels et centres spécialisés par pays. |
+| `/traitements` | [`app/[locale]/traitements/page.tsx`](../app/[locale]/traitements/page.tsx) | Grandes familles de traitements. |
 
 ## Règles de contenu
 
@@ -34,6 +34,10 @@ Cette feature regroupe le contenu d'information statique du site : associations,
 ## Garde-fou de relecture médicale
 
 Tant qu'au moins un traitement a `medicalReview: null`, la page `/traitements` renvoie une 404 en production (`notFound()`). En développement, elle reste visible avec un bandeau « Aperçu de développement ».
+
+## Langue
+
+L'interface de ces pages (titres, introductions, pays, boutons, dates de vérification) est traduite. Les **descriptions** des associations et de l'annuaire et les **fiches traitements** restent en français : ce sont des contenus rédigés et vérifiés, et les fiches traitements attendent une relecture médicale qu'une traduction devrait aussi recevoir. Dans une autre langue, ces textes sont marqués `lang="fr"` (lecteurs d'écran) et un avertissement (`t.information.frenchOnly`) l'indique. Les libellés de type de l'annuaire sont dans `t.information.directory.kinds` (l'ancienne constante `DIRECTORY_KIND_LABELS` est supprimée). `formatDate(key, intlLocale)` affiche la date selon la langue.
 
 ## Ajouter une entrée
 

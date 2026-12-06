@@ -158,6 +158,14 @@ L'export (jsPDF et jspdf-autotable) est chargé dynamiquement uniquement lorsque
 
 Le document contient un résumé (total, durée moyenne, détail par mois avec les mois vides, répartition par type et par déclencheur) puis le tableau détaillé des crises (date, heure, type, durée, déclencheurs, notes) dans l'ordre chronologique. Un message s'affiche s'il n'y a aucune crise sur la période.
 
+## Langue
+
+- Les libellés des types et déclencheurs sont lus dans `t.seizure` du dictionnaire ; les constantes françaises de [`options.ts`](./options.ts) restent la valeur par défaut (`FRENCH_SEIZURE_LABELS`) et alimentent le dictionnaire français.
+- Les fonctions de libellé (`seizureTypeLabel`, `triggerLabels`, `formatTriggers`, `durationLabel`) acceptent les libellés d'une autre langue en paramètre.
+- Les noms de mois et de jours du calendrier sont calculés par `Intl` (`lib/i18n/dates.ts`) : une nouvelle langue n'a rien à traduire pour eux.
+- L'export PDF reçoit `i18n` : titres, colonnes, résumé, dates, avertissement et nom du fichier sont dans la langue de la page.
+- Les crises restent stockées avec des codes stables (`TONIC_CLONIC`, `STRESS`) : changer de langue ne modifie aucune donnée.
+
 ## Exemple d'utilisation
 
 ```tsx

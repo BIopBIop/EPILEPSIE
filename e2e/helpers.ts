@@ -12,9 +12,16 @@ export function uniqueUsername() {
   return `e2e_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
+// Ouvre une page de formulaire et attend la fin des chargements : un champ rempli avant
+// l'hydratation de React serait remis à vide (le serveur de développement compile les
+// scripts à la demande, l'hydratation peut donc arriver après les premières saisies).
+export async function openForm(page: Page, path: string) {
+  await page.goto(path, { waitUntil: "networkidle" });
+}
+
 // Inscription par email. On attend la réponse de l'API plutôt qu'un affichage précis.
 export async function signUp(page: Page, name: string, email: string) {
-  await page.goto("/inscription");
+  await openForm(page, "/inscription");
   await page.getByLabel("Avec un email").check();
   await page.getByLabel("Prénom").fill(name);
   await page.getByLabel("Email", { exact: true }).fill(email);
@@ -29,7 +36,7 @@ export async function signUp(page: Page, name: string, email: string) {
 
 // Inscription avec un simple identifiant : la session est ouverte, on arrive sur /calendrier
 export async function signUpWithUsername(page: Page, username: string) {
-  await page.goto("/inscription");
+  await openForm(page, "/inscription");
   await page.getByLabel("Identifiant", { exact: true }).fill(username);
   await page.getByLabel(/Mot de passe/).fill(PASSWORD);
   await page.getByRole("button", { name: "S'inscrire" }).click();
@@ -38,7 +45,7 @@ export async function signUpWithUsername(page: Page, username: string) {
 
 // Connexion avec un email ou un identifiant (même champ)
 export async function submitSignIn(page: Page, email: string) {
-  await page.goto("/connexion");
+  await openForm(page, "/connexion");
   await page.getByLabel("Identifiant ou email").fill(email);
   await page.getByLabel(/Mot de passe/).fill(PASSWORD);
   await page.getByRole("button", { name: "Se connecter" }).click();

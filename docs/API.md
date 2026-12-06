@@ -106,7 +106,7 @@ Fichier : [`../features/appointments/actions.ts`](../features/appointments/actio
 
 `AppointmentInput` contient `date` (`AAAA-MM-JJ`, entre 1900 et le 31 décembre dans 5 ans), `time` (`HH:MM`), `type` (liste fermée), `professional` (120 caractères), `address` (200), `description` (500), `notes`, `questions` et `observations` (2 000 chacun) et `reminder` (`none`, `24h`, `48h` ou `7d`). Les champs inconnus, dont un éventuel `userId`, sont retirés.
 
-La page [`../app/rendez-vous/page.tsx`](../app/rendez-vous/page.tsx) transmet au navigateur les rendez-vous de l'utilisateur (sans `userId`) et, pour le récapitulatif de consultation, la date et l'heure locales, le type et les déclencheurs (codes) de ses crises. Le récapitulatif est calculé dans le navigateur et n'est ni enregistré ni envoyé.
+La page [`../app/[locale]/rendez-vous/page.tsx`](../app/[locale]/rendez-vous/page.tsx) transmet au navigateur les rendez-vous de l'utilisateur (sans `userId`) et, pour le récapitulatif de consultation, la date et l'heure locales, le type et les déclencheurs (codes) de ses crises. Le récapitulatif est calculé dans le navigateur et n'est ni enregistré ni envoyé.
 
 ## Server Actions des traitements
 
@@ -123,7 +123,7 @@ Fichier : [`../features/medications/actions.ts`](../features/medications/actions
 
 `MedicationInput` contient `name` (1 à 120 caractères), `dose` (nombre positif, virgule ou point, normalisé en `"12.5"`), `doseUnit` (liste fermée), `frequency` (`daily`, `every_other_day`, `weekly`, `as_needed`), `weekDays` (1 à 7), `times` (1 à 6 horaires `HH:MM` distincts, vide pour `as_needed`), `startDate`, `endDate` (`""` si aucune, sinon après le début), `instructions` (500), `remindersEnabled` et `reminderMinutesBefore` (0, 15, 30 ou 60). Les champs inconnus, dont `userId`, sont retirés.
 
-La page [`../app/mes-traitements/page.tsx`](../app/mes-traitements/page.tsx) transmet au navigateur les traitements de l'utilisateur et ses prises des 30 derniers jours (sans `userId`), avec l'instant de référence `localNow()` du fuseau `Europe/Paris`. Les rappels sont calculés dans le navigateur à partir de ces données ; aucun email ni notification n'est envoyé.
+La page [`../app/[locale]/mes-traitements/page.tsx`](../app/[locale]/mes-traitements/page.tsx) transmet au navigateur les traitements de l'utilisateur et ses prises des 30 derniers jours (sans `userId`), avec l'instant de référence `localNow()` du fuseau `Europe/Paris`. Les rappels sont calculés dans le navigateur à partir de ces données ; aucun email ni notification n'est envoyé.
 
 ## Statistiques globales
 
@@ -193,6 +193,9 @@ Fichier : [`../features/account/actions.ts`](../features/account/actions.ts). Ch
 | `updateMyProfile` | `{ name: string }` | Valide le nom (1 à 50 caractères, sans caractère de contrôle) puis appelle `auth.api.updateUser`. |
 | `changeMyPassword` | `{ currentPassword: string; newPassword: string }` | Valide les longueurs (8 à 128), puis `auth.api.changePassword` vérifie l'ancien mot de passe et `auth.api.revokeOtherSessions` déconnecte les autres appareils en gardant la session courante. Erreur générique en cas d'échec. |
 | `deleteMyAccount` | `password: string` | `auth.api.deleteUser` vérifie le mot de passe et supprime le compte ; crises, rendez-vous, traitements, prises, fiche d'urgence et choix de participation partent en cascade. |
+| `changeLanguage` | `locale: string` | Seule action utilisable sans session. Refuse une langue non prise en charge (« Langue non prise en charge. »), pose le cookie `langue` (un an, `httpOnly`, `SameSite=Lax`) et, si une session existe, enregistre la langue dans `user.locale` du compte de la session. |
+
+Les messages d'erreur des actions restent en français ; les composants les affichent traduits avec `error(message)` de `lib/i18n` (section `errors` des dictionnaires).
 
 ## Données renvoyées au calendrier
 
@@ -219,6 +222,8 @@ Les secrets, mots de passe et données internes Better Auth ne sont jamais trans
 ## Proxy de protection
 
 Le fichier [`../proxy.ts`](../proxy.ts) contrôle la présence du cookie de session pour `/calendrier`, `/rendez-vous`, `/mes-traitements`, `/statistiques`, `/parametres/*` et `/urgence/modifier`. La vérification de sécurité complète reste faite côté serveur dans la page et les Server Actions : le proxy ne remplace pas le contrôle d'autorisation.
+
+Pour toutes les pages (pas les routes `/api/`), il réécrit ensuite l'adresse vers `/{langue}/…` (cookie `langue`, puis `Accept-Language`, puis français) sans changer l'URL visible.
 
 ## Ajouter une nouvelle API
 

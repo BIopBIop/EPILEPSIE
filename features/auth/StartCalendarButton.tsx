@@ -4,9 +4,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { authClient } from "@/features/auth/auth-client";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 
 export default function StartCalendarButton() {
   const { data: session, isPending } = authClient.useSession();
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
 
   // Espace réservé pendant le chargement de la session : évite un clignotement
@@ -19,7 +21,7 @@ export default function StartCalendarButton() {
         href="/calendrier"
         className="rounded-lg bg-black px-6 py-3 text-white hover:opacity-80 dark:bg-white dark:text-black"
       >
-        Accéder à mon calendrier
+        {t.home.openCalendar}
       </Link>
     );
   }
@@ -32,7 +34,7 @@ export default function StartCalendarButton() {
         aria-expanded={open}
         className="rounded-lg bg-black px-6 py-3 text-white hover:opacity-80 dark:bg-white dark:text-black"
       >
-        Commencer mon calendrier
+        {t.home.startCalendar}
       </button>
 
       {open && (
@@ -41,16 +43,16 @@ export default function StartCalendarButton() {
             href="/connexion"
             className="rounded-xl border p-6 text-center hover:bg-gray-100 dark:hover:bg-gray-900"
           >
-            <p className="font-semibold">Connexion</p>
-            <p className="mt-1 text-sm text-gray-500">J&apos;ai un compte</p>
+            <p className="font-semibold">{t.nav.signIn}</p>
+            <p className="mt-1 text-sm text-gray-500">{t.home.haveAccount}</p>
           </Link>
 
           <Link
             href="/inscription"
             className="rounded-xl border p-6 text-center hover:bg-gray-100 dark:hover:bg-gray-900"
           >
-            <p className="font-semibold">S&apos;inscrire</p>
-            <p className="mt-1 text-sm text-gray-500">Créer un compte</p>
+            <p className="font-semibold">{t.nav.signUp}</p>
+            <p className="mt-1 text-sm text-gray-500">{t.home.createAccount}</p>
           </Link>
         </div>
       )}

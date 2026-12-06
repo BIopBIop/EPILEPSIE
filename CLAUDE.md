@@ -42,15 +42,16 @@ Avant de considérer une modification terminée, lancer au minimum `pnpm lint` e
 
 ```text
 app/                         # Routes Next.js et App Router
-├─ page.tsx                  # Accueil et calendrier de démonstration
-├─ layout.tsx                # Layout global
-├─ calendrier/page.tsx       # Calendrier personnel protégé
-├─ connexion/page.tsx        # Connexion
-├─ inscription/page.tsx      # Inscription
-├─ about/page.tsx
-├─ contact/page.tsx
-├─ annuaire/
-├─ associations/
+├─ [locale]/                 # Segment racine : langue de la page (fr, en), absent des URL
+│  ├─ layout.tsx             # Layout racine (<html lang>, I18nProvider)
+│  ├─ page.tsx               # Accueil et calendrier de démonstration
+│  ├─ calendrier/page.tsx    # Calendrier personnel protégé
+│  ├─ connexion/page.tsx     # Connexion
+│  ├─ inscription/page.tsx   # Inscription
+│  ├─ about/page.tsx
+│  ├─ contact/page.tsx
+│  ├─ annuaire/
+│  └─ associations/
 └─ api/auth/[...all]/        # Route Better Auth
 
 features/                    # Fonctionnalités métier autonomes
@@ -97,6 +98,7 @@ Documentation à consulter avant une modification importante :
 - `features/information/README.md` ;
 - `components/README.md` pour les composants partagés ;
 - `lib/README.md` pour Prisma ;
+- `lib/i18n/README.md` pour les langues et l'ajout d'une traduction ;
 - `prisma/README.md` pour le schéma et les migrations.
 
 ## Conventions TypeScript et Next.js
@@ -108,7 +110,21 @@ Documentation à consulter avant une modification importante :
 - Garder les accès aux données personnelles côté serveur.
 - Utiliser des types explicites pour les données échangées entre serveur et client.
 - Préserver l'accessibilité : labels associés aux champs, `aria-label` pour les boutons sans texte et informations non transmises par la couleur seule.
-- Interface, commentaires et messages utilisateur en français.
+- Commentaires, et messages d'erreur produits par les schémas, services et actions, en français.
+- Textes d'interface : jamais écrits en dur, toujours dans les dictionnaires (voir « Langues »).
+
+## Langues (i18n)
+
+L'interface existe en français (langue par défaut et de secours) et en anglais. Le fonctionnement complet est décrit dans `lib/i18n/README.md`.
+
+- Aucun texte d'interface en dur dans un composant, une page, un `generateMetadata` ou un module d'affichage (PDF, récapitulatif…) : chaque texte est une clé de `lib/i18n/messages/fr.ts`, traduite **dans le même changement** dans `lib/i18n/messages/en.ts` et dans chaque autre langue de `LOCALES`. Cela vaut aussi pour les attributs (`aria-label`, `placeholder`, `title`, `alt`).
+- Server Components et `generateMetadata` : `await getI18n()` (`@/lib/i18n/server`) ; Client Components : `useI18n()` (`@/lib/i18n/I18nProvider`) ; modules sans React : paramètre `i18n` avec le français par défaut.
+- Paramètres avec `format(t.x, { name })`, pluriels avec `plural({ one, other }, n)` : jamais de « crise(s) » ni de concaténation de phrases.
+- Un nouveau message d'erreur (schéma Zod, service, action) reste en français et reçoit sa traduction dans la section `errors` de `en.ts` ; le composant l'affiche avec `error(message)`.
+- Dates, heures et nombres affichés : `Intl` avec `intlLocale` ou les fonctions de `lib/i18n/dates.ts`, jamais `"fr-FR"` en dur. Le stockage reste normalisé (codes, `AAAA-MM-JJ`, instants UTC).
+- Une nouvelle page se crée sous `app/[locale]/` avec un `generateMetadata` traduit.
+- Exceptions volontaires, restées en français : pages légales (`confidentialite`, `mentions-legales`), descriptions des associations, de l'annuaire et des fiches traitements, articles externes. Elles sont marquées `lang="fr"` et accompagnées d'un avertissement dans les autres langues.
+- Garde-fous : `pnpm lint` refuse un texte en dur dans le JSX (`react/jsx-no-literals`, symboles seuls autorisés) ; `tsc` refuse une clé absente de `en.ts` ; `pnpm test` vérifie que chaque texte est traduit avec les mêmes paramètres. La règle ESLint ne voit pas les chaînes dans les attributs ni dans les expressions `{"…"}` : les relire à la main.
 
 ## Authentification
 

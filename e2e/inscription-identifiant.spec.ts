@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { appAlert, PASSWORD, signUpWithUsername, submitSignIn, uniqueUsername } from "./helpers";
+import { appAlert, openForm, PASSWORD, signUpWithUsername, submitSignIn, uniqueUsername } from "./helpers";
 
 test("inscription avec un identifiant : avertissement, accès immédiat, aucun faux email affiché, ajout d'un email", async ({ page }) => {
   test.setTimeout(90_000);
@@ -40,7 +40,7 @@ test("un identifiant déjà pris est refusé avec un message clair", async ({ pa
   await signUpWithUsername(page, username);
 
   const other = await (await browser.newContext()).newPage();
-  await other.goto("/inscription");
+  await openForm(other, "/inscription");
   const field = other.getByLabel("Identifiant", { exact: true });
   await field.fill(username);
   // Vérification en direct, avant l'envoi du formulaire

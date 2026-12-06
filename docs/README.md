@@ -32,7 +32,8 @@ Ce dossier regroupe les copies centralisées de la documentation du projet Calen
 | --- | --- |
 | [`app.md`](./app.md) | Routes publiques et privées, protection des pages, App Router. |
 | [`components.md`](./components.md) | Composants partagés : Navbar, UserMenu, Footer, EmergencyButton et `Dialog`. |
-| [`lib.md`](./lib.md) | Client Prisma et envoi d'emails. |
+| [`lib.md`](./lib.md) | Client Prisma, envoi d'emails, limites de débit et langues. |
+| [`i18n.md`](./i18n.md) | Système multilingue : choix de la langue, dictionnaires, dates, messages d'erreur et ajout d'une langue. |
 | [`prisma.md`](./prisma.md) | Schéma PostgreSQL, migrations et génération Prisma. |
 | [`agents.md`](./agents.md) | Skills et instructions destinés aux assistants IA. |
 | [`next.md`](./next.md) | Dossier `.next` généré par Next.js. |
@@ -63,6 +64,7 @@ Les fichiers présents dans les dossiers du projet restent les références loca
 | [`../app/README.md`](../app/README.md) | [`app.md`](./app.md) |
 | [`../components/README.md`](../components/README.md) | [`components.md`](./components.md) |
 | [`../lib/README.md`](../lib/README.md) | [`lib.md`](./lib.md) |
+| [`../lib/i18n/README.md`](../lib/i18n/README.md) | [`i18n.md`](./i18n.md) |
 | [`../prisma/README.md`](../prisma/README.md) | [`prisma.md`](./prisma.md) |
 | [`../.agents/README.md`](../.agents/README.md) | [`agents.md`](./agents.md) |
 | [`../features/README.md`](../features/README.md) | [`features.md`](./features.md) |

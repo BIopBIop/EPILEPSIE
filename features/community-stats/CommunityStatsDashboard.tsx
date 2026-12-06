@@ -1,28 +1,46 @@
 import Link from "next/link";
-import {
-  NO_TRIGGER_LABEL,
-  SEIZURE_TRIGGERS,
-  SEIZURE_TRIGGER_LABELS,
-  SEIZURE_TYPES,
-  SEIZURE_TYPE_LABELS,
-} from "@/features/calendar/options";
-import { BarChart, DonutChart, MONTHLY_NOTE, MonthlyChart, NoData, QuarterTable, formatNumber } from "@/features/community-stats/charts";
+import { SEIZURE_TRIGGERS, SEIZURE_TYPES } from "@/features/calendar/options";
+import { BarChart, DonutChart, MonthlyChart, NoData, QuarterTable, formatNumber, monthlyNote } from "@/features/community-stats/charts";
 import { viewKey } from "@/features/community-stats/compute";
 import type { PageFilters } from "@/features/community-stats/filters";
-import { AGE_BRACKET_CODES, MIN_USERS, PERIODS, ageBracketLabel } from "@/features/community-stats/options";
-import type { CommunityStatsSnapshot } from "@/features/community-stats/types";
+import { AGE_BRACKET_CODES, MIN_USERS, PERIODS } from "@/features/community-stats/options";
+import type { CommunityStatsSnapshot, Distribution } from "@/features/community-stats/types";
+import { createI18n, type I18n } from "@/lib/i18n/i18n";
 
 // Tableau de bord public des statistiques globales. Server Component : il ne reçoit que
 // l'instantané anonymisé, jamais de donnée individuelle.
-
-const dateTimeFormat = new Intl.DateTimeFormat("fr-FR", {
-  dateStyle: "long",
-  timeStyle: "short",
-  timeZone: "Europe/Paris",
-});
+//
+// L'instantané enregistre un libellé français à côté de chaque code. L'affichage repart du
+// code (type, déclencheur, tranche d'âge, famille de traitement) pour écrire le libellé dans
+// la langue choisie ; les noms de substances (« Lévétiracétam ») restent ceux du catalogue.
 
 const TRIGGER_CODES = [...SEIZURE_TRIGGERS, "NONE"] as const;
-const TRIGGER_LABELS: Record<string, string> = { ...SEIZURE_TRIGGER_LABELS, NONE: NO_TRIGGER_LABEL };
+
+// Libellés des codes de l'instantané dans la langue d'affichage
+function codeLabels(i18n: I18n): Record<string, string> {
+  const { t } = i18n;
+  return {
+    ...t.seizure.types,
+    ...t.seizure.triggers,
+    NONE: t.seizure.noTrigger,
+    ...t.communityStats.ageBrackets,
+    ...t.communityStats.treatmentStatus,
+    ...t.communityStats.medicationCategories,
+  };
+}
+
+// Distribution avec les libellés traduits (le code et les nombres ne changent pas).
+// Les codes de substance ne sont pas dans codeLabels : leur libellé enregistré est gardé.
+function localize(distribution: Distribution, labels: Record<string, string>, skip = false): Distribution {
+  if (skip) return distribution;
+  return {
+    ...distribution,
+    items: distribution.items.map((item) => ({
+      ...item,
+      label: Object.hasOwn(labels, item.code) ? labels[item.code] : item.label,
+    })),
+  };
+}
 
 function Card({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
@@ -43,7 +61,9 @@ function Figure({ label, value, hint }: { label: string; value: string; hint?: s
   );
 }
 
-function FilterForm({ snapshot, filters }: { snapshot: CommunityStatsSnapshot; filters: PageFilters }) {
+function FilterForm({ snapshot, filters, i18n }: { snapshot: CommunityStatsSnapshot; filters: PageFilters; i18n: I18n }) {
+  const { t } = i18n;
+  const cs = t.communityStats;
   // Une option est proposée seulement si sa vue est publiée pour la période choisie
   const available = (age: string, type: string) =>
     Boolean(snapshot.views[`${filters.period}|${age}|${type}` as keyof typeof snapshot.views]);
@@ -52,49 +72,46 @@ function FilterForm({ snapshot, filters }: { snapshot: CommunityStatsSnapshot; f
   return (
     <form method="get" action="/statistiques-globales" className="grid gap-3 sm:grid-cols-4 sm:items-end">
       <label className="block text-sm">
-        <span className="mb-1 block font-medium">Période</span>
+        <span className="mb-1 block font-medium">{cs.period}</span>
         <select name="periode" defaultValue={filters.period} className={selectClass}>
           {PERIODS.map((p) => (
-            <option key={p.code} value={p.code}>{p.label}</option>
+            <option key={p.code} value={p.code}>{cs.periods[p.code]}</option>
           ))}
         </select>
       </label>
       <label className="block text-sm">
-        <span className="mb-1 block font-medium">Tranche d&apos;âge</span>
+        <span className="mb-1 block font-medium">{cs.ageBracket}</span>
         <select name="age" defaultValue={filters.age} className={selectClass}>
-          <option value="all">Toutes</option>
+          <option value="all">{cs.allAges}</option>
           {AGE_BRACKET_CODES.map((code) => (
             <option key={code} value={code} disabled={!available(code, "all")}>
-              {ageBracketLabel(code)}
-              {available(code, "all") ? "" : " (effectif insuffisant)"}
+              {cs.ageBrackets[code]}
+              {available(code, "all") ? "" : cs.tooFew}
             </option>
           ))}
         </select>
       </label>
       <label className="block text-sm">
-        <span className="mb-1 block font-medium">Type de crise</span>
+        <span className="mb-1 block font-medium">{t.calendar.type}</span>
         <select name="type" defaultValue={filters.type} className={selectClass}>
-          <option value="all">Tous</option>
+          <option value="all">{cs.allTypes}</option>
           {SEIZURE_TYPES.map((code) => (
             <option key={code} value={code} disabled={!available("all", code)}>
-              {SEIZURE_TYPE_LABELS[code]}
-              {available("all", code) ? "" : " (effectif insuffisant)"}
+              {t.seizure.types[code]}
+              {available("all", code) ? "" : cs.tooFew}
             </option>
           ))}
         </select>
       </label>
       <div className="flex gap-2">
         <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
-          Appliquer
+          {cs.apply}
         </button>
         <Link href="/statistiques-globales" className="rounded border px-4 py-2 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800">
-          Réinitialiser
+          {cs.reset}
         </Link>
       </div>
-      <p className="text-xs text-zinc-600 dark:text-zinc-400 sm:col-span-4">
-        Un seul filtre à la fois entre la tranche d&apos;âge et le type de crise : les croiser
-        permettrait d&apos;isoler une personne.
-      </p>
+      <p className="text-xs text-zinc-600 dark:text-zinc-400 sm:col-span-4">{cs.oneFilter}</p>
     </form>
   );
 }
@@ -102,118 +119,126 @@ function FilterForm({ snapshot, filters }: { snapshot: CommunityStatsSnapshot; f
 export default function CommunityStatsDashboard({
   snapshot,
   filters,
+  i18n = createI18n("fr"),
 }: {
   snapshot: CommunityStatsSnapshot;
   filters: PageFilters;
+  // Langue d'affichage, passée par la page (getI18n) ; français par défaut
+  i18n?: I18n;
 }) {
+  const { t, format, plural, intlLocale } = i18n;
+  const cs = t.communityStats;
+  const labels = codeLabels(i18n);
+  const dateTimeFormat = new Intl.DateTimeFormat(intlLocale, {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "Europe/Paris",
+  });
+  const n = (value: number) => formatNumber(value, i18n);
   const computedAt = new Date(snapshot.computedAt);
   const enough = snapshot.contributors >= MIN_USERS;
   const overall = snapshot.views["all|all|all"] ?? null;
   const last30 = snapshot.views["30d|all|all"] ?? null;
-  const view = snapshot.views[viewKey(filters)] ?? null;
+  const rawView = snapshot.views[viewKey(filters)] ?? null;
+  const view = rawView && {
+    ...rawView,
+    byType: localize(rawView.byType, labels),
+    byTrigger: localize(rawView.byTrigger, labels),
+    byAge: localize(rawView.byAge, labels),
+  };
   // Évolutions : toujours sur toute la période, avec le même filtre d'âge ou de type
   const trend = snapshot.views[viewKey({ ...filters, period: "all" })] ?? null;
-  const periodLabel = PERIODS.find((p) => p.code === filters.period)!.label.toLowerCase();
+  const periodLabel = cs.periods[filters.period].toLocaleLowerCase(intlLocale);
 
   return (
     <div className="space-y-6">
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        Dernière actualisation :{" "}
-        <time dateTime={snapshot.computedAt}>{dateTimeFormat.format(computedAt)}</time> (recalcul
-        automatique chaque jour).
+        {cs.lastUpdate}{" "}
+        <time dateTime={snapshot.computedAt}>{dateTimeFormat.format(computedAt)}</time> {cs.dailyRefresh}
       </p>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Figure label="Utilisateurs inscrits" value={formatNumber(snapshot.registeredUsers)} />
+        <Figure label={cs.registeredUsers} value={n(snapshot.registeredUsers)} />
+        <Figure label={cs.contributors} value={n(snapshot.contributors)} hint={cs.contributorsHint} />
+        <Figure label={cs.seizures} value={overall ? n(overall.seizures) : "—"} hint={cs.seizuresHint} />
         <Figure
-          label="Participants aux statistiques"
-          value={formatNumber(snapshot.contributors)}
-          hint="Utilisateurs ayant accepté de partager leurs données anonymisées"
-        />
-        <Figure label="Crises enregistrées" value={overall ? formatNumber(overall.seizures) : "—"} hint="Par les participants" />
-        <Figure
-          label="Crises des 30 derniers jours"
-          value={last30 ? formatNumber(last30.seizures) : "—"}
-          hint={last30 ? undefined : `Masqué : moins de ${MIN_USERS} personnes concernées`}
+          label={cs.last30}
+          value={last30 ? n(last30.seizures) : "—"}
+          hint={last30 ? undefined : format(cs.last30Masked, { min: MIN_USERS })}
         />
       </div>
 
       {!enough ? (
-        <NoData>
-          Les statistiques détaillées s&apos;afficheront quand au moins {MIN_USERS} personnes auront
-          accepté de contribuer.
-        </NoData>
+        <NoData i18n={i18n}>{format(cs.notEnough, { min: MIN_USERS })}</NoData>
       ) : (
         <>
-          <FilterForm snapshot={snapshot} filters={filters} />
+          <FilterForm snapshot={snapshot} filters={filters} i18n={i18n} />
 
           {filters.conflict && (
             <p role="status" className="rounded border border-amber-600 p-3 text-sm">
-              Le filtre par type de crise a été ignoré : il ne peut pas être combiné avec une tranche d&apos;âge.
+              {cs.conflict}
             </p>
           )}
 
           {!view ? (
-            <NoData>
-              Pas assez de personnes concernées pour afficher ce filtre sans risque de les
-              reconnaître. Choisis un filtre plus large.
-            </NoData>
+            <NoData i18n={i18n}>{cs.filterTooNarrow}</NoData>
           ) : (
             <>
               <p className="text-sm">
-                Vue affichée : {periodLabel}
-                {filters.age !== "all" && `, ${ageBracketLabel(filters.age)}`}
-                {filters.type !== "all" && `, ${SEIZURE_TYPE_LABELS[filters.type]}`} —{" "}
-                {formatNumber(view.seizures)} crise(s) déclarée(s) par {formatNumber(view.users)} personnes.
+                {plural(cs.viewSummary, view.seizures, {
+                  view: [
+                    periodLabel,
+                    ...(filters.age !== "all" ? [cs.ageBrackets[filters.age]] : []),
+                    ...(filters.type !== "all" ? [t.seizure.types[filters.type]] : []),
+                  ].join(", "),
+                  users: n(view.users),
+                })}
               </p>
 
-              <Card id="evolution" title="Évolution du nombre de crises (12 derniers mois)">
+              <Card id="evolution" title={cs.monthlyTitle}>
                 {trend?.monthly ? (
                   <>
-                    <MonthlyChart points={trend.monthly} />
-                    <p className="text-xs text-zinc-600 dark:text-zinc-400">{MONTHLY_NOTE}</p>
+                    <MonthlyChart points={trend.monthly} i18n={i18n} />
+                    <p className="text-xs text-zinc-600 dark:text-zinc-400">{monthlyNote(i18n)}</p>
                   </>
                 ) : (
-                  <NoData />
+                  <NoData i18n={i18n} />
                 )}
               </Card>
 
               <div className="grid gap-6 lg:grid-cols-2">
-                <Card id="types" title="Répartition des types de crises">
-                  <DonutChart distribution={view.byType} codes={SEIZURE_TYPES} label="Répartition des types de crises" />
+                <Card id="types" title={cs.typesTitle}>
+                  <DonutChart distribution={view.byType} codes={SEIZURE_TYPES} label={cs.typesTitle} i18n={i18n} />
                 </Card>
-                <Card id="ages" title="Crises par tranche d'âge (âge au moment de la crise)">
-                  <BarChart distribution={view.byAge} />
+                <Card id="ages" title={cs.agesTitle}>
+                  <BarChart distribution={view.byAge} i18n={i18n} />
                 </Card>
               </div>
 
-              <Card id="types-trimestres" title="Évolution de la répartition des types (par trimestre)">
+              <Card id="types-trimestres" title={cs.typesByQuarterTitle}>
                 {trend?.typesByQuarter ? (
                   <QuarterTable
                     quarters={trend.typesByQuarter}
                     codes={SEIZURE_TYPES}
-                    labels={SEIZURE_TYPE_LABELS}
-                    caption="Part de chaque type de crise par trimestre"
+                    labels={labels}
+                    caption={cs.typesByQuarterCaption}
+                    i18n={i18n}
                   />
                 ) : (
-                  <NoData />
+                  <NoData i18n={i18n} />
                 )}
               </Card>
 
-              <Card id="declencheurs" title="Facteurs déclencheurs déclarés">
-                <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                  Une crise peut avoir plusieurs facteurs : les pourcentages peuvent dépasser 100 % au
-                  total. Ce sont des associations déclarées par les utilisateurs : elles ne démontrent
-                  aucun lien de cause à effet médical. Pour comparer selon le type de crise, choisis un
-                  type dans les filtres.
-                </p>
-                <BarChart distribution={view.byTrigger} />
+              <Card id="declencheurs" title={cs.triggersTitle}>
+                <p className="text-sm text-zinc-600 dark:text-zinc-400">{cs.triggersHelp}</p>
+                <BarChart distribution={view.byTrigger} i18n={i18n} />
                 {trend?.triggersByQuarter && (
                   <QuarterTable
                     quarters={trend.triggersByQuarter}
                     codes={TRIGGER_CODES}
-                    labels={TRIGGER_LABELS}
-                    caption="Part des crises associées à chaque facteur, par trimestre"
+                    labels={labels}
+                    caption={cs.triggersByQuarterCaption}
+                    i18n={i18n}
                   />
                 )}
               </Card>
@@ -221,29 +246,29 @@ export default function CommunityStatsDashboard({
           )}
 
           {snapshot.treatments && (
-            <Card id="traitements" title="Traitements en cours déclarés">
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                Sur l&apos;ensemble des participants, quels que soient les filtres. Les noms saisis sont
-                regroupés par substance active (sans dose) ; un nom non reconnu compte dans « Autre
-                traitement ». Les familles sont une présentation simplifiée, pas un avis médical.
-              </p>
+            <Card id="traitements" title={cs.treatmentsTitle}>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">{cs.treatmentsHelp}</p>
               <div className="grid gap-6 lg:grid-cols-2">
                 <div className="space-y-2">
-                  <h3 className="font-medium">Participants avec ou sans traitement</h3>
+                  <h3 className="font-medium">{cs.withTreatmentTitle}</h3>
                   <DonutChart
-                    distribution={snapshot.treatments.withTreatment}
+                    distribution={localize(snapshot.treatments.withTreatment, labels)}
                     codes={["WITH", "WITHOUT"]}
-                    label="Participants avec ou sans traitement en cours"
+                    label={cs.withTreatmentLabel}
+                    i18n={i18n}
                   />
                 </div>
                 <div className="space-y-2">
-                  <h3 className="font-medium">Participants par famille de traitement</h3>
-                  <BarChart distribution={snapshot.treatments.byCategory} />
+                  <h3 className="font-medium">{cs.byCategoryTitle}</h3>
+                  <BarChart distribution={localize(snapshot.treatments.byCategory, labels)} i18n={i18n} />
                 </div>
               </div>
               <div className="space-y-2">
-                <h3 className="font-medium">Médicaments les plus déclarés</h3>
-                <BarChart distribution={snapshot.treatments.byMedication} />
+                <h3 className="font-medium">{cs.byMedicationTitle}</h3>
+                <BarChart
+                  distribution={localize(snapshot.treatments.byMedication, { other: cs.otherMedication })}
+                  i18n={i18n}
+                />
               </div>
             </Card>
           )}
@@ -251,34 +276,15 @@ export default function CommunityStatsDashboard({
       )}
 
       <section aria-labelledby="methode" className="space-y-2 text-sm">
-        <h2 id="methode" className="text-lg font-semibold">D&apos;où viennent ces chiffres ?</h2>
+        <h2 id="methode" className="text-lg font-semibold">{cs.methodTitle}</h2>
         <ul className="list-disc space-y-1 pl-5">
-          <li>
-            Seuls les utilisateurs qui ont accepté explicitement de contribuer sont comptés. Ils
-            peuvent retirer leur accord à tout moment ; le retrait s&apos;applique au calcul suivant.
-          </li>
-          <li>
-            Aucun nom, email, identifiant, note ni rendez-vous n&apos;est utilisé. Le calcul ne garde
-            que des totaux : aucune donnée individuelle n&apos;est conservée ni publiée.
-          </li>
-          <li>
-            Toute valeur concernant moins de {MIN_USERS} personnes est masquée, ainsi que les
-            valeurs qui permettraient de la retrouver par différence. Les filtres trop précis sont
-            désactivés.
-          </li>
-          <li>
-            Les crises datées dans le futur sont ignorées. L&apos;âge est calculé à partir de
-            l&apos;année de naissance seule (à un an près).
-          </li>
-          <li>
-            Ces statistiques décrivent les déclarations des utilisateurs de l&apos;application : elles
-            ne sont pas représentatives de toutes les personnes avec une épilepsie et ne remplacent
-            pas un avis médical.
-          </li>
+          {cs.methodItems.map((item) => (
+            <li key={item}>{format(item, { min: MIN_USERS })}</li>
+          ))}
         </ul>
         <p>
-          Pour participer ou retirer ton accord :{" "}
-          <Link href="/parametres/compte#statistiques-globales" className="underline">gestion du compte</Link>.
+          {cs.participate}{" "}
+          <Link href="/parametres/compte#statistiques-globales" className="underline">{cs.accountLink}</Link>.
         </p>
       </section>
     </div>

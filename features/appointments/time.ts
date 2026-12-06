@@ -30,7 +30,9 @@ export function isUpcoming(item: { date: string; time: string }, now: LocalNow):
   return sortKey(item) >= sortKey(now);
 }
 
-// "2026-11-24" -> "24/11/2026" (sans passer par Date, donc sans décalage de fuseau)
+// "2026-11-24" -> "24/11/2026" (sans passer par Date, donc sans décalage de fuseau).
+// Format jour/mois/année commun au français et à l'anglais (en-GB) ; voir lib/i18n/dates.ts
+// pour un format qui suit la langue.
 export function formatDate(key: string): string {
   return key.split("-").reverse().join("/");
 }

@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { authClient } from "@/features/auth/auth-client";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 
 export default function ForgotPasswordForm() {
+  const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -22,10 +24,10 @@ export default function ForgotPasswordForm() {
 
   return (
     <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-4 rounded-xl border p-6">
-      <h1 className="text-2xl font-bold">Mot de passe oublié</h1>
+      <h1 className="text-2xl font-bold">{t.auth.forgotTitle}</h1>
 
       <label className="block text-sm">
-        <span className="mb-1 block">Email</span>
+        <span className="mb-1 block">{t.auth.email}</span>
         <input
           type="email"
           required
@@ -38,7 +40,7 @@ export default function ForgotPasswordForm() {
 
       {sent && (
         <p role="status" className="text-sm">
-          Si un compte existe avec cette adresse, un lien de réinitialisation vient d&apos;être envoyé.
+          {t.auth.resetLinkSent}
         </p>
       )}
 
@@ -47,7 +49,7 @@ export default function ForgotPasswordForm() {
         disabled={loading}
         className="w-full rounded bg-blue-600 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
       >
-        {loading ? "Envoi…" : "Envoyer le lien"}
+        {loading ? t.auth.sending : t.auth.sendLink}
       </button>
     </form>
   );

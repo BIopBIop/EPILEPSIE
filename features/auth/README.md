@@ -6,7 +6,8 @@ Cette feature regroupe l'inscription (avec un email ou un simple identifiant), l
 
 | Fichier | Rôle |
 | --- | --- |
-| [`auth.ts`](./auth.ts) | Configuration serveur de Better Auth : adaptateur Prisma, email/mot de passe, plugin `username`, vérification d'email, réinitialisation, suppression de compte, limite de débit, hook `before` (compte de développement, adresse factice) et hook de base qui vérifie d'office les comptes sans email. |
+| [`auth.ts`](./auth.ts) | Configuration serveur de Better Auth : adaptateur Prisma, email/mot de passe, plugin `username`, vérification d'email, réinitialisation, suppression de compte, limite de débit, hook `before` (compte de développement, adresse factice), hook `after` (cookie de langue à la connexion), champ `locale` du compte et hook de base qui vérifie d'office les comptes sans email. |
+| [`email-i18n.ts`](./email-i18n.ts) | `emailLocale` (langue du compte, sinon de la requête) et `localizedEmail` (objet et texte des emails dans cette langue). |
 | [`auth-client.ts`](./auth-client.ts) | Client Better Auth utilisé côté navigateur, avec `usernameClient()` (`signIn.username`, `isUsernameAvailable`). |
 | [`AuthForm.tsx`](./AuthForm.tsx) | Formulaire client partagé par `/connexion` (`mode="signin"`, champ « Identifiant ou email ») et `/inscription` (`mode="signup"`, choix « Avec un identifiant » / « Avec un email »). |
 | [`username.ts`](./username.ts) | Règles partagées serveur et navigateur : longueur, caractères et mots réservés de l'identifiant, domaine de l'adresse factice (`isPlaceholderEmail`, `visibleEmail`) et traduction des erreurs Better Auth (`authErrorMessage`). |
@@ -86,6 +87,13 @@ ENABLE_DEV_LOGIN=false
 ```
 
 Sans `RESEND_API_KEY` ou `EMAIL_FROM`, aucun email n'est envoyé et l'échec est journalisé sans adresse ni lien. Ne jamais commiter les valeurs réelles de `.env`.
+
+## Langue
+
+- Les formulaires (`AuthForm`, `ForgotPasswordForm`, `ResetPasswordForm`…) lisent leurs textes avec `useI18n()` et traduisent les messages d'erreur de Better Auth et de `username.ts` avec `error(message)` : ces messages restent produits en français.
+- Le compte a un champ `locale` (`additionalFields`, `input: false`) : le navigateur ne peut pas l'écrire, seule l'action `changeLanguage` de la feature `account` le fait.
+- Le hook `after` pose le cookie `langue` après une connexion réussie quand le compte a une langue enregistrée : la langue choisie suit l'utilisateur sur un nouvel appareil.
+- Les emails de vérification et de réinitialisation sont écrits dans la langue du compte, sinon dans celle de la requête (cookie `langue`, puis `Accept-Language`), sinon en français (`email-i18n.ts`).
 
 ## Tests
 

@@ -1,9 +1,6 @@
-import type { DirectoryEntry, DirectoryKind } from "@/features/information/types";
+import type { DirectoryEntry } from "@/features/information/types";
 
-export const DIRECTORY_KIND_LABELS: Record<DirectoryKind, string> = {
-  annuaire: "Annuaire officiel",
-  centre: "Centre hospitalier",
-};
+// Libellés des types de fiche (annuaire, centre) : dictionnaires, information.directory.kinds
 
 // Uniquement des annuaires officiels et des centres : pas de noms de praticiens.
 // Mettre à jour `verifiedAt` à chaque revérification d'une fiche.

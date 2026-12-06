@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/features/auth/auth";
 import { DEV_USER_EMAIL } from "@/features/auth/dev-login-config";
@@ -14,6 +14,7 @@ import { validateEmail, validateName, validatePasswordChange } from "@/features/
 import { isPlaceholderEmail } from "@/features/auth/username";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { ADD_EMAIL_RATE_LIMIT } from "@/features/account/limits";
+import { isLocale, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE } from "@/lib/i18n/config";
 
 // Résultat renvoyé au navigateur : uniquement un statut et un message lisible,
 // jamais d'objet utilisateur, de session ou de détail technique.
@@ -146,4 +147,30 @@ export async function deleteMyAccount(password: string): Promise<ActionResult> {
     // Message volontairement générique : pas de détail sur la cause de l'échec
     return { ok: false, error: "Mot de passe incorrect." };
   }
+}
+
+// Langue de l'interface, choisie dans le pied de page ou dans la gestion du compte.
+// Toujours enregistrée dans le cookie de langue (cet appareil) ; pour un compte connecté,
+// aussi dans le compte, pour être retrouvée à chaque connexion (voir le hook after de auth.ts).
+export async function changeLanguage(locale: string): Promise<ActionResult> {
+  if (!isLocale(locale)) return { ok: false, error: "Langue non prise en charge." };
+
+  (await cookies()).set(LOCALE_COOKIE, locale, {
+    path: "/",
+    maxAge: LOCALE_COOKIE_MAX_AGE,
+    sameSite: "lax",
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+  });
+
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (session) {
+    try {
+      // Filtré par l'utilisateur de la session : seul son propre compte est modifié
+      await prisma.user.update({ where: { id: session.user.id }, data: { locale } });
+    } catch {
+      return { ok: false, error: "Impossible d'enregistrer la langue dans ton compte. Réessaie." };
+    }
+  }
+  return { ok: true };
 }

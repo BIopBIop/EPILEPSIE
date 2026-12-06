@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Dialog from "@/components/ui/Dialog";
-import { formatDate, localNow } from "@/features/appointments/time";
+import { localNow } from "@/features/appointments/time";
 import type { LocalNow } from "@/features/appointments/types";
 import {
   addMedication,
@@ -14,10 +14,12 @@ import {
 } from "@/features/medications/actions";
 import { describePeriod, describeSchedule, formatDose, formatRecordedAt } from "@/features/medications/format";
 import MedicationForm from "@/features/medications/MedicationForm";
-import { INTAKE_STATUS_LABELS, reminderOffsetLabel } from "@/features/medications/options";
+import { reminderOffsetLabel } from "@/features/medications/options";
 import { doseKey, dosesOn, dueReminders, intakeKey, isWithinPeriod, nextDoses } from "@/features/medications/schedule";
 import type { MedicationInput } from "@/features/medications/schemas";
 import type { IntakeStatus, Medication, MedicationIntake, ScheduledDose } from "@/features/medications/types";
+import { useI18n } from "@/lib/i18n/I18nProvider";
+import { formatDateKey } from "@/lib/i18n/dates";
 
 type Props = {
   initialMedications: Medication[];
@@ -69,15 +71,20 @@ function toInput(medication: Medication): MedicationInput {
 
 // Icône décorative + libellé : le statut n'est jamais transmis par la couleur seule
 function StatusLabel({ status }: { status: IntakeStatus }) {
+  const { t } = useI18n();
   return (
     <span className={status === "taken" ? "text-green-700 dark:text-green-400" : "text-amber-700 dark:text-amber-400"}>
       <span aria-hidden="true">{status === "taken" ? "✓ " : "✗ "}</span>
-      {INTAKE_STATUS_LABELS[status]}
+      {t.medications.status[status]}
     </span>
   );
 }
 
 export default function MedicationTracker({ initialMedications, initialIntakes, now: initialNow, historyDays }: Props) {
+  const i18n = useI18n();
+  const { t, format, intlLocale, error: translateError } = i18n;
+  const md = t.medications;
+  const formatDate = (key: string) => formatDateKey(key, intlLocale);
   const [medications, setMedications] = useState<Medication[]>(initialMedications);
   const [intakes, setIntakes] = useState<MedicationIntake[]>(initialIntakes);
   const [now, setNow] = useState<LocalNow>(initialNow);
@@ -122,9 +129,9 @@ export default function MedicationTracker({ initialMedications, initialIntakes, 
     setActionError("");
     try {
       const message = await action();
-      if (message) setActionError(message);
+      if (message) setActionError(translateError(message));
     } catch {
-      setActionError("L'enregistrement a échoué. Réessaie.");
+      setActionError(md.actionError);
     } finally {
       setBusy(null);
     }
@@ -163,11 +170,11 @@ export default function MedicationTracker({ initialMedications, initialIntakes, 
     if (!form) return null;
     if (form.mode === "edit") {
       const result = await updateMedication(form.medication.id, input);
-      if (!result.ok) return result.error.message;
+      if (!result.ok) return translateError(result.error.message);
       replaceMedication(result.data);
     } else {
       const result = await addMedication(input);
-      if (!result.ok) return result.error.message;
+      if (!result.ok) return translateError(result.error.message);
       setMedications((prev) => [...prev, result.data].sort((a, b) => a.name.localeCompare(b.name)));
     }
     setForm(null);
@@ -181,12 +188,12 @@ export default function MedicationTracker({ initialMedications, initialIntakes, 
     setDeleteError("");
     try {
       const result = await deleteMedication(target.id);
-      if (!result.ok) return setDeleteError(result.error.message);
+      if (!result.ok) return setDeleteError(translateError(result.error.message));
       setMedications((prev) => prev.filter((m) => m.id !== target.id));
       setIntakes((prev) => prev.filter((i) => i.medicationId !== target.id));
       setToDelete(null);
     } catch {
-      setDeleteError("Impossible de supprimer le traitement. Réessaie.");
+      setDeleteError(md.deleteError);
     } finally {
       setDeleting(false);
     }
@@ -197,33 +204,36 @@ export default function MedicationTracker({ initialMedications, initialIntakes, 
     if (!medication) return null;
     const key = doseKey(dose);
     const intake = recorded.get(key);
-    const label = `${medication.name} à ${dose.time}`;
+    const label = format(md.doseLabel, { name: medication.name, time: dose.time });
     return (
       <li key={key} className="flex flex-wrap items-center justify-between gap-2 rounded border p-3 text-sm">
         <div>
           <p className="font-medium">{dose.time} · {medication.name}</p>
-          <p className="text-zinc-600 dark:text-zinc-400">{formatDose(medication)}</p>
+          <p className="text-zinc-600 dark:text-zinc-400">{formatDose(medication, i18n)}</p>
           {intake ? (
             <p>
               <StatusLabel status={intake.status} />
-              <span className="text-xs text-zinc-600 dark:text-zinc-400"> · enregistrée le {formatRecordedAt(intake.recordedAt)}</span>
+              <span className="text-xs text-zinc-600 dark:text-zinc-400">
+                {" · "}
+                {format(md.recordedOn, { date: formatRecordedAt(intake.recordedAt, i18n) })}
+              </span>
             </p>
           ) : (
-            <p className="text-zinc-600 dark:text-zinc-400">À renseigner</p>
+            <p className="text-zinc-600 dark:text-zinc-400">{md.toFill}</p>
           )}
         </div>
         <div className="flex flex-wrap gap-2">
           {intake ? (
-            <button type="button" disabled={busy !== null} onClick={() => cancel(intake)} aria-label={`Annuler l'enregistrement de la prise ${label}`} className={BUTTON}>
-              Annuler
+            <button type="button" disabled={busy !== null} onClick={() => cancel(intake)} aria-label={format(md.cancelIntakeLabel, { label })} className={BUTTON}>
+              {t.common.cancel}
             </button>
           ) : (
             <>
-              <button type="button" disabled={busy !== null} onClick={() => record(medication, dose, "taken")} aria-label={`Prise effectuée : ${label}`} className={BUTTON}>
-                Prise effectuée
+              <button type="button" disabled={busy !== null} onClick={() => record(medication, dose, "taken")} aria-label={format(md.takenLabel, { label })} className={BUTTON}>
+                {md.status.taken}
               </button>
-              <button type="button" disabled={busy !== null} onClick={() => record(medication, dose, "missed")} aria-label={`Prise oubliée : ${label}`} className={BUTTON}>
-                Prise oubliée
+              <button type="button" disabled={busy !== null} onClick={() => record(medication, dose, "missed")} aria-label={format(md.missedLabel, { label })} className={BUTTON}>
+                {md.status.missed}
               </button>
             </>
           )}
@@ -237,41 +247,47 @@ export default function MedicationTracker({ initialMedications, initialIntakes, 
     const ended = medication.endDate !== null && medication.endDate < now.date;
     return (
       <li key={medication.id} className="rounded border p-3 text-sm">
-        <p className="font-medium">{medication.name} · {formatDose(medication)}</p>
-        <p>{describeSchedule(medication)}</p>
+        <p className="font-medium">{medication.name} · {formatDose(medication, i18n)}</p>
+        <p>{describeSchedule(medication, i18n)}</p>
         <p className="text-zinc-600 dark:text-zinc-400">
-          {describePeriod(medication)}
-          {ended && !medication.archived ? " · période terminée" : ""}
+          {describePeriod(medication, i18n)}
+          {ended && !medication.archived ? md.periodEnded : ""}
         </p>
         {medication.instructions && (
-          <p className="mt-1 whitespace-pre-line"><span className="font-medium">Consignes : </span>{medication.instructions}</p>
+          <p className="mt-1 whitespace-pre-line"><span className="font-medium">{md.instructionsPrefix}</span>{medication.instructions}</p>
         )}
         {!medication.archived && medication.frequency !== "as_needed" && (
           <>
             <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-              Rappels : {medication.remindersEnabled ? reminderOffsetLabel(medication.reminderMinutesBefore).toLowerCase() : "désactivés"}
+              {format(md.remindersValue, {
+                value: medication.remindersEnabled
+                  ? reminderOffsetLabel(medication.reminderMinutesBefore, md.reminderOffsets).toLocaleLowerCase(intlLocale)
+                  : md.remindersOff,
+              })}
             </p>
             {upcoming.length > 0 && (
               <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                Prochaines prises : {upcoming.map((dose) => `${formatDate(dose.date)} à ${dose.time}`).join(", ")}
+                {format(md.nextDoses, {
+                  list: upcoming.map((dose) => format(md.dateAt, { date: formatDate(dose.date), time: dose.time })).join(", "),
+                })}
               </p>
             )}
           </>
         )}
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
           {!medication.archived && (
-            <button type="button" onClick={() => setForm({ mode: "edit", medication })} aria-label={`Modifier le traitement ${medication.name}`} className={LINK}>
-              Modifier
+            <button type="button" onClick={() => setForm({ mode: "edit", medication })} aria-label={format(md.editLabel, { name: medication.name })} className={LINK}>
+              {t.common.edit}
             </button>
           )}
           <button
             type="button"
             disabled={busy !== null}
             onClick={() => toggleArchive(medication)}
-            aria-label={`${medication.archived ? "Réactiver" : "Archiver"} le traitement ${medication.name}`}
+            aria-label={format(medication.archived ? md.reactivateLabel : md.archiveLabel, { name: medication.name })}
             className={`${LINK} disabled:opacity-50`}
           >
-            {medication.archived ? "Réactiver" : "Archiver"}
+            {medication.archived ? md.reactivate : md.archive}
           </button>
           <button
             type="button"
@@ -279,10 +295,10 @@ export default function MedicationTracker({ initialMedications, initialIntakes, 
               setDeleteError("");
               setToDelete(medication);
             }}
-            aria-label={`Supprimer le traitement ${medication.name}`}
+            aria-label={format(md.deleteLabel, { name: medication.name })}
             className="text-red-600 hover:underline"
           >
-            Supprimer
+            {t.common.delete}
           </button>
         </div>
       </li>
@@ -295,16 +311,17 @@ export default function MedicationTracker({ initialMedications, initialIntakes, 
         {reminders.length > 0 && (
           <section aria-labelledby="rappels" className="rounded-lg border-2 border-amber-500 p-4">
             <h2 id="rappels" className="font-semibold">
-              <span aria-hidden="true">🔔 </span>Rappels ({reminders.length})
+              <span aria-hidden="true">🔔 </span>
+              {format(md.remindersTitle, { count: reminders.length })}
             </h2>
             <ul className="mt-1 list-disc pl-5 text-sm">
               {reminders.map((reminder) => (
                 <li key={reminder.key}>
-                  Prise prévue à {reminder.time} : {reminder.medicationName}
+                  {format(md.reminderItem, { time: reminder.time, name: reminder.medicationName })}
                 </li>
               ))}
             </ul>
-            <p className="mt-1 text-xs">Indique ci-dessous si la prise a été effectuée ou oubliée.</p>
+            <p className="mt-1 text-xs">{md.remindersHelp}</p>
           </section>
         )}
       </div>
@@ -312,9 +329,9 @@ export default function MedicationTracker({ initialMedications, initialIntakes, 
       {actionError && <p role="alert" className="text-sm text-red-600">{actionError}</p>}
 
       <section aria-labelledby="prises-du-jour" className="space-y-3">
-        <h2 id="prises-du-jour" className="text-xl font-semibold">Prises du jour · {formatDate(now.date)}</h2>
+        <h2 id="prises-du-jour" className="text-xl font-semibold">{format(md.todayTitle, { date: formatDate(now.date) })}</h2>
         {todayDoses.length === 0 && asNeeded.length === 0 ? (
-          <p className="text-sm">Aucune prise prévue aujourd&apos;hui.</p>
+          <p className="text-sm">{md.noDoseToday}</p>
         ) : (
           <ul className="space-y-2">{todayDoses.map(renderDose)}</ul>
         )}
@@ -325,19 +342,22 @@ export default function MedicationTracker({ initialMedications, initialIntakes, 
               return (
                 <li key={medication.id} className="flex flex-wrap items-center justify-between gap-2 rounded border p-3 text-sm">
                   <div>
-                    <p className="font-medium">Si besoin · {medication.name}</p>
+                    <p className="font-medium">{format(md.asNeededTitle, { name: medication.name })}</p>
                     <p className="text-zinc-600 dark:text-zinc-400">
-                      {formatDose(medication)} · {taken.length === 0 ? "aucune prise aujourd'hui" : `prise(s) à ${taken.map((i) => i.scheduledTime).sort().join(", ")}`}
+                      {formatDose(medication, i18n)} ·{" "}
+                      {taken.length === 0
+                        ? md.noIntakeToday
+                        : format(md.intakesAt, { times: taken.map((i) => i.scheduledTime).sort().join(", ") })}
                     </p>
                   </div>
                   <button
                     type="button"
                     disabled={busy !== null}
                     onClick={() => record(medication, null, "taken")}
-                    aria-label={`Enregistrer une prise maintenant : ${medication.name}`}
+                    aria-label={format(md.recordNowLabel, { name: medication.name })}
                     className={BUTTON}
                   >
-                    Enregistrer une prise
+                    {md.recordNow}
                   </button>
                 </li>
               );
@@ -348,22 +368,22 @@ export default function MedicationTracker({ initialMedications, initialIntakes, 
 
       <section aria-labelledby="traitements-actifs" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="traitements-actifs" className="text-xl font-semibold">Traitements actifs ({active.length})</h2>
+          <h2 id="traitements-actifs" className="text-xl font-semibold">{format(md.activeTitle, { count: active.length })}</h2>
           <button type="button" onClick={() => setForm({ mode: "add" })} className="rounded bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700">
-            + Ajouter un traitement
+            {md.add}
           </button>
         </div>
         {active.length === 0 ? (
-          <p className="text-sm">Aucun traitement actif.</p>
+          <p className="text-sm">{md.noActive}</p>
         ) : (
           <ul className="grid gap-2 md:grid-cols-2">{active.map(renderMedication)}</ul>
         )}
       </section>
 
       <section aria-labelledby="historique-prises" className="space-y-3">
-        <h2 id="historique-prises" className="text-xl font-semibold">Historique des prises ({historyDays} derniers jours)</h2>
+        <h2 id="historique-prises" className="text-xl font-semibold">{format(md.historyTitle, { days: historyDays })}</h2>
         {history.length === 0 ? (
-          <p className="text-sm">Aucune prise enregistrée.</p>
+          <p className="text-sm">{md.noHistory}</p>
         ) : (
           historyDates.map((date) => (
             <div key={date}>
@@ -375,9 +395,11 @@ export default function MedicationTracker({ initialMedications, initialIntakes, 
                     const medication = names.get(intake.medicationId);
                     return (
                       <li key={intake.id} className="flex flex-wrap gap-x-2">
-                        <span>{intake.scheduledTime} · {medication?.name ?? "Traitement supprimé"}</span>
+                        <span>{intake.scheduledTime} · {medication?.name ?? md.deletedMedication}</span>
                         <StatusLabel status={intake.status} />
-                        <span className="text-xs text-zinc-600 dark:text-zinc-400">enregistrée le {formatRecordedAt(intake.recordedAt)}</span>
+                        <span className="text-xs text-zinc-600 dark:text-zinc-400">
+                          {format(md.recordedOn, { date: formatRecordedAt(intake.recordedAt, i18n) })}
+                        </span>
                       </li>
                     );
                   })}
@@ -388,12 +410,10 @@ export default function MedicationTracker({ initialMedications, initialIntakes, 
       </section>
 
       <section aria-labelledby="traitements-archives" className="space-y-3">
-        <h2 id="traitements-archives" className="text-xl font-semibold">Traitements archivés ({archived.length})</h2>
-        <p className="text-xs text-zinc-600 dark:text-zinc-400">
-          Un traitement archivé n&apos;a plus de prise prévue ni de rappel. Son historique est conservé.
-        </p>
+        <h2 id="traitements-archives" className="text-xl font-semibold">{format(md.archivedTitle, { count: archived.length })}</h2>
+        <p className="text-xs text-zinc-600 dark:text-zinc-400">{md.archivedHelp}</p>
         {archived.length === 0 ? (
-          <p className="text-sm">Aucun traitement archivé.</p>
+          <p className="text-sm">{md.noArchived}</p>
         ) : (
           <ul className="grid gap-2 md:grid-cols-2">{archived.map(renderMedication)}</ul>
         )}
@@ -402,15 +422,15 @@ export default function MedicationTracker({ initialMedications, initialIntakes, 
       <Dialog
         open={form !== null}
         onClose={() => setForm(null)}
-        title={form?.mode === "edit" ? "Modifier le traitement" : "Nouveau traitement"}
-        closeLabel="Fermer le formulaire"
+        title={form?.mode === "edit" ? md.editTitle : md.newTitle}
+        closeLabel={t.appointments.closeForm}
       >
         {form && (
           <MedicationForm
             // Nouvelle instance à chaque ouverture : les champs repartent des valeurs initiales
             key={form.mode === "edit" ? form.medication.id : "add"}
             initial={form.mode === "edit" ? toInput(form.medication) : emptyInput(now.date)}
-            submitLabel={form.mode === "edit" ? "Enregistrer les modifications" : "Ajouter le traitement"}
+            submitLabel={form.mode === "edit" ? t.appointments.saveChanges : md.addSubmit}
             onSubmit={handleSubmit}
             onCancel={() => setForm(null)}
           />
@@ -420,9 +440,9 @@ export default function MedicationTracker({ initialMedications, initialIntakes, 
       <Dialog
         open={toDelete !== null}
         onClose={() => setToDelete(null)}
-        title="Supprimer ce traitement ?"
+        title={md.deleteTitle}
         size="sm"
-        closeLabel="Annuler la suppression"
+        closeLabel={t.calendar.deleteCancel}
         footer={
           <>
             <button
@@ -431,7 +451,7 @@ export default function MedicationTracker({ initialMedications, initialIntakes, 
               onClick={() => setToDelete(null)}
               className="rounded border border-zinc-300 px-4 py-2 text-sm hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
             >
-              Annuler
+              {t.common.cancel}
             </button>
             <button
               type="button"
@@ -439,15 +459,14 @@ export default function MedicationTracker({ initialMedications, initialIntakes, 
               disabled={deleting}
               className="rounded bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
             >
-              {deleting ? "Suppression…" : "Supprimer"}
+              {deleting ? t.common.deleting : t.common.delete}
             </button>
           </>
         }
       >
         {toDelete && (
           <p className="text-sm">
-            {toDelete.name} et tout l&apos;historique de ses prises seront supprimés définitivement. Pour garder
-            l&apos;historique, archive plutôt le traitement.
+            {format(md.deleteText, { name: toDelete.name })}
           </p>
         )}
         {deleteError && <p role="alert" className="text-sm text-red-600">{deleteError}</p>}

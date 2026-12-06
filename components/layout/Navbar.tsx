@@ -5,44 +5,46 @@ import Link from "next/link";
 import { authClient } from "@/features/auth/auth-client";
 import UserMenu from "@/components/layout/UserMenu";
 import SignOutButton from "@/features/auth/SignOutButton";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 
 export default function Navbar() {
   const { data: session, isPending } = authClient.useSession();
+  const { t } = useI18n();
 
   return (
     <nav className="flex flex-wrap items-center justify-between gap-y-2 border-b px-6 py-4 print:hidden">
       <Link href="/" className="text-lg font-bold">
-        Calendrier Épilepsie
+        {t.site.name}
       </Link>
 
       <ul className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <li>
-          <Link href="/">Accueil</Link>
+          <Link href="/">{t.nav.home}</Link>
         </li>
 
         {session && (
           <>
             <li>
-              <Link href="/calendrier">Mon calendrier</Link>
+              <Link href="/calendrier">{t.nav.myCalendar}</Link>
             </li>
             <li>
-              <Link href="/rendez-vous">Rendez-vous</Link>
+              <Link href="/rendez-vous">{t.nav.appointments}</Link>
             </li>
             <li>
-              <Link href="/mes-traitements">Mes traitements</Link>
+              <Link href="/mes-traitements">{t.nav.myMedications}</Link>
             </li>
             <li>
-              <Link href="/statistiques">Statistiques</Link>
+              <Link href="/statistiques">{t.nav.stats}</Link>
             </li>
           </>
         )}
 
-        <li><Link href="/articles">Articles</Link></li>
-        <li><Link href="/associations">Associations</Link></li>
-        <li><Link href="/annuaire">Annuaire</Link></li>
-        <li><Link href="/traitements">Traitements</Link></li>
-        <li><Link href="/about">À propos</Link></li>
-        <li><Link href="/contact">Contact</Link></li>
+        <li><Link href="/articles">{t.nav.articles}</Link></li>
+        <li><Link href="/associations">{t.nav.associations}</Link></li>
+        <li><Link href="/annuaire">{t.nav.directory}</Link></li>
+        <li><Link href="/traitements">{t.nav.treatments}</Link></li>
+        <li><Link href="/about">{t.nav.about}</Link></li>
+        <li><Link href="/contact">{t.nav.contact}</Link></li>
 
         {isPending ? (
           <li className="h-6 w-36" aria-hidden="true" />
@@ -59,14 +61,14 @@ export default function Navbar() {
         ) : (
           <>
             <li>
-              <Link href="/connexion">Connexion</Link>
+              <Link href="/connexion">{t.nav.signIn}</Link>
             </li>
             <li>
               <Link
                 href="/inscription"
                 className="rounded bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700"
               >
-                S&apos;inscrire
+                {t.nav.signUp}
               </Link>
             </li>
           </>

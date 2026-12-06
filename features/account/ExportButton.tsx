@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { exportMyData } from "@/features/account/actions";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 
 export default function ExportButton() {
+  const { t } = useI18n();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -16,11 +18,11 @@ export default function ExportButton() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `mes-donnees-${data.exportedAt.slice(0, 10)}.json`;
+      a.download = `${t.account.exportFileName}-${data.exportedAt.slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
     } catch {
-      setError("Impossible de créer l'export. Réessaie.");
+      setError(t.account.exportError);
     } finally {
       setLoading(false);
     }
@@ -34,7 +36,7 @@ export default function ExportButton() {
         disabled={loading}
         className="rounded border px-4 py-2 hover:bg-gray-200 disabled:opacity-50 dark:hover:bg-gray-800"
       >
-        {loading ? "Création…" : "Télécharger mes données (JSON)"}
+        {loading ? t.account.exporting : t.account.exportButton}
       </button>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
     </div>

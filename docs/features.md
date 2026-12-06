@@ -87,6 +87,10 @@ import SeizureCalendar from "@/features/calendar/SeizureCalendar";
 5. Mettre à jour ce README et [`../docs/functions.md`](./functions.md).
 6. Vérifier le projet avec `pnpm lint`, `pnpm test` et `pnpm build`.
 
+## Textes et langues
+
+Une feature n'écrit aucun texte d'interface en dur : chaque texte est une clé des dictionnaires de [`../lib/i18n/messages/`](../lib/i18n/README.md) (`fr.ts`, puis sa traduction dans `en.ts`). Les composants serveur utilisent `getI18n()`, les composants client `useI18n()`. Les schémas, services et actions gardent leurs messages d'erreur en français ; leur traduction est dans la section `errors` des dictionnaires. Les modules sans React (PDF, récapitulatifs, statistiques) reçoivent `i18n` en paramètre, avec le français par défaut.
+
 ## Sécurité
 
 Les features `account`, `appointments`, `auth`, `calendar`, `community-stats`, `emergency`, `medications` et `stats` manipulent des données potentiellement sensibles. Toute feature qui accède à des données personnelles doit vérifier la session côté serveur, valider les entrées et limiter les requêtes à l'utilisateur connecté. Une nouvelle table liée à l'utilisateur doit aussi être ajoutée à l'export de la feature `account` et supprimée en cascade avec le compte.
