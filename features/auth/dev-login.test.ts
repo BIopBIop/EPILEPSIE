@@ -23,6 +23,7 @@ import { devLogin } from "@/features/auth/dev-login";
 describe("devLogin", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    update.mockResolvedValue({ id: "user-1" });
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("ENABLE_DEV_LOGIN", "true");
   });
@@ -61,6 +62,7 @@ describe("devLogin", () => {
       expect(update).toHaveBeenCalledWith({
         where: { email: "dev@example.com" },
         data: { emailVerified: true },
+        select: { id: true },
       });
       expect(signInEmail).toHaveBeenCalledWith(
         expect.objectContaining({

@@ -6,11 +6,35 @@ type EmailInput = {
   text: string;
 };
 
+// Développement local sans Resend (issue #115) : l'email complet est écrit dans le terminal de
+// `pnpm dev` pour pouvoir cliquer sur le lien de vérification ou de réinitialisation.
+// Uniquement avec NODE_ENV=development (`next dev`) : jamais en production ni pendant les tests
+// unitaires, où une configuration manquante reste une erreur. Les comptes de développement
+// sont fictifs, le lien n'est donc écrit que sur la machine du développeur.
+function printEmailInDevelopment({ to, subject, text }: EmailInput) {
+  console.info(
+    [
+      "",
+      "[email] Mode développement : email écrit ici au lieu d'être envoyé (RESEND_API_KEY ou EMAIL_FROM vide).",
+      `  À      : ${to}`,
+      `  Objet  : ${subject}`,
+      "  ----------------------------------------",
+      ...text.split("\n").map((line) => `  ${line}`),
+      "  ----------------------------------------",
+      "",
+    ].join("\n"),
+  );
+}
+
 export async function sendEmail({ to, subject, text }: EmailInput) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
 
   if (!apiKey || !from) {
+    if (process.env.NODE_ENV === "development") {
+      printEmailInDevelopment({ to, subject, text });
+      return;
+    }
     throw new Error("La configuration email est incomplète.");
   }
 

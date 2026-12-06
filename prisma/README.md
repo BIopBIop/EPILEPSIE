@@ -32,7 +32,13 @@ prisma/
       └─ migration.sql
 scripts/
 ├─ verifier-crises.mjs         # Vérification (et correction) de la conversion des crises
-└─ retour-arriere-crises.sql   # Retour arrière vers l'ancien format des crises
+├─ retour-arriere-crises.sql   # Retour arrière vers l'ancien format des crises
+├─ setup-dev.ts                # pnpm db:setup : migrations des bases locales + données fictives
+├─ seed-dev.ts                 # pnpm db:seed : données fictives du compte de développement
+├─ dev-seed-data.ts            # Jeu de données fictives (fonction pure)
+└─ dev-seed-data.test.ts
+dev/
+└─ create-test-database.sql    # Crée la base epilepsie_test au premier démarrage de compose.dev.yaml
 ```
 
 | Migration | Contenu |
@@ -273,9 +279,26 @@ Règles pour la suite :
 
 Les migrations doivent être commitées avec le schéma. Elles constituent l'historique reproductible de la structure de la base.
 
+## Environnement local (issue #115)
+
+Le développement ne demande aucun compte Neon. [`../compose.dev.yaml`](../compose.dev.yaml) lance PostgreSQL 17 sur `127.0.0.1:5432` avec deux bases : `epilepsie` (développement) et `epilepsie_test` (tests d'intégration et e2e), créée par [`dev/create-test-database.sql`](./dev/create-test-database.sql) à la création du volume.
+
+```bash
+cp .env.development.example .env
+cp .env.test.example .env.test
+pnpm db:up      # démarre la base
+pnpm db:setup   # migrate deploy sur les deux bases, puis données fictives
+```
+
+- [`scripts/setup-dev.ts`](./scripts/setup-dev.ts) refuse toute URL qui n'est pas sur `localhost` et n'utilise que `prisma migrate deploy` (non destructif). La base de test est ignorée si `DATABASE_URL_TEST` n'est pas locale.
+- [`scripts/seed-dev.ts`](./scripts/seed-dev.ts) crée le compte `dev@example.com` / `dev-password-local-only` (via `ensureDevUser`, comme le bouton « Connexion de développement ») et remplace ses crises, rendez-vous et traitements par le jeu **fictif** de [`scripts/dev-seed-data.ts`](./scripts/dev-seed-data.ts) : environ une crise tous les huit jours sur six mois, trois rendez-vous, deux traitements et leurs prises de la semaine. Les dates suivent le jour d'exécution. Relançable : seules les données de ce compte sont remplacées.
+- Les utilisateurs fictifs des statistiques globales restent générés par les outils de `/statistiques-globales` (`ENABLE_DEV_LOGIN=true`).
+- Repartir de zéro : `docker compose -f compose.dev.yaml down -v`, puis `pnpm db:up` et `pnpm db:setup`.
+- Les nouvelles migrations se créent comme d'habitude avec `pnpm exec prisma migrate dev --name …` sur la base locale ; `pnpm db:setup` les applique ensuite à la base de test.
+
 ## Données et sécurité
 
-- La base utilise PostgreSQL via Neon.
+- La base utilise PostgreSQL : Neon en production et en CI, un conteneur Docker en développement local (voir ci-dessous).
 - L'application se connecte avec `DATABASE_URL`, les migrations avec `DATABASE_URL_UNPOOLED`.
 - Les tests d'intégration et E2E utilisent une base séparée, `DATABASE_URL_TEST` (fichier `.env.test`), qui ne doit jamais être la base réelle.
 - Ne jamais commiter une URL de connexion contenant un secret.

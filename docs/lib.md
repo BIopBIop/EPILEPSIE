@@ -7,7 +7,9 @@ Le dossier `lib` contient les modules d'infrastructure partagés par plusieurs p
 ```text
 lib/
 ├─ README.md
-├─ prisma.ts       # Client Prisma partagé (adaptateur Neon)
+├─ prisma.ts       # Client Prisma partagé (adaptateur Neon ou pg selon l'URL)
+├─ database-driver.ts # Choix du pilote (neon/pg) et détection d'une base locale
+├─ database-driver.test.ts
 ├─ email.ts        # Envoi d'emails avec Resend
 ├─ email.test.ts
 ├─ rate-limit.ts   # Limite de débit des Server Actions, stockée en base
@@ -37,7 +39,14 @@ Fonctionnement, choix techniques et repères de couleurs : [`theme/README.md`](.
 
 ## Client Prisma
 
-Le fichier [`prisma.ts`](../lib/prisma.ts) expose une instance partagée de `PrismaClient` configurée avec l'adaptateur Neon PostgreSQL.
+Le fichier [`prisma.ts`](../lib/prisma.ts) expose une instance partagée de `PrismaClient` configurée avec l'adaptateur adapté à la base :
+
+| `DATABASE_URL` | Pilote | Cas d'usage |
+| --- | --- | --- |
+| Hôte en `*.neon.tech` | `PrismaNeon` (`@prisma/adapter-neon`, WebSocket) | Production, base de test de la CI. |
+| Tout autre hôte (`localhost`…) | `PrismaPg` (`@prisma/adapter-pg`, TCP standard) | PostgreSQL local de [`compose.dev.yaml`](../compose.dev.yaml), autre hébergeur. |
+
+Le pilote serverless de Neon ne parle qu'au proxy de Neon : il ne sait pas joindre un PostgreSQL classique, d'où ce choix fait par [`database-driver.ts`](../lib/database-driver.ts) (`selectDatabaseDriver`). `DATABASE_DRIVER=neon` ou `pg` force le choix (domaine personnalisé, proxy). Le même module fournit `isLocalDatabaseUrl`, garde-fou des scripts de données fictives (`prisma/scripts/seed-dev.ts`, `setup-dev.ts`) et `e2e/db.ts` choisit son pilote de la même façon.
 
 ```ts
 import { prisma } from "@/lib/prisma";
@@ -70,8 +79,10 @@ Le fichier [`email.ts`](../lib/email.ts) envoie les emails transactionnels (vér
 
 | Fonction | Rôle |
 | --- | --- |
-| `sendEmail({ to, subject, text })` | Envoie un email texte. Lève une erreur si `RESEND_API_KEY` ou `EMAIL_FROM` manque, ou si Resend refuse l'envoi. |
+| `sendEmail({ to, subject, text })` | Envoie un email texte. Si `RESEND_API_KEY` ou `EMAIL_FROM` manque : en développement (`NODE_ENV=development`, `pnpm dev`), écrit l'email dans le terminal ; sinon lève une erreur. Lève aussi une erreur si Resend refuse l'envoi. |
 | `sendEmailInBackground(mail, label)` | Lance l'envoi sans l'attendre. Un échec est journalisé, jamais remonté. |
+
+**Mode développement (issue #115).** Sans Resend configuré, `pnpm dev` écrit chaque email (destinataire, objet, texte avec le lien de vérification ou de réinitialisation) dans son terminal au lieu d'échouer : on peut s'inscrire avec une adresse fictive et cliquer sur le lien. Ce mode dépend uniquement de `NODE_ENV=development`, donc jamais actif en production (`next start`, Docker) ni dans les tests unitaires. Le lien contient un jeton, mais il ne concerne que des comptes de développement et reste sur la machine du développeur.
 
 Règles de sécurité :
 
@@ -130,6 +141,7 @@ export async function deleteSeizure(id: string): Promise<ActionResult> {
 
 ```env
 DATABASE_URL=postgresql://...
+DATABASE_DRIVER=      # facultatif : neon ou pg, déduit de l'URL sinon
 RESEND_API_KEY=...
 EMAIL_FROM=...
 ```

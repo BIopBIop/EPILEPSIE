@@ -25,6 +25,41 @@ describe("sendEmail", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it("écrit l'email dans la console en développement sans configuration", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("RESEND_API_KEY", "");
+    vi.stubEnv("EMAIL_FROM", "");
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+
+    await sendEmail({ ...mail, text: "Ligne 1\nhttps://localhost:3000/verify?token=abc" });
+
+    expect(send).not.toHaveBeenCalled();
+    const printed = info.mock.calls.flat().join(" ");
+    expect(printed).toContain("Mode développement");
+    expect(printed).toContain("Sujet");
+    expect(printed).toContain("https://localhost:3000/verify?token=abc");
+    info.mockRestore();
+  });
+
+  it("garde Resend en développement quand il est configuré", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("RESEND_API_KEY", "cle-de-test");
+    vi.stubEnv("EMAIL_FROM", "Site <no-reply@exemple.fr>");
+    send.mockResolvedValue({ error: null });
+
+    await sendEmail(mail);
+
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuse toujours en production sans configuration", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("RESEND_API_KEY", "");
+    vi.stubEnv("EMAIL_FROM", "");
+
+    await expect(sendEmail(mail)).rejects.toThrow("La configuration email est incomplète.");
+  });
+
   it("envoie le message via Resend quand tout est configuré", async () => {
     vi.stubEnv("RESEND_API_KEY", "cle-de-test");
     vi.stubEnv("EMAIL_FROM", "Site <no-reply@exemple.fr>");

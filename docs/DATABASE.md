@@ -2,13 +2,15 @@
 
 ## Technologie
 
-La base utilise PostgreSQL hébergé sur Neon. Prisma 7 fournit le schéma, les migrations et le client TypeScript.
+La base utilise PostgreSQL : hébergé sur Neon en production et en CI, dans un conteneur Docker ([`../compose.dev.yaml`](../compose.dev.yaml)) en développement local, sans compte Neon. Prisma 7 fournit le schéma, les migrations et le client TypeScript.
 
 Fichiers principaux :
 
 - [`../prisma/schema.prisma`](../prisma/schema.prisma) : modèles et relations ;
 - [`../prisma/migrations/`](../prisma/migrations/) : historique des changements ;
 - [`../lib/prisma.ts`](../lib/prisma.ts) : instance Prisma partagée ;
+- [`../lib/database-driver.ts`](../lib/database-driver.ts) : choix du pilote (`neon` ou `pg`) selon l'URL ;
+- [`../prisma/scripts/setup-dev.ts`](../prisma/scripts/setup-dev.ts) et [`seed-dev.ts`](../prisma/scripts/seed-dev.ts) : préparation de la base locale et données fictives ;
 - [`../prisma7.config.ts`](../prisma7.config.ts) : configuration CLI Prisma ;
 - [`../app/generated/prisma/`](../app/generated/prisma/) : client généré, à ne pas modifier.
 
@@ -20,6 +22,8 @@ DATABASE_URL_UNPOOLED="postgresql://...direct..."
 ```
 
 `DATABASE_URL` est utilisée par l'application. `DATABASE_URL_UNPOOLED` est utilisée par Prisma pour les migrations et Prisma Studio.
+
+En local ([`../.env.development.example`](../.env.development.example)), les deux valent `postgresql://epilepsie:epilepsie@localhost:5432/epilepsie` : pas de pooler. Le pilote est choisi d'après l'hôte : adaptateur Neon pour `*.neon.tech`, adaptateur `pg` (TCP) sinon ; `DATABASE_DRIVER=neon|pg` force le choix. Préparation : `pnpm db:up` puis `pnpm db:setup` (voir [`prisma.md`](./prisma.md#environnement-local-issue-115)).
 
 Ne jamais versionner les valeurs réelles de ces variables.
 

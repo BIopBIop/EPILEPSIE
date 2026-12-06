@@ -60,9 +60,9 @@ Application web de suivi des crises d'épilepsie. Elle permet de consulter un ca
 ## Prérequis
 
 - Node.js 22 ou version compatible avec Next.js 16.
-- pnpm 11 : la version exacte (11.29.0) est fixée par le champ `packageManager` de `package.json`, et pnpm bascule automatiquement dessus. pnpm est le seul gestionnaire de paquets du projet : ne pas lancer `npm install`, qui recréerait un `package-lock.json`.
-- Un projet PostgreSQL, recommandé avec [Neon](https://neon.tech/), et une seconde base ou branche dédiée aux tests.
-- Un compte [Resend](https://resend.com/) pour envoyer de vrais emails (facultatif en développement).
+- pnpm 11 : la version exacte (11.29.0) est fixée par le champ `packageManager` de `package.json`, et pnpm bascule automatiquement dessus. Si pnpm n'est pas installé : `npm install -g pnpm` (ou `corepack enable pnpm` avec Node.js 22). pnpm est le seul gestionnaire de paquets du projet : ne pas lancer `npm install`, qui recréerait un `package-lock.json`.
+- [Docker](https://docs.docker.com/get-docker/) (Docker Desktop sous Windows et macOS) pour la base PostgreSQL locale. Aucun compte Neon n'est nécessaire pour développer.
+- Pour la production uniquement : un projet PostgreSQL, recommandé avec [Neon](https://neon.tech/), et un compte [Resend](https://resend.com/) pour envoyer de vrais emails.
 - Git pour récupérer le projet et versionner les migrations.
 
 Vérifier les versions installées :
@@ -72,32 +72,60 @@ node --version
 pnpm --version
 ```
 
-## Installation locale
+## Démarrage local (sans compte Neon)
 
-Depuis la racine du projet :
+De `git clone` à l'application fonctionnelle, avec une base PostgreSQL dans Docker et des données fictives. Docker doit être démarré.
 
 ```bash
-pnpm install
-pnpm exec prisma migrate deploy
+git clone https://github.com/BIopBIop/EPILEPSIE.git
+cd EPILEPSIE
+pnpm install                                   # dépendances + client Prisma (postinstall)
+cp .env.development.example .env               # configuration locale, rien à remplir
+cp .env.test.example .env.test                 # base de test locale
+pnpm db:up                                     # PostgreSQL 17 dans Docker (compose.dev.yaml)
+pnpm db:setup                                  # migrations (dev + test) et données fictives
+pnpm dev
 ```
 
-Le script `postinstall` lance automatiquement `prisma generate` après l'installation des dépendances.
+Ouvrir [http://localhost:3000/connexion](http://localhost:3000/connexion), puis cliquer sur « Connexion de développement » ou saisir `dev@example.com` / `dev-password-local-only`. Le calendrier, les statistiques, les rendez-vous et les traitements contiennent déjà des données **fictives** des six derniers mois.
+
+| Étape | Ce qu'elle fait |
+| --- | --- |
+| `pnpm db:up` | Démarre le conteneur `epilepsie_dev-postgres-1` sur `127.0.0.1:5432` avec deux bases : `epilepsie` (développement) et `epilepsie_test` (tests). Les données restent dans le volume Docker `epilepsie_dev_postgres-data`. |
+| `pnpm db:setup` | Applique les migrations (`prisma migrate deploy`) sur les deux bases, puis lance `pnpm db:seed`. Refuse toute base qui n'est pas sur `localhost`. Relançable sans risque. |
+| `pnpm db:seed` | Recrée seulement les données fictives du compte de développement (crises, rendez-vous, traitements). |
+| `pnpm db:down` | Arrête la base ; les données sont conservées. Pour repartir de zéro : `docker compose -f compose.dev.yaml down -v`, puis `pnpm db:up` et `pnpm db:setup`. |
+
+Si le port 5432 est déjà pris (un PostgreSQL installé sur la machine) : `POSTGRES_PORT=5433 pnpm db:up`, puis remplacer `5432` par `5433` dans `.env` et `.env.test`.
+
+### Pilote de base de données
+
+Le client Prisma ([`lib/prisma.ts`](./lib/prisma.ts)) choisit son pilote selon `DATABASE_URL` ([`lib/database-driver.ts`](./lib/database-driver.ts)) : l'adaptateur Neon (WebSocket) pour un hôte en `*.neon.tech`, l'adaptateur `pg` (TCP standard) pour tout autre PostgreSQL. Le pilote Neon ne sait pas joindre un PostgreSQL classique, d'où ce choix automatique. `DATABASE_DRIVER=neon` ou `pg` force le choix si besoin.
+
+### Emails en développement
+
+Sans `RESEND_API_KEY` ni `EMAIL_FROM`, `pnpm dev` **écrit les emails dans son terminal** au lieu de les envoyer : destinataire, objet et lien de vérification ou de réinitialisation, à copier dans le navigateur. On peut ainsi tester l'inscription avec n'importe quelle adresse fictive. Ce mode n'existe qu'avec `next dev` : en production, une configuration manquante reste une erreur. Pour recevoir de vrais emails, renseigner les deux variables Resend.
+
+### Avec une base Neon
+
+Copier [`.env.example`](./.env.example) en `.env`, y mettre les URL Neon (avec pooler pour `DATABASE_URL`, directe pour `DATABASE_URL_UNPOOLED`), puis `pnpm exec prisma migrate deploy`. `pnpm db:setup` et `pnpm db:seed` refusent volontairement une base hébergée : aucune donnée fictive n'est écrite sur Neon.
 
 ## Variables d'environnement
 
-Créer un fichier `.env` à partir de [`.env.example`](./.env.example) et `.env.test` à partir de [`.env.test.example`](./.env.test.example).
+Créer un fichier `.env` à partir de [`.env.development.example`](./.env.development.example) (base locale, valeurs prêtes à l'emploi) ou de [`.env.example`](./.env.example) (Neon), et `.env.test` à partir de [`.env.test.example`](./.env.test.example).
 
 | Variable | Fichier | Utilisation |
 | --- | --- | --- |
-| `DATABASE_URL` | `.env` | URL Neon avec pooler, utilisée par l'application. |
-| `DATABASE_URL_UNPOOLED` | `.env` | URL directe, utilisée par Prisma pour les migrations et Prisma Studio. |
+| `DATABASE_URL` | `.env` | URL utilisée par l'application : base locale, ou URL Neon avec pooler. |
+| `DATABASE_URL_UNPOOLED` | `.env` | URL directe, utilisée par Prisma pour les migrations et Prisma Studio (identique à `DATABASE_URL` en local). |
+| `DATABASE_DRIVER` | `.env` | Facultatif : `neon` ou `pg` pour forcer le pilote. Vide, il est déduit de l'URL. |
 | `BETTER_AUTH_SECRET` | `.env` | Secret aléatoire de Better Auth. |
 | `BETTER_AUTH_URL` | `.env` | URL complète de l'application, par exemple `http://localhost:3000`. |
-| `RESEND_API_KEY` | `.env` | Clé Resend. Sans elle, aucun email n'est envoyé. |
+| `RESEND_API_KEY` | `.env` | Clé Resend. Sans elle, aucun email n'est envoyé : avec `pnpm dev`, il est écrit dans le terminal. |
 | `EMAIL_FROM` | `.env` | Expéditeur des emails, sur un domaine vérifié dans Resend. |
 | `CRON_SECRET` | `.env` | Secret de la tâche planifiée des statistiques globales (32 caractères au moins, `openssl rand -hex 32`). Sans lui, la route d'actualisation refuse tout appel et les statistiques globales ne sont pas recalculées. |
 | `ENABLE_DEV_LOGIN` | `.env` | `true` pour afficher la connexion de développement et les outils de test des statistiques globales sur `/statistiques-globales` (jamais actifs en production). |
-| `DATABASE_URL_TEST` | `.env.test` | Base dédiée aux tests d'intégration et E2E. Doit être différente de `DATABASE_URL`. |
+| `DATABASE_URL_TEST` | `.env.test` | Base dédiée aux tests d'intégration et E2E : `epilepsie_test` en local, une branche Neon de test en CI. Doit être différente de `DATABASE_URL`. |
 
 Les autres variables de `.env.example` (`NEON_*`, `AWS_*`) sont fournies par Neon et ne sont pas utilisées par le code actuel.
 
@@ -130,6 +158,9 @@ L'application est disponible à l'adresse [http://localhost:3000](http://localho
 | `pnpm test:integration` | Lance les tests d'intégration sur la base `DATABASE_URL_TEST`. |
 | `pnpm test:e2e` | Lance les tests Playwright sur la base `DATABASE_URL_TEST`. |
 | `pnpm install` | Installe les dépendances et génère le client Prisma. |
+| `pnpm db:up` / `pnpm db:down` | Démarre / arrête la base PostgreSQL locale ([`compose.dev.yaml`](./compose.dev.yaml)). |
+| `pnpm db:setup` | Migrations sur les bases locales de développement et de test, puis données fictives. |
+| `pnpm db:seed` | Recrée les données fictives du compte de développement (base locale uniquement). |
 | `pnpm exec prisma generate` | Régénère le client Prisma. |
 | `pnpm exec prisma validate` | Vérifie le schéma Prisma. |
 | `pnpm exec prisma format` | Formate le schéma Prisma. |
@@ -155,6 +186,7 @@ pnpm build
 | E2E | Playwright (Chromium) | [`e2e/`](./e2e/) | [`playwright.config.ts`](./playwright.config.ts) |
 
 - Les tests d'intégration et E2E refusent de démarrer si `DATABASE_URL_TEST` manque ou est identique à la vraie base.
+- En local, ils tournent sur la base `epilepsie_test` de [`compose.dev.yaml`](./compose.dev.yaml) (`pnpm db:up` puis `pnpm db:setup` pour ses migrations) ; la CI garde sa base Neon de test dédiée.
 - Les tests E2E lancent Next.js sur le port `3100`, avec un seul worker, `ENABLE_DEV_LOGIN=true` et l'envoi d'emails désactivé.
 - Les comptes créés pendant les tests E2E ont une adresse en `@e2e.local` et sont supprimés à la fin de la suite.
 
@@ -243,7 +275,8 @@ EPILEPSIE/
 ├─ next.config.ts               # Standalone, cacheComponents, en-têtes de sécurité
 ├─ prisma7.config.ts            # Configuration CLI Prisma
 ├─ Dockerfile
-├─ compose.yaml
+├─ compose.yaml                 # Production
+├─ compose.dev.yaml             # PostgreSQL local pour le développement et les tests
 ├─ CONTRIBUTING.md              # Guide de contribution
 ├─ SECURITY.md                  # Signalement des failles
 └─ CODE_OF_CONDUCT.md           # Code de conduite

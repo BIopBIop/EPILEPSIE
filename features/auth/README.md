@@ -18,7 +18,8 @@ Cette feature regroupe l'inscription (avec un email ou un simple identifiant), l
 | [`SignOutButton.tsx`](./SignOutButton.tsx) | Bouton de déconnexion partagé par le menu utilisateur et la page « Gestion du compte » : `authClient.signOut()` puis navigation complète vers `/`. |
 | [`StartCalendarButton.tsx`](./StartCalendarButton.tsx) | Boutons de l'accueil : « Ouvrir mon calendrier » si connecté, sinon « Commencer mon calendrier » (inscription) et « J'ai un compte » (connexion). |
 | [`dev-login-config.ts`](./dev-login-config.ts) | `DEV_USER_EMAIL`, `isDevLoginEnabled` et `isDevAccountBlocked`. |
-| [`dev-login.ts`](./dev-login.ts) | Server Action `devLogin` : crée si besoin, vérifie et connecte le compte de développement. |
+| [`dev-login.ts`](./dev-login.ts) | Server Action `devLogin` : refuse hors développement, puis `ensureDevUser` et connexion du compte de développement. |
+| [`dev-user.ts`](./dev-user.ts) | `DEV_USER` (identifiants publics du compte de développement) et `ensureDevUser` : crée si besoin le compte, le marque vérifié et renvoie son id. Sans `"use server"` (jamais un endpoint) ; partagé par `devLogin` et le script de données fictives `prisma/scripts/seed-dev.ts`. |
 | [`DevLoginButton.tsx`](./DevLoginButton.tsx) | Bouton « Connexion de développement » affiché sur `/connexion`. |
 | [`dev-account-guard.ts`](./dev-account-guard.ts) | `assertNotDevAccount`, appelée par le hook `before` de `auth.ts` : refuse le compte de développement en production. |
 

@@ -47,7 +47,7 @@ Règles :
 
 ## Installer le projet
 
-Prérequis : Node.js 22, pnpm 11 (version exacte fixée par `packageManager` dans `package.json` ; npm n'est pas utilisé), Git et une base PostgreSQL personnelle. Un projet gratuit sur [Neon](https://neon.tech/) convient, avec une deuxième branche Neon pour les tests.
+Prérequis : Node.js 22, pnpm 11 (version exacte fixée par `packageManager` dans `package.json` ; npm n'est pas utilisé), Git et [Docker](https://docs.docker.com/get-docker/) démarré. **Aucun compte Neon n'est nécessaire** : la base PostgreSQL tourne en local dans Docker, avec des données fictives.
 
 1. Forkez le dépôt sur GitHub, puis clonez votre fork :
 
@@ -63,26 +63,24 @@ Prérequis : Node.js 22, pnpm 11 (version exacte fixée par `packageManager` dan
    pnpm install
    ```
 
-3. Copiez [`.env.example`](./.env.example) en `.env` et [`.env.test.example`](./.env.test.example) en `.env.test`, puis renseignez **vos propres** valeurs :
-
-   | Variable | Valeur pour le développement |
-   | --- | --- |
-   | `DATABASE_URL` | URL avec pooler de votre base Neon. |
-   | `DATABASE_URL_UNPOOLED` | URL directe de la même base. |
-   | `BETTER_AUTH_SECRET` | Une valeur aléatoire : `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. |
-   | `BETTER_AUTH_URL` | `http://localhost:3000` |
-   | `ENABLE_DEV_LOGIN` | `true` pour vous connecter en un clic sans email. |
-   | `RESEND_API_KEY`, `EMAIL_FROM` | Facultatif. Vides, aucun email n'est envoyé. |
-   | `DATABASE_URL_TEST` (`.env.test`) | Une **autre** base ou branche, réservée aux tests. |
-
-4. Appliquez les migrations et lancez le serveur :
+3. Copiez la configuration locale, prête à l'emploi (aucun secret à renseigner) :
 
    ```bash
-   pnpm exec prisma migrate deploy
+   cp .env.development.example .env
+   cp .env.test.example .env.test
+   ```
+
+4. Démarrez la base, préparez-la et lancez le serveur :
+
+   ```bash
+   pnpm db:up      # PostgreSQL dans Docker : bases epilepsie (dev) et epilepsie_test (tests)
+   pnpm db:setup   # migrations sur les deux bases, puis données fictives
    pnpm dev
    ```
 
-5. Ouvrez [http://localhost:3000/connexion](http://localhost:3000/connexion) et utilisez le bouton « Connexion de développement ».
+5. Ouvrez [http://localhost:3000/connexion](http://localhost:3000/connexion) et utilisez le bouton « Connexion de développement » (ou `dev@example.com` / `dev-password-local-only`). Le compte contient déjà des crises, rendez-vous et traitements fictifs.
+
+Les emails (vérification, réinitialisation) ne sont pas envoyés en local : `pnpm dev` les écrit dans son terminal, avec le lien à ouvrir. Les tests d'intégration et e2e (`pnpm test:integration`, `pnpm test:e2e`) tournent sur la base locale `epilepsie_test`. Le détail (port déjà pris, remise à zéro, base Neon) est dans le [README](./README.md#démarrage-local-sans-compte-neon).
 
 ## Développer
 
