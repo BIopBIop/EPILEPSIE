@@ -18,8 +18,8 @@ On y trouve notamment :
 Ce dossier est créé ou mis à jour automatiquement par :
 
 ```bash
-pnpm dev
-pnpm build
+npm run dev
+npm run build
 ```
 
 Il ne doit pas être importé ou modifié manuellement.
@@ -30,7 +30,7 @@ Le dossier peut être supprimé sans risque lorsque le serveur Next.js est arrê
 
 ```powershell
 Remove-Item -Recurse -Force .next
-pnpm dev
+npm run dev
 ```
 
 Il est ignoré par Git via [`.gitignore`](../.gitignore), donc ce README ne sera pas versionné et peut être supprimé lors du nettoyage du dossier généré.

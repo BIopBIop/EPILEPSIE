@@ -317,7 +317,7 @@ Sans import, pour être utilisable par le formulaire, le schéma, les statistiqu
 | [`durationFromFields`](../features/calendar/duration.ts:38) | 38 | Champs « Minutes » et « Secondes » → secondes. Deux champs vides : `null`. Refuse lettres, secondes > 59, total nul et plus de 24 h, avec un message en français. |
 | [`durationToFields`](../features/calendar/duration.ts:57) | 57 | Secondes → valeurs des deux champs, pour pré-remplir une modification. |
 | [`durationLabel`](../features/calendar/duration.ts:67) | 67 | Texte affiché d'une durée : `formatSeconds`, ou le texte `notSpecified` pour `null` (« Non précisée » par défaut, traduit par l'appelant). Utilisé par le calendrier et le PDF. |
-| [`parseDurationSeconds`](../features/calendar/duration.ts:76) | 76 | Lit une **ancienne** durée en texte libre (`"1 min 30 s"`, `"1,5 min"`) : `null` si illisible ou au-delà de 24 h. Sert uniquement à vérifier la migration `20261207120000_add_seizure_duration_seconds` (`pnpm run prisma:verifier-crises`), qui reproduit cette règle en SQL. |
+| [`parseDurationSeconds`](../features/calendar/duration.ts:76) | 76 | Lit une **ancienne** durée en texte libre (`"1 min 30 s"`, `"1,5 min"`) : `null` si illisible ou au-delà de 24 h. Sert uniquement à vérifier la migration `20261207120000_add_seizure_duration_seconds` (`npm run prisma:verifier-crises`), qui reproduit cette règle en SQL. |
 
 ### `features/calendar/seizure.ts`
 
@@ -521,14 +521,14 @@ Les trois actions refusent tout si `isDevLoginEnabled()` est faux (production ou
 | Fichier / fonction | Ligne | Rôle |
 | --- | ---: | --- |
 | [`buildDevSeedData`](../prisma/scripts/dev-seed-data.ts:71) | 71 | Fonction pure : crises fictives sur les 180 derniers jours (environ une tous les huit jours, jamais dans le futur), trois rendez-vous (un passé, deux à venir) et deux traitements avec sept jours de prises dont un oubli. Dates calculées à partir du jour donné, générateur à graine (`seededRandom`). |
-| [`prisma/scripts/seed-dev.ts`](../prisma/scripts/seed-dev.ts) | 17 | `pnpm db:seed` : refuse une `DATABASE_URL` non locale, appelle `ensureDevUser` puis remplace en une transaction les crises, rendez-vous et traitements du compte de développement. |
-| [`prisma/scripts/setup-dev.ts`](../prisma/scripts/setup-dev.ts) | 35 | `pnpm db:setup` : refuse une base non locale, lance `prisma migrate deploy` sur la base de développement puis sur la base de test locale (`DATABASE_URL_TEST`), puis `pnpm db:seed`. `run` (ligne 23) lance chaque commande `pnpm` et s'arrête au premier échec. |
+| [`prisma/scripts/seed-dev.ts`](../prisma/scripts/seed-dev.ts) | 17 | `npm run db:seed` : refuse une `DATABASE_URL` non locale, appelle `ensureDevUser` puis remplace en une transaction les crises, rendez-vous et traitements du compte de développement. |
+| [`prisma/scripts/setup-dev.ts`](../prisma/scripts/setup-dev.ts) | 35 | `npm run db:setup` : refuse une base non locale, lance `prisma migrate deploy` sur la base de développement puis sur la base de test locale (`DATABASE_URL_TEST`), puis `npm run db:seed`. `run` (ligne 24) lance chaque commande `npx` ou `npm` et s'arrête au premier échec. |
 
 ### Scripts de migration des crises
 
 | Script | Rôle |
 | --- | --- |
-| [`prisma/scripts/verifier-crises.mjs`](../prisma/scripts/verifier-crises.mjs) | `pnpm run prisma:verifier-crises` : sur la base `VERIFY_DATABASE_URL`, compare les valeurs structurées de chaque crise qui a encore ses anciennes colonnes à `convertLegacySeizure` et `parseDurationSeconds`, affiche les types avant/après, les cas non convertis tels quels et les lignes divergentes (identifiants seulement) ; `--corriger` écrit la valeur de l'application sur ces lignes. |
+| [`prisma/scripts/verifier-crises.mjs`](../prisma/scripts/verifier-crises.mjs) | `npm run prisma:verifier-crises` : sur la base `VERIFY_DATABASE_URL`, compare les valeurs structurées de chaque crise qui a encore ses anciennes colonnes à `convertLegacySeizure` et `parseDurationSeconds`, affiche les types avant/après, les cas non convertis tels quels et les lignes divergentes (identifiants seulement) ; `--corriger` écrit la valeur de l'application sur ces lignes. |
 | [`prisma/scripts/retour-arriere-crises.sql`](../prisma/scripts/retour-arriere-crises.sql) | Remplit les anciennes colonnes des crises créées ou modifiées par la nouvelle application, pour redéployer l'ancien code. |
 
 ## Rendez-vous médicaux
@@ -857,7 +857,7 @@ Fonctions pures, sans dépendance : utilisées par `lib/prisma.ts`, `e2e/db.ts` 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
 | `printEmailInDevelopment` | 14 | Écrit l'email complet (destinataire, objet, texte avec le lien) dans le terminal. |
-| [`sendEmail`](../lib/email.ts:29) | 29 | Envoie l'email avec Resend. Sans `RESEND_API_KEY` ou `EMAIL_FROM` : l'écrit dans le terminal si `NODE_ENV=development` (`pnpm dev`), lève « La configuration email est incomplète. » sinon. |
+| [`sendEmail`](../lib/email.ts:29) | 29 | Envoie l'email avec Resend. Sans `RESEND_API_KEY` ou `EMAIL_FROM` : l'écrit dans le terminal si `NODE_ENV=development` (`npm run dev`), lève « La configuration email est incomplète. » sinon. |
 | `redact` | 56 | Masque liens et adresses dans un message d'erreur avant journalisation. |
 | [`sendEmailInBackground`](../lib/email.ts:65) | 65 | Envoi sans attendre ; un échec est journalisé sans adresse ni lien. |
 

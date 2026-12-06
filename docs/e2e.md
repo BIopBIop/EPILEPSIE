@@ -11,16 +11,16 @@ Le projet utilise trois niveaux de tests complementaires :
 ## Commandes
 
 ```bash
-pnpm test
-pnpm run test:integration
-pnpm run test:e2e
+npm test
+npm run test:integration
+npm run test:e2e
 ```
 
 Les tests E2E demarrent automatiquement Next.js sur le port `3100`, avec un seul worker pour eviter les conflits entre comptes et donnees.
 
 ## Base de donnees E2E
 
-Les tests E2E utilisent `DATABASE_URL_TEST` dans `.env.test`. Cette URL doit pointer vers une base dediee aux tests et ne doit jamais etre identique a `DATABASE_URL` : en local, la base `epilepsie_test` de [`compose.dev.yaml`](../compose.dev.yaml) (`pnpm db:up`, puis `pnpm db:setup` pour ses migrations) ; en CI, une branche Neon de test.
+Les tests E2E utilisent `DATABASE_URL_TEST` dans `.env.test`. Cette URL doit pointer vers une base dediee aux tests et ne doit jamais etre identique a `DATABASE_URL` : en local, la base `epilepsie_test` de [`compose.dev.yaml`](../compose.dev.yaml) (`npm run db:up`, puis `npm run db:setup` pour ses migrations) ; en CI, une branche Neon de test.
 
 Le fichier [`e2e/env.ts`](../e2e/env.ts) verifie cette separation. Le fichier [`e2e/db.ts`](../e2e/db.ts) trouve la table utilisateur, valide les emails necessaires et supprime a la fin de la suite les comptes dont l'adresse finit par `@e2e.local` et les comptes dont l'identifiant commence par `e2e_` (inscription par identifiant, voir [`e2e/inscription-identifiant.spec.ts`](../e2e/inscription-identifiant.spec.ts)). Chaque operation ferme ensuite son pool PostgreSQL. Le pool est celui du pilote Neon pour une URL `*.neon.tech` (CI) et celui de `pg` pour une base locale, choisi par `selectDatabaseDriver` ([`lib/database-driver.ts`](../lib/database-driver.ts)).
 

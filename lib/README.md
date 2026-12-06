@@ -79,10 +79,10 @@ Le fichier [`email.ts`](./email.ts) envoie les emails transactionnels (vérifica
 
 | Fonction | Rôle |
 | --- | --- |
-| `sendEmail({ to, subject, text })` | Envoie un email texte. Si `RESEND_API_KEY` ou `EMAIL_FROM` manque : en développement (`NODE_ENV=development`, `pnpm dev`), écrit l'email dans le terminal ; sinon lève une erreur. Lève aussi une erreur si Resend refuse l'envoi. |
+| `sendEmail({ to, subject, text })` | Envoie un email texte. Si `RESEND_API_KEY` ou `EMAIL_FROM` manque : en développement (`NODE_ENV=development`, `npm run dev`), écrit l'email dans le terminal ; sinon lève une erreur. Lève aussi une erreur si Resend refuse l'envoi. |
 | `sendEmailInBackground(mail, label)` | Lance l'envoi sans l'attendre. Un échec est journalisé, jamais remonté. |
 
-**Mode développement (issue #115).** Sans Resend configuré, `pnpm dev` écrit chaque email (destinataire, objet, texte avec le lien de vérification ou de réinitialisation) dans son terminal au lieu d'échouer : on peut s'inscrire avec une adresse fictive et cliquer sur le lien. Ce mode dépend uniquement de `NODE_ENV=development`, donc jamais actif en production (`next start`, Docker) ni dans les tests unitaires. Le lien contient un jeton, mais il ne concerne que des comptes de développement et reste sur la machine du développeur.
+**Mode développement (issue #115).** Sans Resend configuré, `npm run dev` écrit chaque email (destinataire, objet, texte avec le lien de vérification ou de réinitialisation) dans son terminal au lieu d'échouer : on peut s'inscrire avec une adresse fictive et cliquer sur le lien. Ce mode dépend uniquement de `NODE_ENV=development`, donc jamais actif en production (`next start`, Docker) ni dans les tests unitaires. Le lien contient un jeton, mais il ne concerne que des comptes de développement et reste sur la machine du développeur.
 
 Règles de sécurité :
 
@@ -153,7 +153,7 @@ Les vraies valeurs de `.env` ne doivent jamais être commitées. Utiliser [`../.
 Après une modification du schéma Prisma, régénérer le client avec :
 
 ```bash
-pnpm exec prisma generate
+npx prisma generate
 ```
 
 Ne pas modifier manuellement le contenu de [`../app/generated/prisma/`](../app/generated/prisma/).

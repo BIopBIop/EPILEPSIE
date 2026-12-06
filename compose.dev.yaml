@@ -1,12 +1,12 @@
 # compose.dev.yaml : base PostgreSQL LOCALE pour le développement et les tests (issue #115).
 # Aucun compte Neon nécessaire. Ne sert jamais en production (voir compose.yaml).
 #
-#   pnpm db:up      démarre la base (docker compose -f compose.dev.yaml up -d --wait)
-#   pnpm db:setup   applique les migrations et crée les données fictives
-#   pnpm db:down    arrête la base (les données restent dans le volume)
+#   npm run db:up      démarre la base (docker compose -f compose.dev.yaml up -d --wait)
+#   npm run db:setup   applique les migrations et crée les données fictives
+#   npm run db:down    arrête la base (les données restent dans le volume)
 #
 # Deux bases dans le même serveur :
-#   - epilepsie       : développement (pnpm dev), URL dans .env
+#   - epilepsie       : développement (npm run dev), URL dans .env
 #   - epilepsie_test  : tests d'intégration et e2e, URL dans .env.test
 # Identifiants publics et volontairement simples : le port n'écoute que sur la machine
 # (127.0.0.1) et la base ne contient que des données fictives.
@@ -20,7 +20,7 @@ services:
       POSTGRES_PASSWORD: epilepsie
       POSTGRES_DB: epilepsie
     ports:
-      # Port changeable si 5432 est déjà pris : POSTGRES_PORT=5433 pnpm db:up (adapter alors les URL)
+      # Port changeable si 5432 est déjà pris : POSTGRES_PORT=5433 npm run db:up (adapter alors les URL)
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data

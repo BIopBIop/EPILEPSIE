@@ -7,7 +7,7 @@ type EmailInput = {
 };
 
 // Développement local sans Resend (issue #115) : l'email complet est écrit dans le terminal de
-// `pnpm dev` pour pouvoir cliquer sur le lien de vérification ou de réinitialisation.
+// `npm run dev` pour pouvoir cliquer sur le lien de vérification ou de réinitialisation.
 // Uniquement avec NODE_ENV=development (`next dev`) : jamais en production ni pendant les tests
 // unitaires, où une configuration manquante reste une erreur. Les comptes de développement
 // sont fictifs, le lien n'est donc écrit que sur la machine du développeur.

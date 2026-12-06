@@ -143,7 +143,7 @@ Le projet active `cacheComponents` : le contenu qui dépend de la requête (sess
 Le dossier [`generated/prisma/`](../app/generated/prisma/) est produit par `prisma generate` et ignoré par Git. Après une modification du schéma Prisma, régénérer le client avec :
 
 ```bash
-pnpm exec prisma generate
+npx prisma generate
 ```
 
 Le dossier généré ne doit pas être édité à la main.

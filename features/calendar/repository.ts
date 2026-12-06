@@ -19,7 +19,7 @@ const SEIZURE_SELECT = {
 } as const;
 
 // Une ligne écrite par l'ancien code après la migration n'a pas encore de valeurs structurées
-// tant que la conversion n'a pas été relancée (pnpm run prisma:verifier-crises -- --convertir).
+// tant que la conversion n'a pas été relancée (npm run prisma:verifier-crises -- --convertir).
 // Elle est ignorée plutôt que de faire échouer la page.
 const CONVERTED = { occurredAt: { not: null }, timeZone: { not: null }, type: { not: null } } as const;
 

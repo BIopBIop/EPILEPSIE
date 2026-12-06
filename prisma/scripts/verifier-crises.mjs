@@ -9,8 +9,8 @@
 // et des identifiants : aucun texte saisi ni aucune donnée médicale.
 //
 // À lancer d'abord sur une copie de la base (branche Neon), jamais par défaut sur la prod :
-//   VERIFY_DATABASE_URL="postgresql://…" pnpm run prisma:verifier-crises
-// Option --corriger (pnpm run prisma:verifier-crises -- --corriger) : écrit la valeur de
+//   VERIFY_DATABASE_URL="postgresql://…" npm run prisma:verifier-crises
+// Option --corriger (npm run prisma:verifier-crises -- --corriger) : écrit la valeur de
 // l'application sur les lignes divergentes ou pas encore converties (par exemple une crise
 // ajoutée par l'ancien code entre `prisma migrate deploy` et le déploiement du nouveau code).
 // Seules les lignes qui ont encore leurs anciennes colonnes sont concernées : une crise

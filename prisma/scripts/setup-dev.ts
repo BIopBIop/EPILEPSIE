@@ -1,4 +1,4 @@
-// Préparation complète de l'environnement LOCAL (issue #115) : pnpm db:setup.
+// Préparation complète de l'environnement LOCAL (issue #115) : npm run db:setup.
 //
 // 1. Applique les migrations sur la base de développement (DATABASE_URL_UNPOOLED, .env).
 // 2. Applique les migrations sur la base de test (DATABASE_URL_TEST, .env.test), si elle est locale.
@@ -19,16 +19,17 @@ function readEnvFile(path: string): Record<string, string> {
   }
 }
 
-// Commandes fixes (aucune donnée extérieure) : shell nécessaire sous Windows pour trouver pnpm
-function run(label: string, args: string[], env: Record<string, string>) {
+// Commandes fixes (aucune donnée extérieure) : shell nécessaire sous Windows pour trouver
+// npx et npm (fichiers .cmd)
+function run(label: string, command: "npx" | "npm", args: string[], env: Record<string, string>) {
   console.info(`\n> ${label}`);
   const options = { stdio: "inherit" as const, env: { ...process.env, ...env } };
   const result =
     process.platform === "win32"
-      ? spawnSync(`pnpm ${args.join(" ")}`, { ...options, shell: true })
-      : spawnSync("pnpm", args, options);
+      ? spawnSync(`${command} ${args.join(" ")}`, { ...options, shell: true })
+      : spawnSync(command, args, options);
   if (result.status !== 0) {
-    throw new Error(`Échec : ${label}. Vérifier que la base tourne (pnpm db:up).`);
+    throw new Error(`Échec : ${label}. Vérifier que la base tourne (npm run db:up).`);
   }
 }
 
@@ -42,20 +43,20 @@ function main() {
     );
   }
 
-  run("Migrations de la base de développement", ["exec", "prisma", "migrate", "deploy"], {
+  run("Migrations de la base de développement", "npx", ["prisma", "migrate", "deploy"], {
     DATABASE_URL_UNPOOLED: devUrl,
   });
 
   const testUrl = process.env.DATABASE_URL_TEST ?? readEnvFile(".env.test").DATABASE_URL_TEST ?? "";
   if (isLocalDatabaseUrl(testUrl)) {
-    run("Migrations de la base de test", ["exec", "prisma", "migrate", "deploy"], {
+    run("Migrations de la base de test", "npx", ["prisma", "migrate", "deploy"], {
       DATABASE_URL_UNPOOLED: testUrl,
     });
   } else {
     console.info("\nBase de test locale absente (.env.test) : migrations de test ignorées.");
   }
 
-  run("Données fictives", ["run", "db:seed"], {});
+  run("Données fictives", "npm", ["run", "db:seed"], {});
 }
 
 try {

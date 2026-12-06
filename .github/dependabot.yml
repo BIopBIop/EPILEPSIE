@@ -1,6 +1,6 @@
 version: 2
 updates:
-  # Paquets npm (gérés avec pnpm : Dependabot lit pnpm-lock.yaml et le met à jour).
+  # Paquets npm : Dependabot lit package-lock.json et le met à jour.
   - package-ecosystem: "npm"
     directory: "/"
     schedule:

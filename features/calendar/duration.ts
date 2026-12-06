@@ -70,7 +70,7 @@ export function durationLabel(seconds: number | null, notSpecified: string = DEF
 
 // Lecture des anciennes durées saisies en texte libre, avant le passage aux champs numériques.
 // Sert uniquement à vérifier la migration 20261207120000_add_seizure_duration_seconds, qui
-// reproduit cette règle en SQL (pnpm run prisma:verifier-crises compare les deux) :
+// reproduit cette règle en SQL (npm run prisma:verifier-crises compare les deux) :
 // toute modification ici doit rester cohérente avec elle (voir prisma/README.md).
 // "1 min 30 s" -> 90 ; "30 s" -> 30 ; "2 min" -> 120 ; "1,5 min" -> 90 ; "Non précisée" -> null
 export function parseDurationSeconds(text: string): number | null {

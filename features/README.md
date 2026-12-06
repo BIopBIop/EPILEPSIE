@@ -85,7 +85,7 @@ import SeizureCalendar from "@/features/calendar/SeizureCalendar";
 3. Ajouter un `README.md` local et sa copie dans [`../docs/`](../docs/).
 4. Ajouter les routes correspondantes dans [`../app/`](../app/) et, si elles sont privées, dans le `matcher` de [`../proxy.ts`](../proxy.ts).
 5. Mettre à jour ce README et [`../docs/functions.md`](../docs/functions.md).
-6. Vérifier le projet avec `pnpm lint`, `pnpm test` et `pnpm build`.
+6. Vérifier le projet avec `npm run lint`, `npm test` et `npm run build`.
 
 ## Textes et langues
 

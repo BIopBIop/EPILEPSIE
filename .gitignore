@@ -2,8 +2,9 @@
 
 # dependencies
 /node_modules
-# pnpm est le seul gestionnaire de paquets : pas de lockfile npm
-package-lock.json
+# npm est le seul gestionnaire de paquets : pas de lockfile pnpm ni yarn
+pnpm-lock.yaml
+yarn.lock
 /.pnp
 .pnp.*
 .yarn/*

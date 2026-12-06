@@ -47,7 +47,7 @@ Règles :
 
 ## Installer le projet
 
-Prérequis : Node.js 22, pnpm 11 (version exacte fixée par `packageManager` dans `package.json` ; npm n'est pas utilisé), Git et [Docker](https://docs.docker.com/get-docker/) démarré. **Aucun compte Neon n'est nécessaire** : la base PostgreSQL tourne en local dans Docker, avec des données fictives.
+Prérequis : Node.js 24 (avec le npm 11 qu'il fournit ; npm est le seul gestionnaire de paquets du projet), Git et [Docker](https://docs.docker.com/get-docker/) démarré. **Aucun compte Neon n'est nécessaire** : la base PostgreSQL tourne en local dans Docker, avec des données fictives.
 
 1. Forkez le dépôt sur GitHub, puis clonez votre fork :
 
@@ -57,11 +57,13 @@ Prérequis : Node.js 22, pnpm 11 (version exacte fixée par `packageManager` dan
    git remote add upstream https://github.com/BIopBIop/EPILEPSIE.git
    ```
 
-2. Installez pnpm 11.29.0 en retirant d'abord toute version existante, avec les commandes de l'étape 1 du [Démarrage rapide du README](./README.md#démarrage-rapide). Rouvrez le terminal et vérifiez que `pnpm --version` affiche `11.29.0`. Installez ensuite les dépendances (le client Prisma est généré automatiquement) :
+2. Installez les dépendances aux versions exactes de `package-lock.json` (le client Prisma est généré automatiquement) :
 
    ```bash
-   pnpm install
+   npm ci
    ```
+
+   Seuls les paquets listés dans `allowScripts` (`package.json`) peuvent exécuter un script d'installation. Si `npm ci` en refuse un, voir [Gestionnaire de paquets](./README.md#gestionnaire-de-paquets-npm).
 
 3. Copiez la configuration locale, prête à l'emploi (aucun secret à renseigner) :
 
@@ -73,14 +75,14 @@ Prérequis : Node.js 22, pnpm 11 (version exacte fixée par `packageManager` dan
 4. Démarrez la base, préparez-la et lancez le serveur :
 
    ```bash
-   pnpm db:up      # PostgreSQL dans Docker : bases epilepsie (dev) et epilepsie_test (tests)
-   pnpm db:setup   # migrations sur les deux bases, puis données fictives
-   pnpm dev
+   npm run db:up      # PostgreSQL dans Docker : bases epilepsie (dev) et epilepsie_test (tests)
+   npm run db:setup   # migrations sur les deux bases, puis données fictives
+   npm run dev
    ```
 
 5. Ouvrez [http://localhost:3000/connexion](http://localhost:3000/connexion) et utilisez le bouton « Connexion de développement » (ou `dev@example.com` / `dev-password-local-only`). Le compte contient déjà des crises, rendez-vous et traitements fictifs.
 
-Les emails (vérification, réinitialisation) ne sont pas envoyés en local : `pnpm dev` les écrit dans son terminal, avec le lien à ouvrir. Les tests d'intégration et e2e (`pnpm test:integration`, `pnpm test:e2e`) tournent sur la base locale `epilepsie_test`. Le détail (port déjà pris, remise à zéro, base Neon) est dans le [README](./README.md#démarrage-local-sans-compte-neon).
+Les emails (vérification, réinitialisation) ne sont pas envoyés en local : `npm run dev` les écrit dans son terminal, avec le lien à ouvrir. Les tests d'intégration et e2e (`npm run test:integration`, `npm run test:e2e`) tournent sur la base locale `epilepsie_test`. Le détail (port déjà pris, remise à zéro, base Neon) est dans le [README](./README.md#démarrage-local-sans-compte-neon).
 
 ## Développer
 
@@ -107,25 +109,25 @@ Les emails (vérification, réinitialisation) ne sont pas envoyés en local : `p
 5. Si vous modifiez [`prisma/schema.prisma`](./prisma/schema.prisma), créez une migration :
 
    ```bash
-   pnpm exec prisma format
-   pnpm exec prisma validate
-   pnpm exec prisma migrate dev --name description_du_changement
+   npx prisma format
+   npx prisma validate
+   npx prisma migrate dev --name description_du_changement
    ```
 
 ## Commandes à lancer avant une PR
 
 ```bash
-pnpm lint
-pnpm test
-pnpm build
+npm run lint
+npm test
+npm run build
 ```
 
 Si votre `.env.test` est configuré, lancez aussi :
 
 ```bash
-pnpm test:integration
-pnpm exec playwright install chromium   # la première fois seulement
-pnpm test:e2e
+npm run test:integration
+npx playwright install chromium   # la première fois seulement
+npm run test:e2e
 ```
 
 Ces trois commandes doivent passer. La CI les relance sur chaque PR, et une PR dont la CI échoue ne peut pas être fusionnée.

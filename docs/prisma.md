@@ -33,8 +33,8 @@ prisma/
 scripts/
 ├─ verifier-crises.mjs         # Vérification (et correction) de la conversion des crises
 ├─ retour-arriere-crises.sql   # Retour arrière vers l'ancien format des crises
-├─ setup-dev.ts                # pnpm db:setup : migrations des bases locales + données fictives
-├─ seed-dev.ts                 # pnpm db:seed : données fictives du compte de développement
+├─ setup-dev.ts                # npm run db:setup : migrations des bases locales + données fictives
+├─ seed-dev.ts                 # npm run db:seed : données fictives du compte de développement
 ├─ dev-seed-data.ts            # Jeu de données fictives (fonction pure)
 └─ dev-seed-data.test.ts
 dev/
@@ -161,28 +161,28 @@ Après une modification de [`schema.prisma`](../prisma/schema.prisma) :
 
 ```bash
 # Vérifier le schéma
-pnpm exec prisma validate
+npx prisma validate
 
 # Formater le schéma
-pnpm exec prisma format
+npx prisma format
 
 # Créer et appliquer une migration en développement
-pnpm exec prisma migrate dev --name description_du_changement
+npx prisma migrate dev --name description_du_changement
 
 # Régénérer le client Prisma
-pnpm exec prisma generate
+npx prisma generate
 ```
 
 Pour un déploiement :
 
 ```bash
-pnpm exec prisma migrate deploy
+npx prisma migrate deploy
 ```
 
 Pour consulter l'état des migrations :
 
 ```bash
-pnpm exec prisma migrate status
+npx prisma migrate status
 ```
 
 ### Migration des crises vers les types structurés (issue #121)
@@ -216,18 +216,18 @@ Le script [`scripts/verifier-crises.mjs`](../prisma/scripts/verifier-crises.mjs)
 
 ```bash
 # Sur une copie de la base (branche Neon créée depuis la prod), après migrate deploy
-VERIFY_DATABASE_URL="postgresql://…" pnpm run prisma:verifier-crises
+VERIFY_DATABASE_URL="postgresql://…" npm run prisma:verifier-crises
 # Écrit la valeur de l'application sur les lignes divergentes ou pas encore converties
-VERIFY_DATABASE_URL="postgresql://…" pnpm run prisma:verifier-crises -- --corriger
+VERIFY_DATABASE_URL="postgresql://…" npm run prisma:verifier-crises -- --corriger
 ```
 
 Code de sortie `1` s'il reste des lignes divergentes (sans `--corriger`), `0` sinon. `--corriger` ne touche jamais une crise modifiée par la nouvelle application.
 
 #### Déploiement en production
 
-1. Créer une branche Neon depuis la production, y lancer `prisma migrate deploy` puis `pnpm run prisma:verifier-crises` : 0 ligne divergente attendue ; noter les cas non convertis.
+1. Créer une branche Neon depuis la production, y lancer `prisma migrate deploy` puis `npm run prisma:verifier-crises` : 0 ligne divergente attendue ; noter les cas non convertis.
 2. Lancer `prisma migrate deploy` sur la production, puis fusionner la PR (déploiement du nouveau code).
-3. Juste après le déploiement, relancer `pnpm run prisma:verifier-crises -- --corriger` sur la production : il convertit les crises éventuellement ajoutées par l'ancien code entre les deux étapes (sans cela, elles restent invisibles dans l'application).
+3. Juste après le déploiement, relancer `npm run prisma:verifier-crises -- --corriger` sur la production : il convertit les crises éventuellement ajoutées par l'ancien code entre les deux étapes (sans cela, elles restent invisibles dans l'application).
 
 #### Retour arrière
 
@@ -236,12 +236,12 @@ Le nouveau code peut être retiré sans toucher au schéma : l'ancien code fonct
 1. Lancer [`scripts/retour-arriere-crises.sql`](../prisma/scripts/retour-arriere-crises.sql) sur la base : il remplit les anciennes colonnes des crises créées ou modifiées par la nouvelle application (heure locale dans leur fuseau, libellés, durée en texte), sans toucher aux autres ni aux colonnes structurées.
 
    ```bash
-   pnpm exec prisma db execute --file prisma/scripts/retour-arriere-crises.sql
+   npx prisma db execute --file prisma/scripts/retour-arriere-crises.sql
    ```
 
 2. Redéployer l'ancien code.
 
-Limites de l'ancien format : une crise avec plusieurs déclencheurs ne garde que le premier dans `trigger`, et l'ancien code n'affiche ni les notes ni le fuseau (ils restent en base). Pour revenir ensuite au nouveau code, relancer `pnpm run prisma:verifier-crises -- --corriger` après son déploiement : les crises ajoutées ou modifiées par l'ancien code entre-temps sont reconverties.
+Limites de l'ancien format : une crise avec plusieurs déclencheurs ne garde que le premier dans `trigger`, et l'ancien code n'affiche ni les notes ni le fuseau (ils restent en base). Pour revenir ensuite au nouveau code, relancer `npm run prisma:verifier-crises -- --corriger` après son déploiement : les crises ajoutées ou modifiées par l'ancien code entre-temps sont reconverties.
 
 Ne jamais exécuter l'étape 3 (suppression des anciennes colonnes) tant qu'un retour arrière reste envisagé.
 
@@ -274,7 +274,7 @@ Règles pour la suite :
 3. Créer une migration avec un nom explicite.
 4. Vérifier la migration générée.
 5. Régénérer le client Prisma.
-6. Tester l'application avec `pnpm build`.
+6. Tester l'application avec `npm run build`.
 7. Déployer les migrations avec `prisma migrate deploy`.
 
 Les migrations doivent être commitées avec le schéma. Elles constituent l'historique reproductible de la structure de la base.
@@ -286,15 +286,15 @@ Le développement ne demande aucun compte Neon. [`../compose.dev.yaml`](../compo
 ```bash
 cp .env.development.example .env
 cp .env.test.example .env.test
-pnpm db:up      # démarre la base
-pnpm db:setup   # migrate deploy sur les deux bases, puis données fictives
+npm run db:up      # démarre la base
+npm run db:setup   # migrate deploy sur les deux bases, puis données fictives
 ```
 
 - [`scripts/setup-dev.ts`](../prisma/scripts/setup-dev.ts) refuse toute URL qui n'est pas sur `localhost` et n'utilise que `prisma migrate deploy` (non destructif). La base de test est ignorée si `DATABASE_URL_TEST` n'est pas locale.
 - [`scripts/seed-dev.ts`](../prisma/scripts/seed-dev.ts) crée le compte `dev@example.com` / `dev-password-local-only` (via `ensureDevUser`, comme le bouton « Connexion de développement ») et remplace ses crises, rendez-vous et traitements par le jeu **fictif** de [`scripts/dev-seed-data.ts`](../prisma/scripts/dev-seed-data.ts) : environ une crise tous les huit jours sur six mois, trois rendez-vous, deux traitements et leurs prises de la semaine. Les dates suivent le jour d'exécution. Relançable : seules les données de ce compte sont remplacées.
 - Les utilisateurs fictifs des statistiques globales restent générés par les outils de `/statistiques-globales` (`ENABLE_DEV_LOGIN=true`).
-- Repartir de zéro : `docker compose -f compose.dev.yaml down -v`, puis `pnpm db:up` et `pnpm db:setup`.
-- Les nouvelles migrations se créent comme d'habitude avec `pnpm exec prisma migrate dev --name …` sur la base locale ; `pnpm db:setup` les applique ensuite à la base de test.
+- Repartir de zéro : `docker compose -f compose.dev.yaml down -v`, puis `npm run db:up` et `npm run db:setup`.
+- Les nouvelles migrations se créent comme d'habitude avec `npx prisma migrate dev --name …` sur la base locale ; `npm run db:setup` les applique ensuite à la base de test.
 
 ## Données et sécurité
 

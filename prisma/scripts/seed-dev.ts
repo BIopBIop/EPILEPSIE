@@ -1,4 +1,4 @@
-// Données FICTIVES de développement (issue #115) : pnpm db:seed (ou pnpm db:setup).
+// Données FICTIVES de développement (issue #115) : npm run db:seed (ou npm run db:setup).
 //
 // Crée le compte de développement (dev@example.com / dev-password-local-only, le même que le
 // bouton « Connexion de développement ») et remplace ses crises, rendez-vous et traitements
@@ -10,7 +10,7 @@
 import "dotenv/config";
 import { isLocalDatabaseUrl } from "@/lib/database-driver";
 
-// Outil de développement : même comportement que `pnpm dev`. L'email de vérification envoyé à
+// Outil de développement : même comportement que `npm run dev`. L'email de vérification envoyé à
 // la création du compte est alors écrit dans le terminal au lieu d'échouer (voir lib/email.ts).
 Object.assign(process.env, { NODE_ENV: process.env.NODE_ENV ?? "development" });
 
