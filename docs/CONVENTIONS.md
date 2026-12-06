@@ -46,7 +46,7 @@ import SeizureCalendar from "@/features/calendar/SeizureCalendar";
 - Ajouter `aria-label` aux boutons sans texte visible.
 - Ne pas transmettre une information uniquement par la couleur.
 - Éviter les animations clignotantes ou très contrastées pour le public photosensible.
-- Afficher des contrastes suffisants en mode clair et sombre.
+- Afficher des contrastes suffisants en mode clair et sombre : chaque couleur claire reçoit son équivalent `dark:` (repères dans [`lib/theme/README.md`](../lib/theme/README.md)). Les classes `dark:` suivent le thème choisi par l'utilisateur, pas le réglage du système.
 - Ne pas présenter le site comme un dispositif médical.
 
 ## Base de données

@@ -296,7 +296,7 @@ export default function MedicationTracker({ initialMedications, initialIntakes, 
               setToDelete(medication);
             }}
             aria-label={format(md.deleteLabel, { name: medication.name })}
-            className="text-red-600 hover:underline"
+            className="text-red-600 hover:underline dark:text-red-400"
           >
             {t.common.delete}
           </button>
@@ -326,7 +326,7 @@ export default function MedicationTracker({ initialMedications, initialIntakes, 
         )}
       </div>
 
-      {actionError && <p role="alert" className="text-sm text-red-600">{actionError}</p>}
+      {actionError && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{actionError}</p>}
 
       <section aria-labelledby="prises-du-jour" className="space-y-3">
         <h2 id="prises-du-jour" className="text-xl font-semibold">{format(md.todayTitle, { date: formatDate(now.date) })}</h2>
@@ -469,7 +469,7 @@ export default function MedicationTracker({ initialMedications, initialIntakes, 
             {format(md.deleteText, { name: toDelete.name })}
           </p>
         )}
-        {deleteError && <p role="alert" className="text-sm text-red-600">{deleteError}</p>}
+        {deleteError && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{deleteError}</p>}
       </Dialog>
     </div>
   );

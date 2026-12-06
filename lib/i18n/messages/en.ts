@@ -76,6 +76,13 @@ export const en: Messages = {
     changing: "Changing language…",
   },
 
+  theme: {
+    label: "Theme",
+    dark: "Dark theme",
+    accountHelp:
+      "Light theme by default. Your choice applies immediately and is remembered on this device, even after signing out.",
+  },
+
   emails: {
     resetPassword: {
       subject: "Reset your password",

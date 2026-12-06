@@ -99,6 +99,7 @@ Documentation à consulter avant une modification importante :
 - `components/README.md` pour les composants partagés ;
 - `lib/README.md` pour Prisma ;
 - `lib/i18n/README.md` pour les langues et l'ajout d'une traduction ;
+- `lib/theme/README.md` pour le thème clair et sombre (classes `dark:`) ;
 - `prisma/README.md` pour le schéma et les migrations.
 
 ## Conventions TypeScript et Next.js

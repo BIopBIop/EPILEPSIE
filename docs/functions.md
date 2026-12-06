@@ -16,6 +16,7 @@ Ce document recense les fonctions nommées et les handlers principaux du dossier
 | Interface partagée | [`components/layout/`](../components/layout/) | Navigation et pied de page. |
 | Infrastructure | [`lib/`](../lib/) | Connexion partagée à Prisma/Neon. |
 | Langues | [`lib/i18n/`](../lib/i18n/) | Langue de la page, dictionnaires français et anglais, dates et nombres selon la langue. |
+| Thème | [`lib/theme/`](../lib/theme/) | Thème clair ou sombre : choix mémorisé dans le navigateur, script anti-flash, hook `useTheme`. |
 | Proxy | [`proxy.ts`](../proxy.ts) | Protège les pages privées (`/calendrier`, `/rendez-vous`, `/mes-traitements`, etc.) grâce au cookie de session et choisit la langue de la page. |
 
 ## Routes et pages
@@ -24,9 +25,9 @@ Ce document recense les fonctions nommées et les handlers principaux du dossier
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`generateStaticParams`](../app/[locale]/layout.tsx:11) | 11 | Langues à prérendre (`fr`, `en`) : chaque page existe en une version par langue. |
-| [`generateMetadata`](../app/[locale]/layout.tsx:15) | 15 | Titre (« Calendrier Épilepsie ») et description globale dans la langue de la page. |
-| [`RootLayout`](../app/[locale]/layout.tsx:23) | 23 | Layout racine : `<html lang>` selon la langue, `I18nProvider`, `Navbar`, `<main>` et `Footer`. |
+| [`generateStaticParams`](../app/[locale]/layout.tsx:12) | 12 | Langues à prérendre (`fr`, `en`) : chaque page existe en une version par langue. |
+| [`generateMetadata`](../app/[locale]/layout.tsx:16) | 16 | Titre (« Calendrier Épilepsie ») et description globale dans la langue de la page. |
+| [`RootLayout`](../app/[locale]/layout.tsx:24) | 24 | Layout racine : `<html lang>` selon la langue, script anti-flash du thème (`THEME_INIT_SCRIPT`) dans `<head>`, `I18nProvider`, `Navbar`, `<main>` et `Footer`. |
 
 `app/[locale]` est le segment racine : le proxy y envoie chaque adresse sans changer l'URL visible (voir [`lib/i18n/README.md`](../lib/i18n/README.md)). Aucune police web n'est chargée : le texte utilise la pile système définie dans `app/globals.css`.
 
@@ -83,8 +84,8 @@ Les pages ont chacune un `generateMetadata` qui lit le titre dans le dictionnair
 
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
-| [`AccountContent`](../app/[locale]/parametres/compte/page.tsx:27) | 27 | Serveur | Vérifie la session, redirige vers `/connexion` sans session, affiche les informations du compte (identifiant s'il existe, email ou « Aucune » pour une adresse factice, nom, date de création), la section « Ajouter une adresse e-mail » pour un compte sans email, les formulaires de la feature `account` et la section « Statistiques globales anonymisées » (choix actuel lu par `getStatsConsent`, `ConsentInfo`, `ConsentForm`). |
-| [`GestionComptePage`](../app/[locale]/parametres/compte/page.tsx:139) | 139 | Serveur | Rend la page `/parametres/compte` et son état de chargement `Suspense`. |
+| [`AccountContent`](../app/[locale]/parametres/compte/page.tsx:28) | 28 | Serveur | Vérifie la session, redirige vers `/connexion` sans session, affiche les informations du compte (identifiant s'il existe, email ou « Aucune » pour une adresse factice, nom, date de création), la section « Ajouter une adresse e-mail » pour un compte sans email, les sections « Langue » et « Thème » (`ThemeToggle` avec libellé visible), les formulaires de la feature `account` et la section « Statistiques globales anonymisées » (choix actuel lu par `getStatsConsent`, `ConsentInfo`, `ConsentForm`). |
+| [`GestionComptePage`](../app/[locale]/parametres/compte/page.tsx:146) | 146 | Serveur | Rend la page `/parametres/compte` et son état de chargement `Suspense`. |
 
 L'ancienne adresse `/compte` est redirigée vers `/parametres/compte` par `redirects()` dans [`next.config.ts`](../next.config.ts).
 
@@ -626,7 +627,7 @@ Toute erreur inattendue devient `internal` via `runAction`, journalisée sans le
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| [`Navbar`](../components/layout/Navbar.tsx:10) | 10 | Affiche la navigation et adapte les liens selon la session courante (connecté : Mon calendrier, Rendez-vous, Mes traitements, Statistiques). La déconnexion utilise `SignOutButton`. |
+| [`Navbar`](../components/layout/Navbar.tsx:11) | 11 | Affiche la navigation et adapte les liens selon la session courante (connecté : Mon calendrier, Rendez-vous, Mes traitements, Statistiques). Le bouton `ThemeToggle` est visible pour tous. La déconnexion utilise `SignOutButton`. |
 
 `Navbar` est un Client Component car il utilise `authClient.useSession()` et des événements navigateur.
 
@@ -642,6 +643,45 @@ Toute erreur inattendue devient `internal` via `runAction`, journalisée sans le
 | Fonction | Ligne | Exécution | Rôle |
 | --- | ---: | --- | --- |
 | [`LanguageSwitcher`](../components/layout/LanguageSwitcher.tsx:13) | 13 | Client | Liste des langues (nom dans sa propre langue, attribut `lang`) ; `handleChange` appelle `changeLanguage` puis recharge la page, ou affiche l'erreur traduite. Utilisé dans le pied de page et la gestion du compte. |
+
+### `components/layout/ThemeToggle.tsx`
+
+| Fonction | Ligne | Exécution | Rôle |
+| --- | ---: | --- | --- |
+| [`ThemeToggle`](../components/layout/ThemeToggle.tsx:15) | 15 | Client | Bouton à bascule « Thème sombre » (`aria-pressed`) : `onClick` appelle `setTheme` de `useTheme` (changement immédiat, sans rechargement). Icône lune ou soleil choisie par CSS (`dark:`), juste dès le premier affichage. Prop `showLabel` : libellé visible (gestion du compte) au lieu de l'icône seule avec `aria-label` (barre de navigation). |
+
+## Thème clair et sombre (`lib/theme/`)
+
+Guide complet : [`lib/theme/README.md`](../lib/theme/README.md).
+
+### `lib/theme/config.ts`
+
+| Fonction ou constante | Ligne | Rôle |
+| --- | ---: | --- |
+| [`THEMES`, `Theme`](../lib/theme/config.ts:4) | 4 | Thèmes pris en charge : `light`, `dark`. |
+| [`DEFAULT_THEME`](../lib/theme/config.ts:8) | 8 | Thème clair, appliqué sans choix enregistré. |
+| [`THEME_STORAGE_KEY`](../lib/theme/config.ts:12) | 12 | Clé `theme` du `localStorage`. |
+| [`THEME_ATTRIBUTE`](../lib/theme/config.ts:15) | 15 | Attribut `data-theme` posé sur `<html>`. |
+| [`isTheme`](../lib/theme/config.ts:17) | 17 | Vrai pour `light` ou `dark`. |
+| [`resolveTheme`](../lib/theme/config.ts:22) | 22 | Valeur enregistrée, absente ou invalide → thème à appliquer (clair par défaut). |
+| [`THEME_INIT_SCRIPT`](../lib/theme/config.ts:30) | 30 | Script autonome exécuté dans `<head>` avant le premier affichage : pose `data-theme` d'après le `localStorage` (thème clair si absent, invalide ou stockage refusé). |
+
+### `lib/theme/theme.ts`
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| [`THEME_CHANGE_EVENT`](../lib/theme/theme.ts:7) | 7 | Événement `theme-change` émis sur `window` à chaque changement dans l'onglet. |
+| [`getDocumentTheme`](../lib/theme/theme.ts:10) | 10 | Thème affiché, lu sur `<html>`. |
+| [`applyTheme`](../lib/theme/theme.ts:15) | 15 | Pose `data-theme` sans enregistrer. |
+| [`readStoredTheme`](../lib/theme/theme.ts:20) | 20 | Thème enregistré, ou thème clair (rien d'enregistré, stockage refusé). |
+| [`setTheme`](../lib/theme/theme.ts:29) | 29 | Applique, enregistre dans le `localStorage` et émet `theme-change`. |
+| [`subscribeTheme`](../lib/theme/theme.ts:41) | 41 | Abonnement aux changements de l'onglet et des autres onglets (`storage`, qui réapplique le thème) ; renvoie la fonction de désabonnement. |
+
+### `lib/theme/useTheme.ts`
+
+| Fonction | Ligne | Exécution | Rôle |
+| --- | ---: | --- | --- |
+| [`useTheme`](../lib/theme/useTheme.ts:10) | 10 | Client | `{ theme, setTheme }` par `useSyncExternalStore` : thème clair côté serveur, valeur de `<html>` dès l'hydratation ; tous les sélecteurs restent synchronisés. |
 
 ## Langues (`lib/i18n/`)
 

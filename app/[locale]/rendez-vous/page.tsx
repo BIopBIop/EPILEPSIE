@@ -47,7 +47,7 @@ export default async function RendezVousPage() {
         <h1 className="text-3xl font-bold">{t.appointments.title}</h1>
         <p className="text-sm text-zinc-700 dark:text-zinc-300">{t.appointments.intro}</p>
       </div>
-      <Suspense fallback={<p className="text-zinc-500">{t.appointments.loading}</p>}>
+      <Suspense fallback={<p className="text-zinc-500 dark:text-zinc-400">{t.appointments.loading}</p>}>
         <PersonalAppointments />
       </Suspense>
     </section>

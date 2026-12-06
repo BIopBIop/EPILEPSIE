@@ -15,6 +15,7 @@ import ConsentForm from "@/features/community-stats/ConsentForm";
 import ConsentInfo from "@/features/community-stats/ConsentInfo";
 import { getStatsConsent } from "@/features/community-stats/repository";
 import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
+import ThemeToggle from "@/components/layout/ThemeToggle";
 import { getI18n } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -86,6 +87,12 @@ async function AccountContent() {
         <h2 id="langue" className="text-xl font-semibold">{t.language.label}</h2>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">{t.language.accountHelp}</p>
         <LanguageSwitcher />
+      </section>
+
+      <section aria-labelledby="theme" className={sectionClass}>
+        <h2 id="theme" className="text-xl font-semibold">{t.theme.label}</h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">{t.theme.accountHelp}</p>
+        <ThemeToggle showLabel />
       </section>
 
       <section aria-labelledby="securite" className={sectionClass}>

@@ -37,6 +37,7 @@ La page est accessible uniquement depuis le lien « Gestion du compte » du [men
 | Sécurité | Changement du mot de passe avec vérification de l'ancien. |
 | Session | Bouton « Me déconnecter ». |
 | Langue | Sélecteur de langue (`LanguageSwitcher`) : le choix est enregistré dans le compte et restauré à chaque connexion. Section `#langue`. |
+| Thème | Bouton « Thème sombre » (`ThemeToggle` avec libellé visible) : changement immédiat, mémorisé dans le navigateur. Section `#theme`. |
 | Statistiques globales anonymisées | Choix actuel, explication de ce qui est partagé et formulaire Oui/Non avec année de naissance facultative ([`ConsentForm`](../features/community-stats/ConsentForm.tsx)). Ancre `#statistiques-globales`. |
 | Exporter mes données | Téléchargement JSON. |
 | Supprimer mon compte | Confirmation dans une fenêtre, avec mot de passe. |

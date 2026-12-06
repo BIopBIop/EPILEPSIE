@@ -184,7 +184,7 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
               setToDelete(a);
             }}
             aria-label={format(ap.deleteLabel, { label })}
-            className="text-red-600 hover:underline"
+            className="text-red-600 hover:underline dark:text-red-400"
           >
             {t.common.delete}
           </button>
@@ -210,7 +210,7 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
 
         <div className="grid grid-cols-7 gap-1 text-center text-sm">
           {DAYS.map((d) => (
-            <div key={d} className="font-medium text-zinc-500">{d}</div>
+            <div key={d} className="font-medium text-zinc-500 dark:text-zinc-400">{d}</div>
           ))}
           {Array.from({ length: offset }).map((_, i) => (
             <div key={`empty-${i}`} />
@@ -350,7 +350,7 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
             {format(ap.deleteText, { type: typeLabel(toDelete.type), date: formatDate(toDelete.date), time: toDelete.time })}
           </p>
         )}
-        {deleteError && <p role="alert" className="text-sm text-red-600">{deleteError}</p>}
+        {deleteError && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{deleteError}</p>}
       </Dialog>
 
       <Dialog

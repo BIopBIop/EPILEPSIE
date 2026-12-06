@@ -75,7 +75,7 @@ export default function AppointmentForm({
         <span className="mb-1 block font-medium">{f.type}</span>
         <select value={values.type} onChange={(e) => set("type", e.target.value)} className={FIELD}>
           {APPOINTMENT_TYPES.map((type) => (
-            <option key={type} value={type} className="text-black">{appointmentTypeLabel(type, t.appointments.types)}</option>
+            <option key={type} value={type} className="text-black dark:bg-zinc-900 dark:text-zinc-100">{appointmentTypeLabel(type, t.appointments.types)}</option>
           ))}
         </select>
       </label>
@@ -152,7 +152,7 @@ export default function AppointmentForm({
         <span className="mb-1 block font-medium">{f.reminder}</span>
         <select value={values.reminder} onChange={(e) => set("reminder", e.target.value)} className={FIELD}>
           {REMINDER_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value} className="text-black">{t.appointments.reminders[option.value]}</option>
+            <option key={option.value} value={option.value} className="text-black dark:bg-zinc-900 dark:text-zinc-100">{t.appointments.reminders[option.value]}</option>
           ))}
         </select>
         <span className="mt-1 block text-xs text-zinc-600 dark:text-zinc-400">
@@ -160,7 +160,7 @@ export default function AppointmentForm({
         </span>
       </label>
 
-      {error && <p id={errorId} role="alert" className="text-red-600">{error}</p>}
+      {error && <p id={errorId} role="alert" className="text-red-600 dark:text-red-400">{error}</p>}
 
       <div className="flex gap-2">
         <button

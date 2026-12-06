@@ -7,7 +7,7 @@ export default async function LoginPrompt() {
   return (
     <aside
       aria-label={t.emergency.loginPromptLabel}
-      className="w-full max-w-[190mm] space-y-3 rounded-xl border border-zinc-400 p-4 text-sm print:hidden"
+      className="w-full max-w-[190mm] space-y-3 rounded-xl border border-zinc-400 p-4 text-sm print:hidden dark:border-zinc-600"
     >
       <p>{t.emergency.loginPrompt}</p>
       <p className="text-zinc-700 dark:text-zinc-300">{t.emergency.loginPromptNoAccount}</p>

@@ -104,7 +104,7 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
           <span className="mb-1 block font-medium">{f.unit}</span>
           <select value={values.doseUnit} onChange={(e) => set("doseUnit", e.target.value)} className={FIELD}>
             {DOSE_UNITS.map((unit) => (
-              <option key={unit} value={unit} className="text-black">{t.medications.doseUnits[unit]}</option>
+              <option key={unit} value={unit} className="text-black dark:bg-zinc-900 dark:text-zinc-100">{t.medications.doseUnits[unit]}</option>
             ))}
           </select>
         </label>
@@ -114,7 +114,7 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
         <span className="mb-1 block font-medium">{f.frequency}</span>
         <select value={values.frequency} onChange={(e) => set("frequency", e.target.value)} className={FIELD}>
           {FREQUENCY_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value} className="text-black">{t.medications.frequencies[option.value]}</option>
+            <option key={option.value} value={option.value} className="text-black dark:bg-zinc-900 dark:text-zinc-100">{t.medications.frequencies[option.value]}</option>
           ))}
         </select>
       </label>
@@ -151,7 +151,7 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
                   type="button"
                   onClick={() => set("times", values.times.filter((_, i) => i !== index))}
                   aria-label={format(f.removeTimeN, { n: index + 1 })}
-                  className="rounded border px-3 py-2 text-red-600"
+                  className="rounded border px-3 py-2 text-red-600 dark:text-red-400"
                 >
                   {f.remove}
                 </button>
@@ -213,7 +213,7 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
               className={`${FIELD} disabled:opacity-50`}
             >
               {REMINDER_OFFSET_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value} className="text-black">{t.medications.reminderOffsets[option.value]}</option>
+                <option key={option.value} value={option.value} className="text-black dark:bg-zinc-900 dark:text-zinc-100">{t.medications.reminderOffsets[option.value]}</option>
               ))}
             </select>
           </label>
@@ -223,7 +223,7 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
         </fieldset>
       )}
 
-      {error && <p id={errorId} role="alert" className="text-red-600">{error}</p>}
+      {error && <p id={errorId} role="alert" className="text-red-600 dark:text-red-400">{error}</p>}
 
       <div className="flex gap-2">
         <button

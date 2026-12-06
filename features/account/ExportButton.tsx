@@ -38,7 +38,7 @@ export default function ExportButton() {
       >
         {loading ? t.account.exporting : t.account.exportButton}
       </button>
-      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
     </div>
   );
 }

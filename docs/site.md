@@ -29,6 +29,7 @@ Application web de suivi des crises d'épilepsie. Elle permet de consulter un ca
 - Associations, annuaire des centres spécialisés et présentation des traitements (France, Belgique, Suisse).
 - Politique de confidentialité et mentions légales.
 - Interface en français (par défaut) ou en anglais : langue du navigateur à la première visite, sélecteur dans le pied de page, choix enregistré dans le compte et restauré à chaque connexion, dates et nombres au format de la langue (voir [`lib/i18n/README.md`](../lib/i18n/README.md)).
+- Thème clair (par défaut) ou thème sombre : bouton dans la barre de navigation et dans la gestion du compte, changement immédiat, choix mémorisé dans le navigateur (voir [`lib/theme/README.md`](../lib/theme/README.md)).
 
 ### Compte et sécurité
 
