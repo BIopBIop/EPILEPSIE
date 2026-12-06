@@ -7,6 +7,8 @@ import { createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { username } from "better-auth/plugins";
 import { assertNotDevAccount } from "@/features/auth/dev-account-guard";
 import { assertEmailChangeAllowed, withPlaceholderEmail } from "@/features/auth/username-signup";
+import { emailLocale, localizedEmail } from "@/features/auth/email-i18n";
+import { isLocale, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE } from "@/lib/i18n/config";
 import {
   isAllowedUsername,
   isPlaceholderEmail,
@@ -27,6 +29,21 @@ export const auth = betterAuth({
       if (ctx.path === "/change-email") {
         const session = await getSessionFromCtx(ctx);
         assertEmailChangeAllowed(ctx.path, session?.user.email, ctx.body);
+      }
+    }),
+    after: createAuthMiddleware(async (ctx) => {
+      // Connexion réussie (identifiant, email, lien de vérification) : la langue enregistrée
+      // dans le compte s'applique sur cet appareil, même si le navigateur est dans une autre
+      // langue. Sans langue enregistrée, le cookie actuel (ou la langue du navigateur) reste.
+      const locale = ctx.context.newSession?.user.locale;
+      if (isLocale(locale)) {
+        ctx.setCookie(LOCALE_COOKIE, locale, {
+          path: "/",
+          maxAge: LOCALE_COOKIE_MAX_AGE,
+          sameSite: "lax",
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+        });
       }
     }),
   },
@@ -59,6 +76,11 @@ export const auth = betterAuth({
     },
   },
   user: {
+    // Langue choisie dans la gestion du compte. input: false : ni l'inscription ni
+    // updateUser ne la reçoivent du navigateur, seule l'action changeLanguage l'écrit.
+    additionalFields: {
+      locale: { type: "string", required: false, input: false },
+    },
     // Suppression de compte confirmée par mot de passe (voir features/account/actions.ts)
     deleteUser: { enabled: true },
     // Ajout d'un email plus tard par un compte sans email (voir addMyEmail, features/account).
@@ -71,16 +93,16 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     requireEmailVerification: true,
     resetPasswordTokenExpiresIn: 60 * 60, // 1 h
-    sendResetPassword: async ({ user, url }) => {
+    sendResetPassword: async ({ user, url }, request) => {
       // Compte sans email : aucune adresse réelle, rien à envoyer
       if (isPlaceholderEmail(user.email)) return;
       // Pas de await : évite de révéler par le temps de réponse si l'email existe.
       // Un échec est journalisé (sans adresse ni lien) par sendEmailInBackground.
+      // Langue : celle du compte, sinon celle de la requête (voir email-i18n.ts).
       sendEmailInBackground(
         {
           to: user.email,
-          subject: "Réinitialisation de ton mot de passe",
-          text: `Bonjour ${user.name},\n\nClique sur ce lien pour choisir un nouveau mot de passe (valable 1 heure) :\n${url}\n\nSi tu n'es pas à l'origine de cette demande, ignore cet email.`,
+          ...localizedEmail("resetPassword", emailLocale(user, request), user.name, url),
         },
         "réinitialisation du mot de passe",
       );
@@ -90,13 +112,12 @@ export const auth = betterAuth({
     sendOnSignUp: true,
     sendOnSignIn: true, // renvoie le lien si un compte non vérifié tente de se connecter
     autoSignInAfterVerification: true,
-    sendVerificationEmail: async ({ user, url }) => {
+    sendVerificationEmail: async ({ user, url }, request) => {
       if (isPlaceholderEmail(user.email)) return;
       sendEmailInBackground(
         {
           to: user.email,
-          subject: "Confirme ton adresse email",
-          text: `Bonjour ${user.name},\n\nClique sur ce lien pour confirmer ton adresse email :\n${url}`,
+          ...localizedEmail("verifyEmail", emailLocale(user, request), user.name, url),
         },
         "vérification de l'adresse email",
       );

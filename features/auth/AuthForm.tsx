@@ -10,6 +10,7 @@ import {
   USERNAME_MIN_LENGTH,
   usernameProblem,
 } from "@/features/auth/username";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 
 type SignupMethod = "username" | "email";
 type Availability = { status: "idle" | "checking" | "available" | "taken" | "invalid"; message: string };
@@ -19,6 +20,8 @@ const inputClass = "w-full rounded border bg-transparent p-2";
 
 export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
   const isSignup = mode === "signup";
+  const { t, format, error: translateError } = useI18n();
+  const a = t.auth;
 
   const [method, setMethod] = useState<SignupMethod>("username");
   const [name, setName] = useState("");
@@ -49,40 +52,40 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
 
     if (!value) return setAvailability(IDLE);
     const problem = usernameProblem(value);
-    if (problem) return setAvailability({ status: "invalid", message: problem });
+    if (problem) return setAvailability({ status: "invalid", message: translateError(problem) });
 
-    setAvailability({ status: "checking", message: "Vérification de l'identifiant…" });
+    setAvailability({ status: "checking", message: a.checkingUsername });
     checkTimer.current = setTimeout(async () => {
       const result = await authClient.isUsernameAvailable({ username: value });
       if (checkId !== lastCheck.current) return;
       if (result.error) return setAvailability(IDLE);
       setAvailability(
         result.data?.available
-          ? { status: "available", message: "Identifiant disponible." }
-          : { status: "taken", message: "Cet identifiant est déjà pris. Choisis-en un autre." },
+          ? { status: "available", message: a.usernameAvailable }
+          : { status: "taken", message: translateError("Cet identifiant est déjà pris. Choisis-en un autre.") },
       );
     }, 400);
   }
 
   async function signUpWithUsername() {
     const problem = usernameProblem(username);
-    if (problem) return setError(problem);
+    if (problem) return setError(translateError(problem));
 
     // Pas d'email : le serveur génère une adresse factice et le compte est vérifié d'office.
     // Le prénom n'est pas demandé : l'identifiant sert de nom affiché.
     const signUp = await authClient.signUp.email({ name: username, email: "", username, password });
-    if (signUp.error) return setError(authErrorMessage(signUp.error));
+    if (signUp.error) return setError(translateError(authErrorMessage(signUp.error)));
 
     // L'inscription n'ouvre pas de session (vérification d'email active pour les autres comptes)
     const signIn = await authClient.signIn.username({ username, password });
-    if (signIn.error) return setError(authErrorMessage(signIn.error));
+    if (signIn.error) return setError(translateError(authErrorMessage(signIn.error)));
     openCalendar();
   }
 
   async function signUpWithEmail() {
     const result = await authClient.signUp.email({ name, email, password, callbackURL: "/calendrier" });
-    if (result.error) return setError(authErrorMessage(result.error));
-    setInfo("Compte créé. Vérifie ta boîte mail et clique sur le lien pour l'activer.");
+    if (result.error) return setError(translateError(authErrorMessage(result.error)));
+    setInfo(a.accountCreated);
   }
 
   async function signIn() {
@@ -93,8 +96,8 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
       if (result.error) {
         return setError(
           result.error.status === 403
-            ? "Ton adresse email n'est pas encore confirmée. Un nouveau lien vient de t'être envoyé."
-            : authErrorMessage(result.error),
+            ? a.emailNotConfirmed
+            : translateError(authErrorMessage(result.error)),
         );
       }
     } else {
@@ -103,8 +106,8 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
         // Format invalide ou compte inconnu : même message, rien n'indique si le compte existe
         return setError(
           result.error.status === 429
-            ? authErrorMessage(result.error)
-            : "Identifiant ou mot de passe incorrect.",
+            ? translateError(authErrorMessage(result.error))
+            : translateError("Identifiant ou mot de passe incorrect."),
         );
       }
     }
@@ -140,12 +143,12 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
   return (
     <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-4 rounded-xl border p-6">
       <h1 className="text-2xl font-bold">
-        {isSignup ? "Créer un compte" : "Se connecter"}
+        {isSignup ? a.signUpTitle : a.signInTitle}
       </h1>
 
       {isSignup && (
         <fieldset className="space-y-2 text-sm">
-          <legend className="mb-1">Comment veux-tu t&apos;inscrire ?</legend>
+          <legend className="mb-1">{a.methodLegend}</legend>
           <label className="flex items-center gap-2">
             <input
               type="radio"
@@ -154,7 +157,7 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
               checked={method === "username"}
               onChange={() => chooseMethod("username")}
             />
-            Avec un identifiant
+            {a.withUsername}
           </label>
           <label className="flex items-center gap-2">
             <input
@@ -164,14 +167,14 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
               checked={method === "email"}
               onChange={() => chooseMethod("email")}
             />
-            Avec un email
+            {a.withEmail}
           </label>
         </fieldset>
       )}
 
       {!isSignup && (
         <label className="block text-sm">
-          <span className="mb-1 block">Identifiant ou email</span>
+          <span className="mb-1 block">{a.identifierOrEmail}</span>
           <input
             type="text"
             required
@@ -188,7 +191,7 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
       {withUsername && (
         <div className="text-sm">
           <label className="block">
-            <span className="mb-1 block">Identifiant</span>
+            <span className="mb-1 block">{a.username}</span>
             <input
               type="text"
               required
@@ -204,8 +207,7 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
             />
           </label>
           <p id="identifiant-aide" className="mt-1 text-xs text-gray-500">
-            {USERNAME_MIN_LENGTH} à {USERNAME_MAX_LENGTH} caractères : lettres sans accent, chiffres,
-            « . », « - » ou « _ ». Les majuscules ne comptent pas.
+            {format(a.usernameHelp, { min: USERNAME_MIN_LENGTH, max: USERNAME_MAX_LENGTH })}
           </p>
           <p
             id="identifiant-statut"
@@ -226,7 +228,7 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
       {isSignup && method === "email" && (
         <>
           <label className="block text-sm">
-            <span className="mb-1 block">Prénom</span>
+            <span className="mb-1 block">{a.firstName}</span>
             <input
               type="text"
               required
@@ -236,7 +238,7 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
             />
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block">Email</span>
+            <span className="mb-1 block">{a.email}</span>
             <input
               type="email"
               required
@@ -250,7 +252,7 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
       )}
 
       <label className="block text-sm">
-        <span className="mb-1 block">Mot de passe (8 caractères minimum)</span>
+        <span className="mb-1 block">{a.passwordLabel}</span>
         <input
           type="password"
           required
@@ -264,27 +266,25 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
 
       {withUsername && (
         <p className="rounded border border-amber-500 p-2 text-sm">
-          <strong>Attention :</strong> sans email, tu ne pourras pas récupérer ton compte si tu
-          oublies ton mot de passe. Note-le dans un endroit sûr.
+          <strong>{a.warning}</strong> {a.noEmailWarning}
         </p>
       )}
 
       {!isSignup && (
         <p className="text-right text-sm">
           <Link href="/mot-de-passe-oublie" className="underline">
-            Mot de passe oublié ?
+            {a.forgotPassword}
           </Link>
         </p>
       )}
 
       {isSignup && (
         <p className="text-xs text-gray-500">
-          En créant un compte, vous acceptez que vos données, y compris de santé, soient traitées
-          comme décrit dans la{" "}
+          {a.consentBefore}{" "}
           <Link href="/confidentialite" className="underline" target="_blank">
-            politique de confidentialité
+            {a.consentLink}
           </Link>
-          .
+          {a.consentAfter}
         </p>
       )}
 
@@ -300,14 +300,14 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
         disabled={loading}
         className="w-full rounded bg-blue-600 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
       >
-        {loading ? "Patiente…" : isSignup ? "S'inscrire" : "Se connecter"}
+        {loading ? a.pleaseWait : isSignup ? a.signUpButton : a.signInButton}
       </button>
 
       <p className="text-center text-sm text-gray-500">
         {isSignup ? (
-          <>Déjà un compte ? <Link href="/connexion" className="underline">Se connecter</Link></>
+          <>{a.haveAccount} <Link href="/connexion" className="underline">{a.signInButton}</Link></>
         ) : (
-          <>Pas encore de compte ? <Link href="/inscription" className="underline">inscription</Link></>
+          <>{a.noAccount} <Link href="/inscription" className="underline">{a.signUpLink}</Link></>
         )}
       </p>
     </form>

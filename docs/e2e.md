@@ -34,7 +34,10 @@ Le fichier [`e2e/env.ts`](../e2e/env.ts) verifie cette separation. Le fichier [`
 - protection de `/rendez-vous`, ajout, modification et suppression d'un rendez-vous medical, encadre des prochains rendez-vous sur `/calendrier` ;
 - protection de `/mes-traitements`, ajout d'un traitement, rappel affiche, prise effectuee, historique apres rechargement, desactivation des rappels, modification, archivage et suppression, sur ordinateur et sur mobile (Pixel 7) ;
 - page publique `/statistiques-globales`, invitation au consentement sur `/calendrier`, accord avec annee de naissance, choix affiche dans `/parametres/compte`, retrait et disparition de l'invitation ;
-- outils de developpement de `/statistiques-globales` : 40 utilisateurs fictifs, recalcul immediat, graphiques affiches, suppression.
+- outils de developpement de `/statistiques-globales` : 40 utilisateurs fictifs, recalcul immediat, graphiques affiches, suppression ;
+- langues ([`e2e/langue.spec.ts`](../e2e/langue.spec.ts)) : francais par defaut sans prefixe d'adresse, premiere visite d'un navigateur anglais, page 404 traduite, choix dans le pied de page conserve apres rechargement (cookie `langue` httpOnly), langue du compte restauree apres une nouvelle connexion sur un appareil sans cookie.
+
+Le serveur de developpement compile les scripts a la demande : un champ rempli avant l'hydratation de React serait remis a vide. Les pages de formulaire s'ouvrent donc avec `openForm(page, chemin)` ([`e2e/helpers.ts`](../e2e/helpers.ts)), qui attend la fin des chargements (`networkidle`).
 
 En CI, le job d'integration applique d'abord les migrations sur la base de test (`prisma migrate deploy`), par l'URL directe de Neon (le secret sans `-pooler`) : les tests utilisent toujours le schema de la branche. Une migration passee par le pooler peut laisser le verrou de Prisma bloque (erreur P1002 aux executions suivantes).
 

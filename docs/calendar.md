@@ -80,7 +80,7 @@ La durée se saisit dans deux champs, **Minutes** et **Secondes**, qui n'accepte
 - le formulaire envoie seulement `durationSeconds` (nombre entier ou `null`) ; le serveur revérifie avec `seizureInputSchema` et refuse tout ce qui n'est pas un entier de 1 à 86 400 (une chaîne, même `"30"`, est refusée) ;
 - le texte affiché (« 1 min 30 s », « 2 min », « Non précisée ») est calculé à partir des secondes par `durationLabel`. Un texte envoyé par le navigateur est ignoré.
 
-Les crises enregistrées avant le passage aux champs numériques ont eu leur `durationSeconds` rempli par la migration `20261207120000_add_seizure_duration_seconds` (voir [`prisma/README.md`](./prisma.md)). Leur ancien texte reste dans la colonne `duration` (champ Prisma `legacyDuration`) jusqu'à la suppression des anciennes colonnes, mais n'est plus affiché : une précision libre comme « environ » n'apparaît plus.
+Les crises enregistrées avant le passage aux champs numériques ont eu leur `durationSeconds` rempli par la migration `20261207120000_add_seizure_duration_seconds` (voir [`prisma/README.md`](../prisma/README.md)). Leur ancien texte reste dans la colonne `duration` (champ Prisma `legacyDuration`) jusqu'à la suppression des anciennes colonnes, mais n'est plus affiché : une précision libre comme « environ » n'apparaît plus.
 
 ## Déclencheurs et notes
 
@@ -112,7 +112,7 @@ Chaque action est découpée en trois couches :
 | --- | --- | --- |
 | Action | [`actions.ts`](../features/calendar/actions.ts) | Session, limite de débit, conversion de toute erreur inattendue en `internal` via [`runAction`](../lib/run-action.ts). |
 | Logique métier | [`service.ts`](../features/calendar/service.ts) | Validation Zod, plafond de crises, réponse `not_found`. Reçoit un dépôt : testable sans base. |
-| Données | [`repository.ts`](../features/calendar/repository.ts) | Requêtes Prisma filtrées par `id` + `userId`, conversion des lignes en `Seizure`. Une modification remet à `null` les anciennes colonnes texte de la crise (voir [`prisma/README.md`](./prisma.md)). |
+| Données | [`repository.ts`](../features/calendar/repository.ts) | Requêtes Prisma filtrées par `id` + `userId`, conversion des lignes en `Seizure`. Une modification remet à `null` les anciennes colonnes texte de la crise (voir [`prisma/README.md`](../prisma/README.md)). |
 
 Toutes les actions renvoient le type unique `ActionResult` de [`lib/action-result.ts`](../lib/action-result.ts) : `{ ok: true, data }` ou `{ ok: false, error: { code, message } }`. Aucune action ne lève d'erreur vers le navigateur.
 
@@ -157,6 +157,14 @@ L'export (jsPDF et jspdf-autotable) est chargé dynamiquement uniquement lorsque
 - toutes les crises.
 
 Le document contient un résumé (total, durée moyenne, détail par mois avec les mois vides, répartition par type et par déclencheur) puis le tableau détaillé des crises (date, heure, type, durée, déclencheurs, notes) dans l'ordre chronologique. Un message s'affiche s'il n'y a aucune crise sur la période.
+
+## Langue
+
+- Les libellés des types et déclencheurs sont lus dans `t.seizure` du dictionnaire ; les constantes françaises de [`options.ts`](../features/calendar/options.ts) restent la valeur par défaut (`FRENCH_SEIZURE_LABELS`) et alimentent le dictionnaire français.
+- Les fonctions de libellé (`seizureTypeLabel`, `triggerLabels`, `formatTriggers`, `durationLabel`) acceptent les libellés d'une autre langue en paramètre.
+- Les noms de mois et de jours du calendrier sont calculés par `Intl` (`lib/i18n/dates.ts`) : une nouvelle langue n'a rien à traduire pour eux.
+- L'export PDF reçoit `i18n` : titres, colonnes, résumé, dates, avertissement et nom du fichier sont dans la langue de la page.
+- Les crises restent stockées avec des codes stables (`TONIC_CLONIC`, `STRESS`) : changer de langue ne modifie aucune donnée.
 
 ## Exemple d'utilisation
 

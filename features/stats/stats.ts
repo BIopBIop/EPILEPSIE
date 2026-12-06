@@ -1,4 +1,4 @@
-import { seizureTypeLabel, triggerLabels } from "@/features/calendar/options";
+import { FRENCH_SEIZURE_LABELS, seizureTypeLabel, triggerLabels, type SeizureLabels } from "@/features/calendar/options";
 import { byOccurrence } from "@/features/calendar/seizure";
 import type { Seizure } from "@/features/calendar/types";
 
@@ -9,15 +9,15 @@ function countLabels(labels: string[]): [string, number][] {
   return [...map.entries()].sort((a, b) => b[1] - a[1]);
 }
 
-// Crises par type (libellés français)
-export function countByType(list: Seizure[]): [string, number][] {
-  return countLabels(list.map((s) => seizureTypeLabel(s.type)));
+// Crises par type (libellés de la langue donnée, français par défaut)
+export function countByType(list: Seizure[], labels: SeizureLabels = FRENCH_SEIZURE_LABELS): [string, number][] {
+  return countLabels(list.map((s) => seizureTypeLabel(s.type, labels)));
 }
 
 // Crises par déclencheur : une crise avec deux déclencheurs compte pour chacun d'eux,
 // une crise sans déclencheur compte pour « Aucun identifié »
-export function countByTrigger(list: Seizure[]): [string, number][] {
-  return countLabels(list.flatMap((s) => triggerLabels(s.triggers)));
+export function countByTrigger(list: Seizure[], labels: SeizureLabels = FRENCH_SEIZURE_LABELS): [string, number][] {
+  return countLabels(list.flatMap((s) => triggerLabels(s.triggers, labels)));
 }
 
 // Date -> "AAAA-MM-JJ" (heure locale). Défini ici pour éviter un import circulaire
@@ -74,7 +74,11 @@ function daysBetween(fromKey: string, today: Date): number {
   return Math.round((to - from) / 86_400_000);
 }
 
-export function computeStats(seizures: Seizure[], today = new Date()) {
+export function computeStats(
+  seizures: Seizure[],
+  today = new Date(),
+  labels: SeizureLabels = FRENCH_SEIZURE_LABELS,
+) {
   const sorted = [...seizures].sort(byOccurrence);
   const durations = sorted
     .map((s) => s.durationSeconds)
@@ -85,8 +89,8 @@ export function computeStats(seizures: Seizure[], today = new Date()) {
   const last = sorted.filter((s) => s.date <= todayKey).at(-1);
   return {
     total: sorted.length,
-    byType: countByType(sorted),
-    byTrigger: countByTrigger(sorted),
+    byType: countByType(sorted, labels),
+    byTrigger: countByTrigger(sorted, labels),
     perMonth: perMonth(sorted, today, 6),
     averageDurationSeconds: durations.length
       ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length)

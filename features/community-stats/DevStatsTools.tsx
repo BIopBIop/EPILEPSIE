@@ -7,11 +7,14 @@ import {
   devRemoveCommunityUsers,
   devSeedCommunityUsers,
 } from "@/features/community-stats/dev-tools";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 
 // Boutons de développement de la page /statistiques-globales. Affichés seulement si la page
 // a vérifié isDevLoginEnabled() ; chaque action revérifie ce garde-fou côté serveur.
 export default function DevStatsTools() {
   const router = useRouter();
+  const { t, format, error: translateError } = useI18n();
+  const cs = t.communityStats;
   const [pending, setPending] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -27,7 +30,7 @@ export default function DevStatsTools() {
       setMessage(result);
       router.refresh();
     } else {
-      setError(result.error);
+      setError(translateError(result.error));
     }
   }
 
@@ -35,7 +38,7 @@ export default function DevStatsTools() {
     run("seed", async () => {
       const r = await devSeedCommunityUsers();
       return r.ok
-        ? `${r.data.users} utilisateurs fictifs créés (${r.data.consenting} consentants, ${r.data.seizures} crises). Actualise maintenant les statistiques.`
+        ? format(cs.devSeeded, { users: r.data.users, consenting: r.data.consenting, seizures: r.data.seizures })
         : { error: r.error.message };
     });
 
@@ -43,7 +46,7 @@ export default function DevStatsTools() {
     run("refresh", async () => {
       const r = await devRefreshCommunityStats();
       return r.ok
-        ? `Statistiques recalculées : ${r.data.contributors} participant(s), instantané du ${r.data.day}.`
+        ? format(cs.devRefreshed, { contributors: r.data.contributors, day: r.data.day })
         : { error: r.error.message };
     });
 
@@ -51,7 +54,7 @@ export default function DevStatsTools() {
     run("remove", async () => {
       const r = await devRemoveCommunityUsers();
       return r.ok
-        ? `${r.data.users} utilisateur(s) fictif(s) supprimé(s). Actualise les statistiques pour mettre la page à jour.`
+        ? format(cs.devRemoved, { users: r.data.users })
         : { error: r.error.message };
     });
 
@@ -64,17 +67,17 @@ export default function DevStatsTools() {
       className="space-y-3 rounded-xl border border-dashed border-amber-500 p-4"
     >
       <h2 id="outils-dev-stats" className="text-sm font-semibold text-amber-700 dark:text-amber-400">
-        🛠 Outils de développement (absents en production)
+        {cs.devTitle}
       </h2>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={seed} disabled={pending !== null} className={buttonClass}>
-          {pending === "seed" ? "Création…" : "Ajouter des utilisateurs fictifs"}
+          {pending === "seed" ? cs.devSeeding : cs.devSeed}
         </button>
         <button type="button" onClick={refresh} disabled={pending !== null} className={buttonClass}>
-          {pending === "refresh" ? "Calcul…" : "Actualiser les statistiques maintenant"}
+          {pending === "refresh" ? cs.devRefreshing : cs.devRefresh}
         </button>
         <button type="button" onClick={remove} disabled={pending !== null} className={buttonClass}>
-          {pending === "remove" ? "Suppression…" : "Supprimer les utilisateurs fictifs"}
+          {pending === "remove" ? cs.devRemoving : cs.devRemove}
         </button>
       </div>
       {message && <p role="status" className="text-sm">✓ {message}</p>}

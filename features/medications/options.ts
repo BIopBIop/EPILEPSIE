@@ -11,8 +11,14 @@ export type Frequency = (typeof FREQUENCY_OPTIONS)[number]["value"];
 
 export const FREQUENCIES: string[] = FREQUENCY_OPTIONS.map((option) => option.value);
 
-export function frequencyLabel(value: string): string {
-  return FREQUENCY_OPTIONS.find((option) => option.value === value)?.label ?? value;
+// Libellés français, repris par le dictionnaire français (t.medications.frequencies)
+export const FREQUENCY_LABELS: Record<Frequency, string> = Object.fromEntries(
+  FREQUENCY_OPTIONS.map((option) => [option.value, option.label]),
+) as Record<Frequency, string>;
+
+// Libellé d'une fréquence dans une langue, français par défaut
+export function frequencyLabel(value: string, labels: Record<Frequency, string> = FREQUENCY_LABELS): string {
+  return Object.hasOwn(labels, value) ? labels[value as Frequency] : value;
 }
 
 export const DOSE_UNITS = [
@@ -28,6 +34,15 @@ export const DOSE_UNITS = [
 ] as const;
 
 export const DOSE_UNIT_VALUES: string[] = [...DOSE_UNITS];
+
+export type DoseUnit = (typeof DOSE_UNITS)[number];
+
+// L'unité est enregistrée telle quelle ("comprimé(s)") : elle sert de clé. Le dictionnaire
+// français la reprend ; une autre langue l'affiche avec sa traduction (t.medications.doseUnits).
+export const DOSE_UNIT_LABELS = Object.fromEntries(DOSE_UNITS.map((unit) => [unit, unit])) as Record<
+  DoseUnit,
+  string
+>;
 
 // 1 = lundi … 7 = dimanche (numérotation ISO 8601)
 export const WEEKDAY_OPTIONS = [
@@ -49,8 +64,18 @@ export const REMINDER_OFFSET_OPTIONS = [
 
 export const REMINDER_OFFSETS: number[] = REMINDER_OFFSET_OPTIONS.map((option) => option.value);
 
-export function reminderOffsetLabel(value: number): string {
-  return REMINDER_OFFSET_OPTIONS.find((option) => option.value === value)?.label ?? "";
+export type ReminderOffset = (typeof REMINDER_OFFSET_OPTIONS)[number]["value"];
+
+// Libellés français, repris par le dictionnaire français (t.medications.reminderOffsets)
+export const REMINDER_OFFSET_LABELS: Record<ReminderOffset, string> = Object.fromEntries(
+  REMINDER_OFFSET_OPTIONS.map((option) => [option.value, option.label]),
+) as Record<ReminderOffset, string>;
+
+export function reminderOffsetLabel(
+  value: number,
+  labels: Record<ReminderOffset, string> = REMINDER_OFFSET_LABELS,
+): string {
+  return Object.hasOwn(labels, value) ? labels[value as ReminderOffset] : "";
 }
 
 export const INTAKE_STATUS_LABELS = {

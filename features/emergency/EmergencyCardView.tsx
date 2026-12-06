@@ -1,4 +1,5 @@
 import type { EmergencyCardData } from "@/features/emergency/types";
+import { createI18n, type I18n } from "@/lib/i18n/i18n";
 
 function lines(text: string) {
   return text.split("\n").map((l) => l.trim()).filter(Boolean);
@@ -54,23 +55,28 @@ function List({ text, marker, blank }: { text: string; marker: string; blank: bo
   );
 }
 
+// Composant sans état, rendu par le serveur : la page lui passe la langue (getI18n).
+// Sans langue fournie (tests), la fiche est en français.
 export default function EmergencyCardView({
   card,
   blank = false,
+  i18n = createI18n("fr"),
 }: {
   card: EmergencyCardData;
   blank?: boolean;
+  i18n?: I18n;
 }) {
+  const v = i18n.t.emergency.view;
   return (
     <article className="emergency-sheet mx-auto w-full max-w-[190mm] space-y-3 rounded-xl border-2 border-red-700 bg-white p-6 text-sm text-black">
       <header className="flex items-start justify-between gap-4 border-b-2 border-red-700 pb-3">
         <div className="flex-1">
-          <p className="text-xs font-bold uppercase text-red-700">Fiche d&apos;urgence — Épilepsie</p>
+          <p className="text-xs font-bold uppercase text-red-700">{v.eyebrow}</p>
           {card.fullName || !blank ? (
             <h1 className="text-2xl font-bold">{card.fullName}</h1>
           ) : (
             <>
-              <h1 className="text-2xl font-bold">Nom :</h1>
+              <h1 className="text-2xl font-bold">{v.nameBlank}</h1>
               <Blank />
             </>
           )}
@@ -79,57 +85,51 @@ export default function EmergencyCardView({
           href="tel:112"
           className="rounded-lg bg-red-700 px-4 py-2 text-center font-bold text-white print:border print:border-red-700 print:bg-white print:text-red-700"
         >
-          Appeler le 112
+          {v.call112}
         </a>
       </header>
 
       <div className="grid grid-cols-2 gap-3">
-        <Section title="Personne à contacter">
+        <Section title={v.contact}>
           <Value text={card.contactName} blank={blank} bold />
           <Value text={card.contactPhone} blank={blank} />
         </Section>
-        <Section title="Neurologue">
+        <Section title={v.neurologist}>
           <Value text={card.neurologistName} blank={blank} bold />
           <Value text={card.neurologistPhone} blank={blank} />
         </Section>
-        <Section title="Type d'épilepsie">
+        <Section title={v.epilepsyType}>
           <Value text={card.epilepsyType} blank={blank} />
         </Section>
-        <Section title="Durée habituelle d'une crise">
+        <Section title={v.usualDuration}>
           <Value text={card.usualDuration} blank={blank} />
         </Section>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <Section title="À faire">
+        <Section title={v.doList}>
           <List text={card.doList} marker="✔" blank={blank} />
         </Section>
-        <Section title="À éviter">
+        <Section title={v.dontList}>
           <List text={card.dontList} marker="✘" blank={blank} />
         </Section>
       </div>
 
-      <Section title="Appeler le 112 si">
-        <p>
-          la crise dure plus de 5 minutes, si les crises se répètent sans réveil complet entre
-          elles, en cas de blessure ou de difficultés respiratoires, ou s&apos;il s&apos;agit d&apos;une
-          première crise.
-        </p>
+      <Section title={v.call112If}>
+        <p>{v.call112When}</p>
       </Section>
 
       <div className="grid grid-cols-2 gap-3">
-        <Section title="Médicaments importants">
+        <Section title={v.medications}>
           <List text={card.medications} marker="•" blank={blank} />
         </Section>
-        <Section title="Allergies">
+        <Section title={v.allergies}>
           <List text={card.allergies} marker="•" blank={blank} />
         </Section>
       </div>
 
       <p className="text-xs text-zinc-600">
-        {blank
-          ? "Fiche à compléter à la main. Elle ne constitue pas un avis médical."
-          : "Fiche rédigée par le patient. Elle ne constitue pas un avis médical."}
+        {blank ? v.blankFooter : v.filledFooter}
       </p>
     </article>
   );

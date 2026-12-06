@@ -18,8 +18,15 @@ lib/
 ├─ run-action.ts   # Conversion des erreurs inattendues en code « internal »
 ├─ run-action.test.ts
 ├─ time-zone.ts    # Instant <-> date et heure locales dans un fuseau IANA (sans import)
-└─ time-zone.test.ts
+├─ time-zone.test.ts
+└─ i18n/           # Langues : dictionnaires fr/en, détection, dates et nombres (voir i18n/README.md)
 ```
+
+## Langues (`i18n/`)
+
+Le dossier [`i18n/`](./i18n/) rend l'interface multilingue (français par défaut, anglais complet). Il fournit `getI18n()` pour les Server Components, `useI18n()` pour les Client Components, les dictionnaires `messages/fr.ts` et `messages/en.ts`, la détection de la langue (cookie `langue`, puis langue du navigateur) et l'affichage des dates et nombres selon la langue.
+
+Tout le fonctionnement, la traduction des messages d'erreur et la procédure pour **ajouter une langue** sont décrits dans [`i18n/README.md`](./i18n/README.md).
 
 ## Client Prisma
 
@@ -52,7 +59,7 @@ Ne pas importer `prisma` dans un Client Component ou dans un module envoyé au n
 
 ## Envoi d'emails
 
-Le fichier [`email.ts`](./email.ts) envoie les emails transactionnels (vérification d'adresse, réinitialisation du mot de passe) avec [Resend](https://resend.com/). Il est utilisé par [`features/auth/auth.ts`](../features/auth/auth.ts).
+Le fichier [`email.ts`](./email.ts) envoie les emails transactionnels (vérification d'adresse, réinitialisation du mot de passe) avec [Resend](https://resend.com/). Il est utilisé par [`features/auth/auth.ts`](../features/auth/auth.ts), qui écrit l'objet et le texte dans la langue de l'utilisateur (voir [`features/auth/email-i18n.ts`](../features/auth/email-i18n.ts)).
 
 | Fonction | Rôle |
 | --- | --- |
@@ -97,7 +104,7 @@ type ActionResult<T = null> =
 ```
 
 - Codes : `unauthenticated`, `invalid_input`, `not_found`, `rate_limited`, `limit_reached`, `internal`.
-- `ok(data)` et `fail(code, message?)` construisent le résultat. Sans message, `fail` utilise le message français générique de `ACTION_ERROR_MESSAGES`.
+- `ok(data)` et `fail(code, message?)` construisent le résultat. Sans message, `fail` utilise le message français générique de `ACTION_ERROR_MESSAGES`. Les messages restent en français côté serveur ; les composants les traduisent à l'affichage avec `error(message)` de `lib/i18n` (section `errors` des dictionnaires).
 - `firstIssueMessage(error)` renvoie le premier message d'une erreur Zod, avec un repli générique.
 
 Le fichier [`run-action.ts`](./run-action.ts) exporte `runAction(nom, corps)`, qui enveloppe le corps d'une Server Action : toute erreur levée (Prisma, réseau, bug) devient `fail("internal")`. Le journal contient uniquement le nom de l'action et le type de l'erreur (`name` et `code` Prisma), jamais son message ni les entrées, qui peuvent contenir des données médicales.

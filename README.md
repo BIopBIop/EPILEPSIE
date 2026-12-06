@@ -19,7 +19,7 @@ Application web de suivi des crises d'épilepsie. Elle permet de consulter un ca
 - Page de statistiques : total, répartition par type et déclencheur, crises par mois, durée moyenne, jours depuis la dernière crise.
 - Statistiques globales anonymisées (`/statistiques-globales`, public) : participation facultative avec consentement explicite, recalcul automatique quotidien, valeurs concernant moins de 10 personnes masquées.
 - Fiche d'urgence personnelle, modifiable et imprimable.
-- Page « Gestion du compte » (menu de l'image utilisateur) : informations, nom, mot de passe, déconnexion, export JSON des données et suppression définitive du compte.
+- Page « Gestion du compte » (menu de l'image utilisateur) : informations, nom, mot de passe, déconnexion, langue, export JSON des données et suppression définitive du compte.
 
 ### Accès public
 
@@ -28,6 +28,7 @@ Application web de suivi des crises d'épilepsie. Elle permet de consulter un ca
 - Articles d'Épilepsie-France et de la Fondation Française pour la Recherche sur l'Épilepsie.
 - Associations, annuaire des centres spécialisés et présentation des traitements (France, Belgique, Suisse).
 - Politique de confidentialité et mentions légales.
+- Interface en français (par défaut) ou en anglais : langue du navigateur à la première visite, sélecteur dans le pied de page, choix enregistré dans le compte et restauré à chaque connexion, dates et nombres au format de la langue (voir [`lib/i18n/README.md`](lib/i18n/README.md)).
 
 ### Compte et sécurité
 
@@ -261,7 +262,7 @@ EPILEPSIE/
 - Un accès technique partagé, comme la connexion à la base ou l'envoi d'emails, va dans [`lib/`](./lib/).
 - La structure de la base et son historique vont dans [`prisma/`](./prisma/).
 
-Par exemple, la page [`app/calendrier/page.tsx`](./app/calendrier/page.tsx) vérifie la session et charge les données. Le composant [`features/calendar/SeizureCalendar.tsx`](./features/calendar/SeizureCalendar.tsx) gère l'affichage et les interactions. Les Server Actions sont dans [`features/calendar/actions.ts`](./features/calendar/actions.ts), l'accès à la base est fourni par [`lib/prisma.ts`](./lib/prisma.ts), et les modèles sont définis dans [`prisma/schema.prisma`](./prisma/schema.prisma).
+Par exemple, la page [`app/[locale]/calendrier/page.tsx`](./app/[locale]/calendrier/page.tsx) vérifie la session et charge les données. Le composant [`features/calendar/SeizureCalendar.tsx`](./features/calendar/SeizureCalendar.tsx) gère l'affichage et les interactions. Les Server Actions sont dans [`features/calendar/actions.ts`](./features/calendar/actions.ts), l'accès à la base est fourni par [`lib/prisma.ts`](./lib/prisma.ts), et les modèles sont définis dans [`prisma/schema.prisma`](./prisma/schema.prisma).
 
 ## Documentation détaillée
 

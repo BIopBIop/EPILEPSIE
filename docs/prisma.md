@@ -132,6 +132,10 @@ Les modèles `User`, `Session`, `Account` et `Verification` sont utilisés par B
 
 Les relations utilisent `onDelete: Cascade` : la suppression d'un utilisateur supprime également ses sessions, ses comptes associés, ses crises, sa fiche d'urgence et son choix de participation aux statistiques globales. Ce comportement est utilisé par la suppression de compte de la page `/parametres/compte` et vérifié par [`features/account/cascade.integration.test.ts`](../features/account/cascade.integration.test.ts).
 
+### Langue du compte (`user.locale`)
+
+La table `user` de Better Auth a une colonne `locale` (`VARCHAR(8)`, facultative), ajoutée par la migration `20261211120000_add_user_locale` : code de la langue choisie (`fr`, `en`). `NULL` signifie « aucun choix » : la langue du navigateur s'applique. La migration n'ajoute qu'une colonne vide, sans toucher aux données existantes. Seule l'action `changeLanguage` l'écrit (`input: false` dans Better Auth). 8 caractères laissent la place à un code régional (`pt-BR`).
+
 ## Client généré
 
 Le générateur Prisma produit le client dans [`../app/generated/prisma/`](../app/generated/prisma/) :

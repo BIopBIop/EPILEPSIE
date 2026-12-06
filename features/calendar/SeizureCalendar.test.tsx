@@ -419,10 +419,12 @@ describe("export PDF", () => {
     await user.click(screen.getByRole("button", { name: "Exporter en PDF" }));
 
     await waitFor(() => expect(exportSeizuresPdf).toHaveBeenCalledTimes(1));
+    // La langue d'affichage (français par défaut) est transmise au PDF
     expect(exportSeizuresPdf).toHaveBeenCalledWith({
       seizures: [crise],
       userName: "Camille",
       periodLabel: "Toutes les crises",
+      i18n: expect.objectContaining({ locale: "fr" }),
     });
   });
 
@@ -446,6 +448,7 @@ describe("export PDF", () => {
       seizures: [crise],
       userName: "",
       periodLabel: "Novembre 2026",
+      i18n: expect.objectContaining({ locale: "fr" }),
     });
   });
 });

@@ -1,7 +1,9 @@
-import { appointmentTypeOption } from "@/features/appointments/options";
+import { appointmentTypeLabel, appointmentTypeOption } from "@/features/appointments/options";
 import { seizureTypeLabel, triggerLabels } from "@/features/calendar/options";
-import { formatDate, sortKey } from "@/features/appointments/time";
+import { sortKey } from "@/features/appointments/time";
 import type { Appointment, LocalNow, RecapSeizure } from "@/features/appointments/types";
+import { createI18n, type I18n } from "@/lib/i18n/i18n";
+import { formatDateKey } from "@/lib/i18n/dates";
 
 // Récapitulatif des événements depuis la dernière consultation, à relire et modifier
 // par l'utilisateur avant de s'en servir. Fonction pure : rien n'est envoyé ni enregistré.
@@ -15,6 +17,8 @@ type RecapInput = {
   appointments: Appointment[];
   seizures: RecapSeizure[];
   now: LocalNow;
+  // Langue du texte produit, français par défaut
+  i18n?: I18n;
 };
 
 // "2026-11-24" moins n mois -> "2026-08-24" (jour ramené au dernier jour du mois si besoin)
@@ -44,10 +48,10 @@ export function previousConsultation(
 }
 
 // Libellés comptés, du plus fréquent au moins fréquent, puis par ordre alphabétique
-function countLabels(labels: string[]): [string, number][] {
+function countLabels(labels: string[], collator: string): [string, number][] {
   const counts = new Map<string, number>();
   for (const label of labels) counts.set(label, (counts.get(label) ?? 0) + 1);
-  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr"));
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], collator));
 }
 
 // Crises par mois, mois sans crise inclus, entre deux dates AAAA-MM-JJ
@@ -72,7 +76,17 @@ function perMonth(list: RecapSeizure[], from: string, until: string): [string, n
 const formatCounts = (items: [string, number][]) =>
   items.map(([label, count]) => `${label} (${count})`).join(", ");
 
-export function buildConsultationRecap({ appointment, appointments, seizures, now }: RecapInput): string {
+export function buildConsultationRecap({
+  appointment,
+  appointments,
+  seizures,
+  now,
+  i18n = createI18n("fr"),
+}: RecapInput): string {
+  const { t, format, intlLocale } = i18n;
+  const r = t.appointments.recap;
+  const formatDate = (key: string) => formatDateKey(key, intlLocale);
+  const typeLabel = (type: string) => appointmentTypeLabel(type, t.appointments.types);
   // Fin de période : le rendez-vous s'il est passé, sinon maintenant
   const end = sortKey(appointment) < sortKey(now) ? appointment : now;
   const previous = previousConsultation(appointment, appointments);
@@ -85,33 +99,52 @@ export function buildConsultationRecap({ appointment, appointments, seizures, no
 
   const who = appointment.professional ? ` (${appointment.professional})` : "";
   const lines = [
-    `Récapitulatif pour le rendez-vous du ${formatDate(appointment.date)} à ${appointment.time} : ${appointment.type}${who}`,
+    format(r.heading, {
+      date: formatDate(appointment.date),
+      time: appointment.time,
+      type: typeLabel(appointment.type),
+      who,
+    }),
     previous
-      ? `Période : depuis la dernière consultation du ${formatDate(previous.date)} (${previous.type}) jusqu'au ${formatDate(end.date)}`
-      : `Période : ${FALLBACK_MONTHS} derniers mois, du ${formatDate(startDate)} au ${formatDate(end.date)} (aucune consultation précédente enregistrée)`,
+      ? format(r.periodSince, {
+          date: formatDate(previous.date),
+          type: typeLabel(previous.type),
+          until: formatDate(end.date),
+        })
+      : format(r.periodFallback, {
+          months: FALLBACK_MONTHS,
+          from: formatDate(startDate),
+          until: formatDate(end.date),
+        }),
     "",
-    `Nombre de crises enregistrées : ${inPeriod.length}`,
+    format(r.count, { count: inPeriod.length }),
   ];
 
   if (inPeriod.length > 0) {
     const last = inPeriod.slice(-LAST_SEIZURES_SHOWN).reverse();
-    lines.push(`Dernières crises : ${last.map((s) => `${formatDate(s.date)} à ${s.time}`).join(", ")}`);
     lines.push(
-      `Types de crises déclarés : ${formatCounts(countLabels(inPeriod.map((s) => seizureTypeLabel(s.type))))}`,
+      format(r.lastSeizures, {
+        list: last.map((s) => format(r.dateAt, { date: formatDate(s.date), time: s.time })).join(", "),
+      }),
+    );
+    lines.push(
+      format(r.types, {
+        list: formatCounts(countLabels(inPeriod.map((s) => seizureTypeLabel(s.type, t.seizure)), intlLocale)),
+      }),
     );
     const months = perMonth(inPeriod, startDate, end.date).map(
       ([key, count]) => [key.split("-").reverse().join("/"), count] as [string, number],
     );
-    lines.push(`Évolution par mois : ${formatCounts(months)}`);
+    lines.push(format(r.perMonth, { list: formatCounts(months) }));
     // Une crise avec plusieurs déclencheurs compte pour chacun ; sans déclencheur : « Aucun identifié »
-    const triggers = countLabels(inPeriod.flatMap((s) => triggerLabels(s.triggers)));
-    lines.push(`Facteurs associés déclarés : ${formatCounts(triggers)}`);
+    const triggers = countLabels(inPeriod.flatMap((s) => triggerLabels(s.triggers, t.seizure)), intlLocale);
+    lines.push(format(r.triggers, { list: formatCounts(triggers) }));
   }
 
-  lines.push("Changements de traitement et prises oubliées : non inclus dans ce récapitulatif (voir la page « Mes traitements »).");
+  lines.push(r.medicationsNotIncluded);
   lines.push("");
-  lines.push("Questions à poser :");
-  lines.push(appointment.questions.trim() || "(aucune question préparée)");
+  lines.push(r.questions);
+  lines.push(appointment.questions.trim() || r.noQuestions);
 
   return lines.join("\n");
 }

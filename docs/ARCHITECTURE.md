@@ -6,11 +6,12 @@ Le site est une application Next.js utilisant l'App Router. L'architecture sépa
 
 ```text
 app/                         # Routes et composition des pages
-├─ page.tsx                  # Accueil et calendrier de démonstration
-├─ layout.tsx                # Layout global
-├─ calendrier/               # Page personnelle protégée
-├─ connexion/                # Connexion
-├─ inscription/              # Inscription
+├─ [locale]/                 # Segment racine : langue de la page (fr, en), absent des URL
+│  ├─ layout.tsx             # Layout racine (<html lang>, I18nProvider)
+│  ├─ page.tsx               # Accueil et calendrier de démonstration
+│  ├─ calendrier/            # Page personnelle protégée
+│  ├─ connexion/             # Connexion
+│  └─ inscription/           # Inscription
 └─ api/auth/[...all]/        # Handlers Better Auth
 
 features/                    # Logique métier par domaine
@@ -21,7 +22,8 @@ components/                  # UI réutilisable
 └─ layout/                   # Navbar et Footer
 
 lib/                         # Infrastructure partagée
-└─ prisma.ts                 # Client Prisma/Neon
+├─ prisma.ts                 # Client Prisma/Neon
+└─ i18n/                     # Langues : dictionnaires, détection, dates et nombres
 
 prisma/                      # Schéma et migrations
 docs/                        # Documentation du projet
@@ -41,7 +43,7 @@ docs/                        # Documentation du projet
 
 ### Calendrier personnel
 
-1. La route `app/calendrier/page.tsx` vérifie la session côté serveur.
+1. La route `app/[locale]/calendrier/page.tsx` vérifie la session côté serveur.
 2. Elle redirige vers `/connexion` si aucune session n'est trouvée.
 3. Elle charge les crises avec Prisma en filtrant par `session.user.id`.
 4. `features/calendar/SeizureCalendar.tsx` affiche les données côté client.
@@ -53,6 +55,14 @@ docs/                        # Documentation du projet
 2. Chaque jour, la tâche planifiée appelle `/api/statistiques-globales/actualiser` avec `CRON_SECRET`.
 3. La route lit les données des seuls consentants sans identifiant (`loadCommunityStatsInput`), calcule les agrégats en masquant les petits effectifs (`computeCommunityStats`) et enregistre l'instantané du jour (`saveSnapshot`).
 4. La page publique `/statistiques-globales` n'affiche que le dernier instantané : elle ne lit jamais les tables des utilisateurs.
+
+### Langue d'une page
+
+1. `proxy.ts` choisit la langue : cookie `langue`, sinon en-tête `Accept-Language`, sinon français.
+2. Il réécrit `/calendrier` en `/{langue}/calendrier` sans changer l'URL visible ni poser de cookie.
+3. Le layout `app/[locale]/layout.tsx` pose `<html lang>` et fournit la langue aux Client Components (`I18nProvider`) ; les Server Components la lisent avec `getI18n()` (paramètre racine `next/root-params`).
+4. Le sélecteur de langue appelle `changeLanguage`, qui pose le cookie et, pour un utilisateur connecté, enregistre `user.locale`. À la connexion, Better Auth repose le cookie depuis `user.locale`.
+5. Les données restent stockées sous forme normalisée (codes, dates `AAAA-MM-JJ`, instants UTC) : seule leur présentation dépend de la langue.
 
 ### Authentification
 

@@ -6,9 +6,7 @@ import { fakeSeizures } from "@/features/calendar/demo-data";
 import type { Seizure } from "@/features/calendar/types";
 import {
   formatTriggers,
-  SEIZURE_TRIGGER_LABELS,
   SEIZURE_TRIGGERS,
-  SEIZURE_TYPE_LABELS,
   SEIZURE_TYPES,
   seizureTypeLabel,
   type SeizureTriggerCode,
@@ -27,15 +25,11 @@ import {
 } from "@/features/calendar/duration";
 import { firstIssueMessage } from "@/lib/action-result";
 import { currentTimeZone } from "@/lib/time-zone";
-import { dateKey, exportSeizuresPdf, formatDate } from "@/features/calendar/export-pdf";
+import { dateKey, exportSeizuresPdf } from "@/features/calendar/export-pdf";
 import { subtractMonths } from "@/features/calendar/period";
 import Dialog from "@/components/ui/Dialog";
-
-const MONTHS = [
-  "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
-  "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre",
-];
-const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+import { useI18n } from "@/lib/i18n/I18nProvider";
+import { formatDateKey, monthNames, weekdayNamesShort } from "@/lib/i18n/dates";
 
 type Period = "month" | "3m" | "6m" | "all";
 
@@ -55,6 +49,12 @@ export default function SeizureCalendar({
   userName,
 }: Props) {
   const isPersonal = mode === "personal";
+  const i18n = useI18n();
+  const { t, intlLocale, format, plural, error: translateError } = i18n;
+  const c = t.calendar;
+  const MONTHS = monthNames(intlLocale);
+  const DAYS = weekdayNamesShort(intlLocale);
+  const formatDate = (key: string) => formatDateKey(key, intlLocale);
 
   const [seizures, setSeizures] = useState<Seizure[]>(
     isPersonal ? (initialSeizures ?? []) : fakeSeizures
@@ -151,7 +151,7 @@ export default function SeizureCalendar({
 
     const duration = durationFromFields(durationMinutes, durationSecs);
     if (!duration.ok) {
-      setError(duration.message);
+      setError(translateError(duration.message));
       setSaving(false);
       return;
     }
@@ -168,7 +168,7 @@ export default function SeizureCalendar({
     // Même schéma que le serveur : erreur affichée sans aller-retour
     const parsed = seizureInputSchema.safeParse(input);
     if (!parsed.success) {
-      setError(firstIssueMessage(parsed.error));
+      setError(translateError(firstIssueMessage(parsed.error)));
       setSaving(false);
       return;
     }
@@ -181,13 +181,13 @@ export default function SeizureCalendar({
         if (isPersonal && target.id) {
           const result = await updateSeizure(target.id, input);
           // Refus (session, validation, crise introuvable, limite…) : formulaire gardé ouvert
-          if (!result.ok) return setError(result.error.message);
+          if (!result.ok) return setError(translateError(result.error.message));
           updated = result.data;
         }
         setSeizures((prev) => prev.map((s) => (s === target ? updated : s)));
       } else if (isPersonal) {
         const result = await addSeizure(input);
-        if (!result.ok) return setError(result.error.message);
+        if (!result.ok) return setError(translateError(result.error.message));
         setSeizures((prev) => [...prev, result.data]);
       } else {
         setSeizures((prev) => [...prev, normalized]);
@@ -198,7 +198,7 @@ export default function SeizureCalendar({
       closeForm();
     } catch {
       // Erreur réseau : l'action n'a pas pu répondre
-      setError("Impossible d'enregistrer la crise. Réessaie.");
+      setError(c.saveError);
     } finally {
       setSaving(false);
     }
@@ -218,11 +218,11 @@ export default function SeizureCalendar({
     try {
       if (isPersonal && target.id) {
         const result = await deleteSeizure(target.id);
-        if (!result.ok) return setError(result.error.message);
+        if (!result.ok) return setError(translateError(result.error.message));
       }
       setSeizures((prev) => prev.filter((s) => s !== target));
     } catch {
-      setError("Impossible de supprimer la crise. Réessaie.");
+      setError(c.deleteError);
     } finally {
       setDeleting(false);
       setToDelete(null);
@@ -234,7 +234,7 @@ export default function SeizureCalendar({
     setExportError("");
 
     let list = seizures;
-    let label = "Toutes les crises";
+    let label = c.exportAll;
 
     if (period === "month") {
       list = seizures.filter((s) => s.date.startsWith(monthPrefix));
@@ -245,19 +245,19 @@ export default function SeizureCalendar({
       const fromKey = dateKey(subtractMonths(now, months));
       const untilKey = dateKey(now);
       list = seizures.filter((s) => s.date >= fromKey && s.date <= untilKey);
-      label = `${months} derniers mois (du ${formatDate(fromKey)} au ${formatDate(untilKey)})`;
+      label = format(c.exportLastMonths, { months, from: formatDate(fromKey), until: formatDate(untilKey) });
     }
 
     if (list.length === 0) {
-      setExportError("Aucune crise sur cette période.");
+      setExportError(c.exportEmpty);
       return;
     }
 
     setExporting(true);
     try {
-      await exportSeizuresPdf({ seizures: list, userName: userName ?? "", periodLabel: label });
+      await exportSeizuresPdf({ seizures: list, userName: userName ?? "", periodLabel: label, i18n });
     } catch {
-      setExportError("Impossible de créer le PDF. Réessaie.");
+      setExportError(c.exportError);
     } finally {
       setExporting(false);
     }
@@ -268,18 +268,18 @@ export default function SeizureCalendar({
   return (
     <div className="w-full max-w-md rounded-xl border p-4 text-left">
       <div className="mb-1 flex items-center justify-between">
-        <button onClick={() => changeMonth(-1)} aria-label="Mois précédent" className="px-3 py-1">
+        <button onClick={() => changeMonth(-1)} aria-label={c.previousMonth} className="px-3 py-1">
           ←
         </button>
         <h2 className="font-semibold">
           {MONTHS[month]} {year}
         </h2>
-        <button onClick={() => changeMonth(1)} aria-label="Mois suivant" className="px-3 py-1">
+        <button onClick={() => changeMonth(1)} aria-label={c.nextMonth} className="px-3 py-1">
           →
         </button>
       </div>
       <p className="mb-4 text-center text-sm text-gray-500">
-        {monthCount} crise{monthCount > 1 ? "s" : ""} ce mois-ci
+        {plural(c.monthCount, monthCount)}
       </p>
 
       <div className="grid grid-cols-7 gap-1 text-center text-sm">
@@ -305,7 +305,7 @@ export default function SeizureCalendar({
               } ${selected === key ? "ring-2 ring-blue-500 ring-offset-1" : ""}`}
             >
               {day}
-              {count > 0 && <span aria-label={`${count} crise(s) notée(s)`}> ●</span>}
+              {count > 0 && <span aria-label={plural(c.dayCount, count)}> ●</span>}
             </button>
           );
         })}
@@ -313,31 +313,38 @@ export default function SeizureCalendar({
 
       {selected && (
         <div className="mt-4 space-y-2 text-sm">
-          {selectedSeizures.length === 0 && <p>Aucune crise notée ce jour-là.</p>}
+          {selectedSeizures.length === 0 && <p>{c.noSeizureThatDay}</p>}
 
           {selectedSeizures.map((s, i) => (
             <div key={s.id ?? i} className="flex items-start justify-between rounded border p-2">
               <div>
-                <p className="font-medium">{seizureTypeLabel(s.type)} à {s.time}</p>
-                <p className="text-gray-500">
-                  Durée : {durationLabel(s.durationSeconds)} · Déclencheurs : {formatTriggers(s.triggers)}
+                <p className="font-medium">
+                  {format(c.typeAt, { type: seizureTypeLabel(s.type, t.seizure), time: s.time })}
                 </p>
-                {s.notes && <p className="whitespace-pre-line text-gray-500">Notes : {s.notes}</p>}
+                <p className="text-gray-500">
+                  {format(c.details, {
+                    duration: durationLabel(s.durationSeconds, c.durationNotSpecified),
+                    triggers: formatTriggers(s.triggers, t.seizure),
+                  })}
+                </p>
+                {s.notes && (
+                  <p className="whitespace-pre-line text-gray-500">{format(c.notesValue, { notes: s.notes })}</p>
+                )}
               </div>
               <div className="flex shrink-0 gap-1">
                 <button
                   onClick={() => startEdit(s)}
-                  aria-label="Modifier cette crise"
+                  aria-label={c.editThis}
                   className="px-2 text-blue-700 hover:underline dark:text-blue-400"
                 >
-                  Modifier
+                  {t.common.edit}
                 </button>
                 <button
                   onClick={() => handleDelete(s)}
-                  aria-label="Supprimer cette crise"
+                  aria-label={c.deleteThis}
                   className="px-2 text-red-600 hover:underline"
                 >
-                  Supprimer
+                  {t.common.delete}
                 </button>
               </div>
             </div>
@@ -350,14 +357,14 @@ export default function SeizureCalendar({
               onClick={openAddForm}
               className="w-full rounded bg-blue-600 py-2 text-white hover:bg-blue-700"
             >
-              + Noter une crise
+              {c.addSeizure}
             </button>
           ) : (
             <div className="space-y-3 rounded border p-3">
-              <p className="font-medium">{editing ? "Modifier la crise" : "Nouvelle crise"}</p>
+              <p className="font-medium">{editing ? c.editTitle : c.newTitle}</p>
 
               <label className="block">
-                <span className="mb-1 block">Heure</span>
+                <span className="mb-1 block">{c.time}</span>
                 <input
                   type="time"
                   value={time}
@@ -367,26 +374,26 @@ export default function SeizureCalendar({
               </label>
 
               <label className="block">
-                <span className="mb-1 block">Type de crise</span>
+                <span className="mb-1 block">{c.type}</span>
                 <select
                   value={type}
                   onChange={(e) => setType(e.target.value as SeizureTypeCode)}
                   className="w-full rounded border bg-transparent p-2"
                 >
-                  {SEIZURE_TYPES.map((t) => (
-                    <option key={t} value={t} className="text-black">{SEIZURE_TYPE_LABELS[t]}</option>
+                  {SEIZURE_TYPES.map((code) => (
+                    <option key={code} value={code} className="text-black">{t.seizure.types[code]}</option>
                   ))}
                 </select>
               </label>
 
               <fieldset>
-                <legend className="mb-1">Durée (facultative)</legend>
+                <legend className="mb-1">{c.durationLegend}</legend>
                 <p id="duration-hint" className="mb-1 text-sm text-gray-500">
-                  Chiffres uniquement. Ex. 30 s : 0 min 30 s ; 1 min 30 : 1 min 30 s.
+                  {c.durationHint}
                 </p>
                 <div className="flex gap-2">
                   <label className="flex-1">
-                    <span className="mb-1 block">Minutes</span>
+                    <span className="mb-1 block">{c.minutes}</span>
                     <input
                       type="text"
                       inputMode="numeric"
@@ -400,7 +407,7 @@ export default function SeizureCalendar({
                     />
                   </label>
                   <label className="flex-1">
-                    <span className="mb-1 block">Secondes</span>
+                    <span className="mb-1 block">{c.seconds}</span>
                     <input
                       type="text"
                       inputMode="numeric"
@@ -417,27 +424,27 @@ export default function SeizureCalendar({
               </fieldset>
 
               <fieldset>
-                <legend className="mb-1">Déclencheurs possibles (facultatif)</legend>
+                <legend className="mb-1">{c.triggersLegend}</legend>
                 <p id="triggers-hint" className="mb-1 text-sm text-gray-500">
-                  Aucune case cochée : aucun déclencheur identifié.
+                  {c.triggersHint}
                 </p>
                 <div className="grid grid-cols-2 gap-1">
-                  {SEIZURE_TRIGGERS.map((t) => (
-                    <label key={t} className="flex items-center gap-2">
+                  {SEIZURE_TRIGGERS.map((code) => (
+                    <label key={code} className="flex items-center gap-2">
                       <input
                         type="checkbox"
-                        checked={triggers.includes(t)}
-                        onChange={(e) => toggleTrigger(t, e.target.checked)}
+                        checked={triggers.includes(code)}
+                        onChange={(e) => toggleTrigger(code, e.target.checked)}
                         aria-describedby="triggers-hint"
                       />
-                      {SEIZURE_TRIGGER_LABELS[t]}
+                      {t.seizure.triggers[code]}
                     </label>
                   ))}
                 </div>
               </fieldset>
 
               <label className="block">
-                <span className="mb-1 block">Notes (facultatives)</span>
+                <span className="mb-1 block">{c.notes}</span>
                 <textarea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
@@ -453,13 +460,13 @@ export default function SeizureCalendar({
                   disabled={saving}
                   className="flex-1 rounded bg-blue-600 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
                 >
-                  {saving ? "Enregistrement…" : "Enregistrer"}
+                  {saving ? t.common.saving : t.common.save}
                 </button>
                 <button
                   onClick={closeForm}
                   className="flex-1 rounded border py-2"
                 >
-                  Annuler
+                  {t.common.cancel}
                 </button>
               </div>
             </div>
@@ -469,25 +476,25 @@ export default function SeizureCalendar({
 
       {isPersonal && (
         <div className="mt-4 space-y-2 border-t pt-4 text-sm">
-          <p className="font-medium">Exporter pour mon médecin</p>
+          <p className="font-medium">{c.exportTitle}</p>
           <div className="flex gap-2">
             <select
               value={period}
               onChange={(e) => setPeriod(e.target.value as Period)}
-              aria-label="Période à exporter"
+              aria-label={c.exportPeriod}
               className="flex-1 rounded border bg-transparent p-2"
             >
-              <option value="month" className="text-black">Mois affiché</option>
-              <option value="3m" className="text-black">3 derniers mois</option>
-              <option value="6m" className="text-black">6 derniers mois</option>
-              <option value="all" className="text-black">Toutes les crises</option>
+              <option value="month" className="text-black">{c.periodMonth}</option>
+              <option value="3m" className="text-black">{c.period3m}</option>
+              <option value="6m" className="text-black">{c.period6m}</option>
+              <option value="all" className="text-black">{c.exportAll}</option>
             </select>
             <button
               onClick={handleExport}
               disabled={exporting}
               className="rounded border px-4 py-2 hover:bg-gray-200 disabled:opacity-50 dark:hover:bg-gray-800"
             >
-              {exporting ? "Création…" : "Exporter en PDF"}
+              {exporting ? c.exporting : c.exportButton}
             </button>
           </div>
           {exportError && <p role="alert" className="text-red-600">{exportError}</p>}
@@ -497,9 +504,9 @@ export default function SeizureCalendar({
       <Dialog
         open={toDelete !== null}
         onClose={() => setToDelete(null)}
-        title="Supprimer cette crise ?"
+        title={c.deleteTitle}
         size="sm"
-        closeLabel="Annuler la suppression"
+        closeLabel={c.deleteCancel}
         footer={
           <>
             <button
@@ -508,7 +515,7 @@ export default function SeizureCalendar({
               onClick={() => setToDelete(null)}
               className="rounded border border-zinc-300 px-4 py-2 text-sm hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
             >
-              Annuler
+              {t.common.cancel}
             </button>
             <button
               type="button"
@@ -516,23 +523,24 @@ export default function SeizureCalendar({
               disabled={deleting}
               className="rounded bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
             >
-              {deleting ? "Suppression…" : "Supprimer"}
+              {deleting ? t.common.deleting : t.common.delete}
             </button>
           </>
         }
       >
         {toDelete && (
           <p className="text-sm">
-            {seizureTypeLabel(toDelete.type)} du {formatDate(toDelete.date)} à {toDelete.time}. Cette action est
-            définitive.
+            {format(c.deleteText, {
+              type: seizureTypeLabel(toDelete.type, t.seizure),
+              date: formatDate(toDelete.date),
+              time: toDelete.time,
+            })}
           </p>
         )}
       </Dialog>
 
       <p className="mt-4 text-xs text-gray-500">
-        {isPersonal
-          ? "Tes crises sont enregistrées dans ton compte."
-          : "Exemple : ces données sont fictives et ne sont pas enregistrées."}
+        {isPersonal ? c.personalFooter : c.demoFooter}
       </p>
     </div>
   );

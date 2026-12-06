@@ -3,10 +3,12 @@
 import { useId, useState } from "react";
 import { changeMyPassword } from "@/features/account/actions";
 import { PASSWORD_MIN_LENGTH, validatePasswordChange } from "@/features/account/validate";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 
 const EMPTY = { currentPassword: "", newPassword: "", confirmPassword: "" };
 
 export default function ChangePasswordForm() {
+  const { t, format, error: translateError } = useI18n();
   const [fields, setFields] = useState(EMPTY);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -27,11 +29,11 @@ export default function ChangePasswordForm() {
     // Contrôles immédiats ; le serveur revalide et Better Auth vérifie l'ancien mot de passe
     const check = validatePasswordChange(fields);
     if (!check.ok) {
-      setError(check.error);
+      setError(translateError(check.error));
       return;
     }
     if (fields.newPassword !== fields.confirmPassword) {
-      setError("La confirmation ne correspond pas au nouveau mot de passe.");
+      setError(t.account.confirmMismatch);
       return;
     }
 
@@ -39,11 +41,11 @@ export default function ChangePasswordForm() {
     const result = await changeMyPassword(check.value);
     setLoading(false);
     if (!result.ok) {
-      setError(result.error);
+      setError(translateError(result.error));
       return;
     }
     setFields(EMPTY);
-    setMessage("Mot de passe modifié. Tes autres appareils ont été déconnectés.");
+    setMessage(t.account.passwordChanged);
   }
 
   const inputClass = "w-full rounded border bg-transparent p-2 sm:max-w-sm";
@@ -51,7 +53,7 @@ export default function ChangePasswordForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-3" noValidate>
       <label className="block text-sm">
-        <span className="mb-1 block font-medium">Mot de passe actuel</span>
+        <span className="mb-1 block font-medium">{t.account.currentPassword}</span>
         <input
           type="password"
           name="currentPassword"
@@ -64,7 +66,7 @@ export default function ChangePasswordForm() {
       </label>
       <div>
         <label className="block text-sm">
-          <span className="mb-1 block font-medium">Nouveau mot de passe</span>
+          <span className="mb-1 block font-medium">{t.account.newPassword}</span>
           <input
             type="password"
             name="newPassword"
@@ -79,11 +81,11 @@ export default function ChangePasswordForm() {
         </label>
         {/* Hors du label : l'indication décrit le champ sans faire partie de son nom */}
         <p id={hintId} className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-          Au moins {PASSWORD_MIN_LENGTH} caractères.
+          {format(t.account.passwordHint, { min: PASSWORD_MIN_LENGTH })}
         </p>
       </div>
       <label className="block text-sm">
-        <span className="mb-1 block font-medium">Confirmer le nouveau mot de passe</span>
+        <span className="mb-1 block font-medium">{t.account.confirmPassword}</span>
         <input
           type="password"
           name="confirmPassword"
@@ -99,7 +101,7 @@ export default function ChangePasswordForm() {
         disabled={loading}
         className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
       >
-        {loading ? "Modification…" : "Changer le mot de passe"}
+        {loading ? t.account.changingPassword : t.account.changePassword}
       </button>
       {message && <p role="status" className="text-sm text-green-700 dark:text-green-400">✓ {message}</p>}
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}

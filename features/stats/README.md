@@ -13,7 +13,7 @@ Cette feature calcule et affiche les statistiques personnelles de l'utilisateur 
 
 | Route | Fichier | Accès |
 | --- | --- | --- |
-| `/statistiques` | [`app/statistiques/page.tsx`](../../app/statistiques/page.tsx) | Privé. La page vérifie la session et charge uniquement les crises de l'utilisateur connecté. Elle affiche aussi l'invitation à contribuer aux statistiques globales tant qu'elle est sans réponse (`ConsentPrompt` de [`community-stats`](../community-stats/README.md)) et un lien vers `/statistiques-globales`. |
+| `/statistiques` | [`app/[locale]/statistiques/page.tsx`](../../app/[locale]/statistiques/page.tsx) | Privé. La page vérifie la session et charge uniquement les crises de l'utilisateur connecté. Elle affiche aussi l'invitation à contribuer aux statistiques globales tant qu'elle est sans réponse (`ConsentPrompt` de [`community-stats`](../community-stats/README.md)) et un lien vers `/statistiques-globales`. |
 
 ## Indicateurs calculés
 
@@ -28,6 +28,10 @@ Cette feature calcule et affiche les statistiques personnelles de l'utilisateur 
 `monthlyCounts` produit le nombre de crises par mois entre le premier et le dernier mois concernés, mois sans crise inclus. Il est aussi utilisé par l'export PDF du calendrier.
 
 Le paramètre `today` permet des calculs déterministes dans les tests.
+
+## Langue
+
+`computeStats(seizures, today, labels)` reçoit les libellés des types et déclencheurs (`t.seizure`), français par défaut. `StatsDashboard` est un Server Component qui lit la langue avec `getI18n()` : titres, pourcentages (`Intl.NumberFormat`) et noms de mois sont écrits dans la langue de la page.
 
 ## Accessibilité
 

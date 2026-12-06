@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 
 type DialogProps = {
   open: boolean;
@@ -31,8 +32,9 @@ export default function Dialog({
   children,
   footer,
   size = "md",
-  closeLabel = "Fermer",
+  closeLabel,
 }: DialogProps) {
+  const { t } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pressStartedOnBackdrop = useRef(false);
   const titleId = useId();
@@ -92,7 +94,7 @@ export default function Dialog({
             <button
               type="button"
               onClick={onClose}
-              aria-label={closeLabel}
+              aria-label={closeLabel ?? t.common.close}
               className="shrink-0 rounded-full border border-zinc-300 px-3 py-1 text-lg leading-none hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
             >
               <span aria-hidden="true">✕</span>

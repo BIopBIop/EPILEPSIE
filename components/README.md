@@ -13,7 +13,9 @@ components/
 │  ├─ UserMenu.tsx
 │  ├─ UserMenu.test.tsx
 │  ├─ Footer.tsx
-│  └─ EmergencyButton.tsx
+│  ├─ EmergencyButton.tsx
+│  ├─ LanguageSwitcher.tsx
+│  └─ LanguageSwitcher.test.tsx
 └─ ui/
    └─ Dialog.tsx
 ```
@@ -24,13 +26,14 @@ components/
 | --- | --- | --- |
 | [`layout/Navbar.tsx`](./layout/Navbar.tsx) | Navigation principale, liens publics et état de connexion. | Client Component |
 | [`layout/UserMenu.tsx`](./layout/UserMenu.tsx) | Menu déroulant ouvert par l'image de l'utilisateur connecté. | Client Component |
-| [`layout/Footer.tsx`](./layout/Footer.tsx) | Pied de page : copyright, bouton d'urgence et liens (À propos, Contact, Statistiques globales, Mentions légales, Confidentialité). | Server Component |
+| [`layout/Footer.tsx`](./layout/Footer.tsx) | Pied de page : copyright, sélecteur de langue, bouton d'urgence et liens (À propos, Contact, Statistiques globales, Mentions légales, Confidentialité). | Server Component |
+| [`layout/LanguageSwitcher.tsx`](./layout/LanguageSwitcher.tsx) | Sélecteur de langue (pied de page et gestion du compte) : appelle l'action `changeLanguage`, puis recharge la page dans la nouvelle langue. | Client Component |
 | [`layout/EmergencyButton.tsx`](./layout/EmergencyButton.tsx) | Lien vers `/urgence`, affiché au centre du footer. | Server Component |
 | [`ui/Dialog.tsx`](./ui/Dialog.tsx) | Fenêtre modale générique basée sur `<dialog>`. | Client Component |
 
 ## Utilisation
 
-Les composants de layout sont utilisés dans [`../app/layout.tsx`](../app/layout.tsx), ce qui les rend disponibles sur toutes les routes :
+Les composants de layout sont utilisés dans [`../app/[locale]/layout.tsx`](../app/[locale]/layout.tsx), ce qui les rend disponibles sur toutes les routes :
 
 ```tsx
 import Navbar from "@/components/layout/Navbar";
@@ -87,6 +90,10 @@ Utilisée par la confirmation de suppression d'une crise ([`calendar`](../featur
 ## Organisation des composants
 
 Ajouter un composant dans `components` lorsqu'il est partagé par plusieurs pages ou features et qu'il ne porte pas une logique métier spécifique. Les composants propres à une fonctionnalité vont dans la feature concernée sous [`../features/`](../features/) : par exemple `AuthForm` dans `auth`, `SeizureCalendar` dans `calendar`.
+
+## Langues
+
+Les textes des composants viennent des dictionnaires de [`../lib/i18n/`](../lib/i18n/README.md) : `useI18n()` dans un Client Component (`Navbar`, `UserMenu`, `Dialog`, `LanguageSwitcher`), `getI18n()` dans un Server Component (`Footer`, `EmergencyButton`). Sans fournisseur, `useI18n()` renvoie le français : les tests de composants n'ont rien à configurer. Le libellé par défaut du bouton de fermeture de `Dialog` est `t.common.close`.
 
 ## Conventions
 

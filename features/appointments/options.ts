@@ -39,6 +39,18 @@ export type ReminderValue = (typeof REMINDER_OPTIONS)[number]["value"];
 
 export const REMINDER_VALUES: string[] = REMINDER_OPTIONS.map((option) => option.value);
 
-export function reminderLabel(value: string): string {
-  return REMINDER_OPTIONS.find((option) => option.value === value)?.label ?? "Pas de rappel";
+// Libellés français des délais de rappel, repris par le dictionnaire français
+export const REMINDER_LABELS: Record<ReminderValue, string> = Object.fromEntries(
+  REMINDER_OPTIONS.map((option) => [option.value, option.label]),
+) as Record<ReminderValue, string>;
+
+// Libellé d'un délai de rappel dans une langue (t.appointments.reminders), français par défaut
+export function reminderLabel(value: string, labels: Record<ReminderValue, string> = REMINDER_LABELS): string {
+  return Object.hasOwn(labels, value) ? labels[value as ReminderValue] : labels.none;
+}
+
+// Le type d'un rendez-vous est enregistré par son libellé français ("Consultation médicale") :
+// il sert de clé. Une autre langue l'affiche avec sa traduction (t.appointments.types).
+export function appointmentTypeLabel(type: string, labels?: Record<string, string>): string {
+  return labels && Object.hasOwn(labels, type) ? labels[type] : type;
 }

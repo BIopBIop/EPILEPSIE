@@ -3,8 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { authClient } from "@/features/auth/auth-client";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 
 export default function ResetPasswordForm({ token }: { token: string }) {
+  const { t } = useI18n();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
@@ -19,7 +21,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
 
     setLoading(false);
     if (error) {
-      setError("Ce lien est invalide ou expiré. Refais une demande.");
+      setError(t.auth.resetLinkInvalid);
       return;
     }
     setDone(true);
@@ -28,18 +30,18 @@ export default function ResetPasswordForm({ token }: { token: string }) {
   if (done) {
     return (
       <div className="w-full max-w-sm space-y-4 rounded-xl border p-6">
-        <p role="status">Mot de passe modifié.</p>
-        <Link href="/connexion" className="underline">Se connecter</Link>
+        <p role="status">{t.auth.passwordChanged}</p>
+        <Link href="/connexion" className="underline">{t.auth.signInButton}</Link>
       </div>
     );
   }
 
   return (
     <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-4 rounded-xl border p-6">
-      <h1 className="text-2xl font-bold">Nouveau mot de passe</h1>
+      <h1 className="text-2xl font-bold">{t.auth.newPasswordTitle}</h1>
 
       <label className="block text-sm">
-        <span className="mb-1 block">Mot de passe (8 caractères minimum)</span>
+        <span className="mb-1 block">{t.auth.passwordLabel}</span>
         <input
           type="password"
           required
@@ -58,7 +60,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
         disabled={loading}
         className="w-full rounded bg-blue-600 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
       >
-        {loading ? "Patiente…" : "Enregistrer"}
+        {loading ? t.auth.pleaseWait : t.common.save}
       </button>
     </form>
   );

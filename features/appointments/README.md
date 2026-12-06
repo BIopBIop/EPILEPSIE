@@ -26,8 +26,8 @@ Elle ne constitue pas un dispositif médical. Aucune donnée n'est transmise aut
 
 | Route | Fichier | Accès |
 | --- | --- | --- |
-| `/rendez-vous` | [`app/rendez-vous/page.tsx`](../../app/rendez-vous/page.tsx) | Privé. La page vérifie la session, charge les rendez-vous et les crises (date, heure, type, déclencheurs) de l'utilisateur connecté. |
-| `/calendrier` | [`app/calendrier/page.tsx`](../../app/calendrier/page.tsx) | Affiche aussi les 3 prochains rendez-vous (tableau de bord). |
+| `/rendez-vous` | [`app/[locale]/rendez-vous/page.tsx`](../../app/[locale]/rendez-vous/page.tsx) | Privé. La page vérifie la session, charge les rendez-vous et les crises (date, heure, type, déclencheurs) de l'utilisateur connecté. |
+| `/calendrier` | [`app/[locale]/calendrier/page.tsx`](../../app/[locale]/calendrier/page.tsx) | Affiche aussi les 3 prochains rendez-vous (tableau de bord). |
 
 `/rendez-vous` est dans le `matcher` de [`proxy.ts`](../../proxy.ts) et accessible depuis la barre de navigation et le menu utilisateur.
 
@@ -63,6 +63,10 @@ Le bouton « Préparer la consultation » génère, dans le navigateur, un réca
 - questions préparées par l'utilisateur.
 
 Le texte peut être modifié puis copié. Il n'est ni enregistré ni envoyé. Les changements de traitement et prises oubliées n'y sont pas encore repris : le récapitulatif renvoie vers la page « Mes traitements » (feature `medications`).
+
+## Langue
+
+Le type de rendez-vous reste enregistré avec son libellé français (`Neurologue`, `IRM`…) : c'est la valeur stockée. À l'affichage, `appointmentTypeLabel(type, t.appointments.types)` le traduit ; une valeur inconnue s'affiche telle quelle. Les délais de rappel, les dates (`formatDateKey`) et le récapitulatif de consultation (`buildConsultationRecap({ …, i18n })`) suivent la langue de la page. Le récapitulatif copié est donc dans la langue choisie.
 
 ## Hors périmètre (issues séparées)
 

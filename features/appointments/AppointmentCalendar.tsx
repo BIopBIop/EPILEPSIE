@@ -4,17 +4,18 @@ import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import { addAppointment, deleteAppointment, updateAppointment } from "@/features/appointments/actions";
 import AppointmentForm from "@/features/appointments/AppointmentForm";
-import { APPOINTMENT_TYPES, appointmentTypeOption, reminderLabel } from "@/features/appointments/options";
+import {
+  APPOINTMENT_TYPES,
+  appointmentTypeLabel,
+  appointmentTypeOption,
+  reminderLabel,
+} from "@/features/appointments/options";
 import { buildConsultationRecap } from "@/features/appointments/recap";
 import type { AppointmentInput } from "@/features/appointments/schemas";
-import { formatDate, isUpcoming, sortKey } from "@/features/appointments/time";
+import { isUpcoming, sortKey } from "@/features/appointments/time";
 import type { Appointment, LocalNow, RecapSeizure } from "@/features/appointments/types";
-
-const MONTHS = [
-  "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
-  "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre",
-];
-const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+import { useI18n } from "@/lib/i18n/I18nProvider";
+import { formatDateKey, monthNames, weekdayNamesShort } from "@/lib/i18n/dates";
 
 type Props = {
   initialAppointments: Appointment[];
@@ -51,6 +52,13 @@ function toInput(appointment: Appointment): AppointmentInput {
 const byDate = (a: Appointment, b: Appointment) => sortKey(a).localeCompare(sortKey(b));
 
 export default function AppointmentCalendar({ initialAppointments, seizures, now }: Props) {
+  const i18n = useI18n();
+  const { t, intlLocale, format, plural, error: translateError } = i18n;
+  const ap = t.appointments;
+  const MONTHS = monthNames(intlLocale);
+  const DAYS = weekdayNamesShort(intlLocale);
+  const formatDate = (key: string) => formatDateKey(key, intlLocale);
+  const typeLabel = (type: string) => appointmentTypeLabel(type, ap.types);
   const [appointments, setAppointments] = useState<Appointment[]>(initialAppointments);
   const [year, setYear] = useState(Number(now.date.slice(0, 4)));
   const [month, setMonth] = useState(Number(now.date.slice(5, 7)) - 1);
@@ -83,11 +91,11 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
     if (form.mode === "edit") {
       const target = form.appointment;
       const result = await updateAppointment(target.id, input);
-      if (!result.ok) return result.error.message;
+      if (!result.ok) return translateError(result.error.message);
       setAppointments((prev) => prev.map((a) => (a.id === target.id ? result.data : a)));
     } else {
       const result = await addAppointment(input);
-      if (!result.ok) return result.error.message;
+      if (!result.ok) return translateError(result.error.message);
       setAppointments((prev) => [...prev, result.data]);
     }
     setSelected(input.date);
@@ -102,11 +110,11 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
     setDeleteError("");
     try {
       const result = await deleteAppointment(target.id);
-      if (!result.ok) return setDeleteError(result.error.message);
+      if (!result.ok) return setDeleteError(translateError(result.error.message));
       setAppointments((prev) => prev.filter((a) => a.id !== target.id));
       setToDelete(null);
     } catch {
-      setDeleteError("Impossible de supprimer le rendez-vous. Réessaie.");
+      setDeleteError(ap.deleteError);
     } finally {
       setDeleting(false);
     }
@@ -116,7 +124,7 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
     setCopyStatus("");
     setRecap({
       appointment,
-      text: buildConsultationRecap({ appointment, appointments, seizures, now }),
+      text: buildConsultationRecap({ appointment, appointments, seizures, now, i18n }),
     });
   }
 
@@ -124,48 +132,50 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
     if (!recap) return;
     try {
       await navigator.clipboard.writeText(recap.text);
-      setCopyStatus("Récapitulatif copié.");
+      setCopyStatus(ap.copied);
     } catch {
-      setCopyStatus("Copie impossible : sélectionne le texte et copie-le manuellement.");
+      setCopyStatus(ap.copyFailed);
     }
   }
 
   function renderCard(a: Appointment) {
     const option = appointmentTypeOption(a.type);
-    const label = `${a.type} du ${formatDate(a.date)} à ${a.time}`;
+    const label = format(ap.cardLabel, { type: typeLabel(a.type), date: formatDate(a.date), time: a.time });
     return (
       <li key={a.id} className={`rounded border border-l-4 p-3 text-sm ${option.accent}`}>
         <p className="font-medium">
           <span aria-hidden="true">{option.icon} </span>
-          {a.type} · {formatDate(a.date)} à {a.time}
+          {format(ap.cardTitle, { type: typeLabel(a.type), date: formatDate(a.date), time: a.time })}
         </p>
         {a.professional && <p>{a.professional}</p>}
         {a.address && <p className="text-zinc-600 dark:text-zinc-400">{a.address}</p>}
         {a.description && <p className="mt-1">{a.description}</p>}
-        {a.notes && <p className="mt-1 whitespace-pre-line"><span className="font-medium">Notes : </span>{a.notes}</p>}
-        {a.questions && <p className="mt-1 whitespace-pre-line"><span className="font-medium">Questions : </span>{a.questions}</p>}
+        {a.notes && <p className="mt-1 whitespace-pre-line"><span className="font-medium">{ap.notesPrefix}</span>{a.notes}</p>}
+        {a.questions && <p className="mt-1 whitespace-pre-line"><span className="font-medium">{ap.questionsPrefix}</span>{a.questions}</p>}
         {a.observations && (
-          <p className="mt-1 whitespace-pre-line"><span className="font-medium">Observations : </span>{a.observations}</p>
+          <p className="mt-1 whitespace-pre-line"><span className="font-medium">{ap.observationsPrefix}</span>{a.observations}</p>
         )}
         {isUpcoming(a, now) && (
-          <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">Rappel : {reminderLabel(a.reminder)}</p>
+          <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+            {format(ap.reminderValue, { reminder: reminderLabel(a.reminder, ap.reminders) })}
+          </p>
         )}
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
           <button
             type="button"
             onClick={() => setForm({ mode: "edit", appointment: a })}
-            aria-label={`Modifier le rendez-vous ${label}`}
+            aria-label={format(ap.editLabel, { label })}
             className="text-blue-700 hover:underline dark:text-blue-400"
           >
-            Modifier
+            {t.common.edit}
           </button>
           <button
             type="button"
             onClick={() => openRecap(a)}
-            aria-label={`Préparer la consultation ${label}`}
+            aria-label={format(ap.prepareLabel, { label })}
             className="text-blue-700 hover:underline dark:text-blue-400"
           >
-            Préparer la consultation
+            {ap.prepare}
           </button>
           <button
             type="button"
@@ -173,10 +183,10 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
               setDeleteError("");
               setToDelete(a);
             }}
-            aria-label={`Supprimer le rendez-vous ${label}`}
+            aria-label={format(ap.deleteLabel, { label })}
             className="text-red-600 hover:underline"
           >
-            Supprimer
+            {t.common.delete}
           </button>
         </div>
       </li>
@@ -189,11 +199,11 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
     <div className="grid w-full max-w-5xl gap-8 lg:grid-cols-[minmax(0,28rem)_1fr]">
       <div className="rounded-xl border p-4">
         <div className="mb-3 flex items-center justify-between">
-          <button type="button" onClick={() => changeMonth(-1)} aria-label="Mois précédent" className="px-3 py-1">
+          <button type="button" onClick={() => changeMonth(-1)} aria-label={t.calendar.previousMonth} className="px-3 py-1">
             ←
           </button>
           <h2 className="font-semibold">{MONTHS[month]} {year}</h2>
-          <button type="button" onClick={() => changeMonth(1)} aria-label="Mois suivant" className="px-3 py-1">
+          <button type="button" onClick={() => changeMonth(1)} aria-label={t.calendar.nextMonth} className="px-3 py-1">
             →
           </button>
         </div>
@@ -209,10 +219,9 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
             const key = toKey(day);
             const list = on(key);
             const future = key >= now.date;
+            const dayName = format(ap.dayName, { day, month: MONTHS[month] });
             const name =
-              list.length > 0
-                ? `${day} ${MONTHS[month]} : ${list.length} rendez-vous`
-                : `${day} ${MONTHS[month]}`;
+              list.length > 0 ? format(ap.dayWithCount, { day: dayName, count: plural(ap.count, list.length) }) : dayName;
             return (
               <button
                 key={key}
@@ -240,14 +249,14 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
           })}
         </div>
         <p className="mt-3 text-xs text-zinc-600 dark:text-zinc-400">
-          Jours en bleu : rendez-vous à venir. Jours en gris : rendez-vous passés. Une icône indique le type.
+          {ap.legend}
         </p>
 
         {selected && (
           <div className="mt-4 space-y-2 border-t pt-4">
-            <h3 className="font-medium">Le {formatDate(selected)}</h3>
+            <h3 className="font-medium">{format(ap.onDate, { date: formatDate(selected) })}</h3>
             {selectedAppointments.length === 0 ? (
-              <p className="text-sm">Aucun rendez-vous ce jour-là.</p>
+              <p className="text-sm">{ap.noneThatDay}</p>
             ) : (
               <ul className="space-y-2">{selectedAppointments.map(renderCard)}</ul>
             )}
@@ -256,7 +265,7 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
               onClick={() => setForm({ mode: "add", date: selected })}
               className="w-full rounded bg-blue-600 py-2 text-sm text-white hover:bg-blue-700"
             >
-              + Ajouter un rendez-vous ce jour
+              {ap.addThatDay}
             </button>
           </div>
         )}
@@ -268,22 +277,22 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
           onClick={() => setForm({ mode: "add", date: selected ?? now.date })}
           className="rounded bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700"
         >
-          + Nouveau rendez-vous
+          {ap.addNew}
         </button>
 
         <section aria-labelledby="rdv-a-venir" className="space-y-3">
-          <h2 id="rdv-a-venir" className="text-xl font-semibold">À venir ({upcoming.length})</h2>
+          <h2 id="rdv-a-venir" className="text-xl font-semibold">{format(ap.upcomingTitle, { count: upcoming.length })}</h2>
           {upcoming.length === 0 ? (
-            <p className="text-sm">Aucun rendez-vous à venir.</p>
+            <p className="text-sm">{ap.noUpcoming}</p>
           ) : (
             <ul className="space-y-2">{upcoming.map(renderCard)}</ul>
           )}
         </section>
 
         <section aria-labelledby="rdv-historique" className="space-y-3">
-          <h2 id="rdv-historique" className="text-xl font-semibold">Historique ({past.length})</h2>
+          <h2 id="rdv-historique" className="text-xl font-semibold">{format(ap.historyTitle, { count: past.length })}</h2>
           {past.length === 0 ? (
-            <p className="text-sm">Aucun rendez-vous passé.</p>
+            <p className="text-sm">{ap.noPast}</p>
           ) : (
             <ul className="space-y-2">{past.map(renderCard)}</ul>
           )}
@@ -293,8 +302,8 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
       <Dialog
         open={form !== null}
         onClose={() => setForm(null)}
-        title={form?.mode === "edit" ? "Modifier le rendez-vous" : "Nouveau rendez-vous"}
-        closeLabel="Fermer le formulaire"
+        title={form?.mode === "edit" ? ap.editTitle : ap.newTitle}
+        closeLabel={ap.closeForm}
       >
         {form && (
           <AppointmentForm
@@ -302,7 +311,7 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
             key={form.mode === "edit" ? form.appointment.id : `add-${form.date}`}
             initial={form.mode === "edit" ? toInput(form.appointment) : emptyInput(form.date)}
             showObservations={form.mode === "edit"}
-            submitLabel={form.mode === "edit" ? "Enregistrer les modifications" : "Ajouter le rendez-vous"}
+            submitLabel={form.mode === "edit" ? ap.saveChanges : ap.addSubmit}
             onSubmit={handleSubmit}
             onCancel={() => setForm(null)}
           />
@@ -312,9 +321,9 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
       <Dialog
         open={toDelete !== null}
         onClose={() => setToDelete(null)}
-        title="Supprimer ce rendez-vous ?"
+        title={ap.deleteTitle}
         size="sm"
-        closeLabel="Annuler la suppression"
+        closeLabel={t.calendar.deleteCancel}
         footer={
           <>
             <button
@@ -323,7 +332,7 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
               onClick={() => setToDelete(null)}
               className="rounded border border-zinc-300 px-4 py-2 text-sm hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
             >
-              Annuler
+              {t.common.cancel}
             </button>
             <button
               type="button"
@@ -331,14 +340,14 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
               disabled={deleting}
               className="rounded bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
             >
-              {deleting ? "Suppression…" : "Supprimer"}
+              {deleting ? t.common.deleting : t.common.delete}
             </button>
           </>
         }
       >
         {toDelete && (
           <p className="text-sm">
-            {toDelete.type} du {formatDate(toDelete.date)} à {toDelete.time}. Cette action est définitive.
+            {format(ap.deleteText, { type: typeLabel(toDelete.type), date: formatDate(toDelete.date), time: toDelete.time })}
           </p>
         )}
         {deleteError && <p role="alert" className="text-sm text-red-600">{deleteError}</p>}
@@ -347,9 +356,13 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
       <Dialog
         open={recap !== null}
         onClose={() => setRecap(null)}
-        title="Préparer la consultation"
-        eyebrow={recap ? `${recap.appointment.type} du ${formatDate(recap.appointment.date)}` : undefined}
-        closeLabel="Fermer le récapitulatif"
+        title={ap.prepare}
+        eyebrow={
+          recap
+            ? format(ap.recapEyebrow, { type: typeLabel(recap.appointment.type), date: formatDate(recap.appointment.date) })
+            : undefined
+        }
+        closeLabel={ap.closeRecap}
         footer={
           <>
             <button
@@ -357,14 +370,14 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
               onClick={copyRecap}
               className="rounded bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700"
             >
-              Copier le texte
+              {ap.copy}
             </button>
             <button
               type="button"
               onClick={() => setRecap(null)}
               className="rounded border border-zinc-300 px-4 py-2 text-sm hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
             >
-              Fermer
+              {t.common.close}
             </button>
           </>
         }
@@ -372,7 +385,7 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
         {recap && (
           <>
             <label className="block text-sm">
-              <span className="mb-1 block font-medium">Récapitulatif modifiable</span>
+              <span className="mb-1 block font-medium">{ap.recapLabel}</span>
               <textarea
                 data-autofocus
                 rows={14}
@@ -382,8 +395,7 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
               />
             </label>
             <p className="text-xs text-zinc-600 dark:text-zinc-400">
-              Généré à partir de tes crises enregistrées. Relis-le et modifie-le avant de t&apos;en servir :
-              il n&apos;est ni enregistré ni envoyé à qui que ce soit, et ne remplace pas un avis médical.
+              {ap.recapHelp}
             </p>
             {copyStatus && <p role="status" className="text-sm">{copyStatus}</p>}
           </>

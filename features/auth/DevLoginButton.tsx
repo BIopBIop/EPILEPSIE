@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { devLogin } from "@/features/auth/dev-login";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 
 export default function DevLoginButton() {
+  const { t } = useI18n();
   const [loading, setLoading] = useState(false);
 
   async function handleClick() {
@@ -25,7 +27,7 @@ export default function DevLoginButton() {
       disabled={loading}
       className="w-full rounded border border-dashed border-amber-500 py-2 text-sm text-amber-600 hover:bg-amber-50 disabled:opacity-50 dark:hover:bg-amber-950"
     >
-      {loading ? "Connexion…" : "🛠 Connexion de développement"}
+      {loading ? t.auth.devLoginPending : t.auth.devLogin}
     </button>
   );
 }
