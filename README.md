@@ -167,7 +167,12 @@ Le workflow [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) s'exécute 
 2. **Tests d'intégration et E2E** : sur la base Neon de test (secret `DATABASE_URL_TEST`), une exécution à la fois. Les migrations y sont d'abord appliquées (`prisma migrate deploy`), par l'URL directe (sans `-pooler`) : à travers le pooler, le verrou de migration de Prisma peut rester bloqué. Ignoré pour les PR venant d'un fork.
 3. **Audit des dépendances** : `pnpm audit --prod`, non bloquant.
 
-[Dependabot](./.github/dependabot.yml) propose les mises à jour de dépendances.
+[Dependabot](./.github/dependabot.yml) propose les mises à jour de dépendances chaque lundi matin, avec des titres au format `ci: …` et les labels `dependencies` et `area: infrastructure` :
+
+- **npm** : toutes les mises à jour mineures et correctives dans une seule PR (groupe `mineures-et-correctifs`), chaque version majeure dans sa propre PR ; la majeure de `@types/node` se change à la main, avec la version de Node ;
+- **GitHub Actions** : toutes les actions dans une seule PR (groupe `actions-github`).
+
+Les PR de Dependabot n'ont pas accès aux secrets Actions : le secret `DATABASE_URL_TEST` doit aussi exister dans **Settings → Secrets and variables → Dependabot**, sinon le job `Tests integration et e2e` échoue sur leurs PR (voir [`docs/GOUVERNANCE.md`](./docs/GOUVERNANCE.md)).
 
 ## Workflow Git
 
