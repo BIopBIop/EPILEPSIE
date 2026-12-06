@@ -8,6 +8,70 @@ Application web de suivi des crises d'épilepsie. Elle permet de consulter un ca
 
 **Vous souhaitez contribuer ?** Le projet est open source et accueille les contributions : commencez par [`CONTRIBUTING.md`](./CONTRIBUTING.md) et les issues [`good first issue`](https://github.com/BIopBIop/EPILEPSIE/labels/good%20first%20issue). Pour une faille de sécurité, suivez [`SECURITY.md`](./SECURITY.md).
 
+## Démarrage rapide
+
+Il faut seulement **Node.js 22**, **Git** et **[Docker](https://docs.docker.com/get-docker/) démarré** (Docker Desktop sous Windows et macOS). Aucun compte Neon, aucun secret à renseigner : la base PostgreSQL tourne dans Docker avec des données fictives.
+
+Le premier bloc réinstalle pnpm à la version exacte du projet (**11.29.0**), que pnpm soit déjà installé ou non. Sans cela, une autre version tente de basculer seule au premier `pnpm install`, et cette bascule échoue parfois (« Failed to switch pnpm to v11.29.0 »). Les commandes de retrait ne provoquent pas d'erreur si pnpm est absent.
+
+**Windows (PowerShell) :**
+
+```powershell
+corepack disable pnpm 2>$null
+npm uninstall -g pnpm
+Remove-Item -Recurse -Force "$env:LOCALAPPDATA\pnpm" -ErrorAction SilentlyContinue
+npm install -g pnpm@11.29.0
+```
+
+Fermer et rouvrir le terminal, puis :
+
+```powershell
+pnpm --version
+git clone https://github.com/BIopBIop/EPILEPSIE.git
+cd EPILEPSIE
+pnpm install
+cp .env.development.example .env
+cp .env.test.example .env.test
+pnpm db:up
+pnpm db:setup
+pnpm dev
+```
+
+**macOS / Linux :**
+
+```bash
+corepack disable pnpm 2>/dev/null
+npm uninstall -g pnpm
+rm -rf ~/.local/share/pnpm ~/Library/pnpm
+npm install -g pnpm@11.29.0
+```
+
+Fermer et rouvrir le terminal, puis :
+
+```bash
+pnpm --version
+git clone https://github.com/BIopBIop/EPILEPSIE.git
+cd EPILEPSIE
+pnpm install
+cp .env.development.example .env
+cp .env.test.example .env.test
+pnpm db:up
+pnpm db:setup
+pnpm dev
+```
+
+`pnpm --version` doit afficher `11.29.0`. Sous macOS/Linux, préfixer `npm install -g` par `sudo` si npm le demande.
+
+Ouvrir ensuite [http://localhost:3000/connexion](http://localhost:3000/connexion) et cliquer sur « Connexion de développement » (ou saisir `dev@example.com` / `dev-password-local-only`). Le calendrier, les statistiques, les rendez-vous et les traitements contiennent déjà des données **fictives** des six derniers mois.
+
+En cas de problème :
+
+- `pnpm --version` n'affiche pas `11.29.0` : un ancien pnpm passe avant dans le `PATH`. `where.exe pnpm` (Windows) ou `which -a pnpm` (macOS/Linux) indique son emplacement, à supprimer. Si pnpm avait été installé avec Homebrew : `brew uninstall pnpm`.
+- Le premier `pnpm install` est plus long : le cache de pnpm a été vidé, toutes les dépendances sont retéléchargées.
+- `pnpm db:up` échoue : vérifier que Docker Desktop est lancé, ou que le port 5432 n'est pas déjà pris (voir [Démarrage local](#démarrage-local-sans-compte-neon)).
+
+Le détail de chaque commande, les emails en développement et l'utilisation d'une base Neon sont décrits dans [Démarrage local](#démarrage-local-sans-compte-neon).
+
 ## Fonctionnalités
 
 ### Suivi personnel (compte requis)
@@ -60,7 +124,7 @@ Application web de suivi des crises d'épilepsie. Elle permet de consulter un ca
 ## Prérequis
 
 - Node.js 22 ou version compatible avec Next.js 16.
-- pnpm 11 : la version exacte (11.29.0) est fixée par le champ `packageManager` de `package.json`, et pnpm bascule automatiquement dessus. Si pnpm n'est pas installé : `npm install -g pnpm` (ou `corepack enable pnpm` avec Node.js 22). pnpm est le seul gestionnaire de paquets du projet : ne pas lancer `npm install`, qui recréerait un `package-lock.json`.
+- pnpm 11.29.0 exactement (version fixée par le champ `packageManager` de `package.json`). L'installer comme indiqué dans le [Démarrage rapide](#démarrage-rapide), même si pnpm est déjà présent. pnpm est le seul gestionnaire de paquets du projet : ne pas lancer `npm install`, qui recréerait un `package-lock.json`.
 - [Docker](https://docs.docker.com/get-docker/) (Docker Desktop sous Windows et macOS) pour la base PostgreSQL locale. Aucun compte Neon n'est nécessaire pour développer.
 - Pour la production uniquement : un projet PostgreSQL, recommandé avec [Neon](https://neon.tech/), et un compte [Resend](https://resend.com/) pour envoyer de vrais emails.
 - Git pour récupérer le projet et versionner les migrations.
@@ -74,20 +138,7 @@ pnpm --version
 
 ## Démarrage local (sans compte Neon)
 
-De `git clone` à l'application fonctionnelle, avec une base PostgreSQL dans Docker et des données fictives. Docker doit être démarré.
-
-```bash
-git clone https://github.com/BIopBIop/EPILEPSIE.git
-cd EPILEPSIE
-pnpm install                                   # dépendances + client Prisma (postinstall)
-cp .env.development.example .env               # configuration locale, rien à remplir
-cp .env.test.example .env.test                 # base de test locale
-pnpm db:up                                     # PostgreSQL 17 dans Docker (compose.dev.yaml)
-pnpm db:setup                                  # migrations (dev + test) et données fictives
-pnpm dev
-```
-
-Ouvrir [http://localhost:3000/connexion](http://localhost:3000/connexion), puis cliquer sur « Connexion de développement » ou saisir `dev@example.com` / `dev-password-local-only`. Le calendrier, les statistiques, les rendez-vous et les traitements contiennent déjà des données **fictives** des six derniers mois.
+Les commandes à lancer, de l'installation de pnpm à `pnpm dev`, sont regroupées dans le [Démarrage rapide](#démarrage-rapide) en haut de ce fichier. Cette section détaille ce que fait chacune.
 
 | Étape | Ce qu'elle fait |
 | --- | --- |
@@ -96,7 +147,7 @@ Ouvrir [http://localhost:3000/connexion](http://localhost:3000/connexion), puis 
 | `pnpm db:seed` | Recrée seulement les données fictives du compte de développement (crises, rendez-vous, traitements). |
 | `pnpm db:down` | Arrête la base ; les données sont conservées. Pour repartir de zéro : `docker compose -f compose.dev.yaml down -v`, puis `pnpm db:up` et `pnpm db:setup`. |
 
-Si le port 5432 est déjà pris (un PostgreSQL installé sur la machine) : `POSTGRES_PORT=5433 pnpm db:up`, puis remplacer `5432` par `5433` dans `.env` et `.env.test`.
+Si le port 5432 est déjà pris (un PostgreSQL installé sur la machine) : `POSTGRES_PORT=5433 pnpm db:up` (PowerShell : `$env:POSTGRES_PORT=5433; pnpm db:up`), puis remplacer `5432` par `5433` dans `.env` et `.env.test`.
 
 ### Pilote de base de données
 

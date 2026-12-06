@@ -57,7 +57,7 @@ Prérequis : Node.js 22, pnpm 11 (version exacte fixée par `packageManager` dan
    git remote add upstream https://github.com/BIopBIop/EPILEPSIE.git
    ```
 
-2. Installez les dépendances (le client Prisma est généré automatiquement) :
+2. Installez pnpm 11.29.0 en retirant d'abord toute version existante, avec les commandes de l'étape 1 du [Démarrage rapide du README](./README.md#démarrage-rapide). Rouvrez le terminal et vérifiez que `pnpm --version` affiche `11.29.0`. Installez ensuite les dépendances (le client Prisma est généré automatiquement) :
 
    ```bash
    pnpm install
