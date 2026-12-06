@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { cardClasses, Panel } from "@/components/ui/Card";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Dialog from "@/components/ui/Dialog";
+import EmptyState from "@/components/ui/EmptyState";
+import { labelClasses, Textarea } from "@/components/ui/Field";
+import MonthCalendar from "@/components/ui/MonthCalendar";
+import { cn } from "@/components/ui/cn";
 import { addAppointment, deleteAppointment, updateAppointment } from "@/features/appointments/actions";
 import AppointmentForm from "@/features/appointments/AppointmentForm";
 import {
@@ -15,7 +22,7 @@ import type { AppointmentInput } from "@/features/appointments/schemas";
 import { isUpcoming, sortKey } from "@/features/appointments/time";
 import type { Appointment, LocalNow, RecapSeizure } from "@/features/appointments/types";
 import { useI18n } from "@/lib/i18n/I18nProvider";
-import { formatDateKey, monthNames, weekdayNamesShort } from "@/lib/i18n/dates";
+import { formatDateKey, monthNames } from "@/lib/i18n/dates";
 
 type Props = {
   initialAppointments: Appointment[];
@@ -56,7 +63,6 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
   const { t, intlLocale, format, plural, error: translateError } = i18n;
   const ap = t.appointments;
   const MONTHS = monthNames(intlLocale);
-  const DAYS = weekdayNamesShort(intlLocale);
   const formatDate = (key: string) => formatDateKey(key, intlLocale);
   const typeLabel = (type: string) => appointmentTypeLabel(type, ap.types);
   const [appointments, setAppointments] = useState<Appointment[]>(initialAppointments);
@@ -70,10 +76,6 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
   const [recap, setRecap] = useState<{ appointment: Appointment; text: string } | null>(null);
   const [copyStatus, setCopyStatus] = useState("");
 
-  const offset = (new Date(year, month, 1).getDay() + 6) % 7; // lundi = 0
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const toKey = (day: number) =>
-    `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   const on = (key: string) => appointments.filter((a) => a.date === key).sort(byDate);
 
   const upcoming = appointments.filter((a) => isUpcoming(a, now)).sort(byDate);
@@ -142,52 +144,58 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
     const option = appointmentTypeOption(a.type);
     const label = format(ap.cardLabel, { type: typeLabel(a.type), date: formatDate(a.date), time: a.time });
     return (
-      <li key={a.id} className={`rounded border border-l-4 p-3 text-sm ${option.accent}`}>
-        <p className="font-medium">
+      <li key={a.id} className={cn("rounded-xl border border-l-4 border-line bg-surface p-4 text-sm", option.accent)}>
+        <p className="font-semibold text-ink">
           <span aria-hidden="true">{option.icon} </span>
           {format(ap.cardTitle, { type: typeLabel(a.type), date: formatDate(a.date), time: a.time })}
         </p>
-        {a.professional && <p>{a.professional}</p>}
-        {a.address && <p className="text-zinc-600 dark:text-zinc-400">{a.address}</p>}
-        {a.description && <p className="mt-1">{a.description}</p>}
-        {a.notes && <p className="mt-1 whitespace-pre-line"><span className="font-medium">{ap.notesPrefix}</span>{a.notes}</p>}
-        {a.questions && <p className="mt-1 whitespace-pre-line"><span className="font-medium">{ap.questionsPrefix}</span>{a.questions}</p>}
-        {a.observations && (
-          <p className="mt-1 whitespace-pre-line"><span className="font-medium">{ap.observationsPrefix}</span>{a.observations}</p>
-        )}
-        {isUpcoming(a, now) && (
-          <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-            {format(ap.reminderValue, { reminder: reminderLabel(a.reminder, ap.reminders) })}
-          </p>
-        )}
-        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-          <button
-            type="button"
+        <div className="mt-1 space-y-1 text-ink-muted">
+          {a.professional && <p className="text-ink">{a.professional}</p>}
+          {a.address && <p>{a.address}</p>}
+          {a.description && <p>{a.description}</p>}
+          {a.notes && <p className="whitespace-pre-line"><span className="font-medium text-ink">{ap.notesPrefix}</span>{a.notes}</p>}
+          {a.questions && <p className="whitespace-pre-line"><span className="font-medium text-ink">{ap.questionsPrefix}</span>{a.questions}</p>}
+          {a.observations && (
+            <p className="whitespace-pre-line"><span className="font-medium text-ink">{ap.observationsPrefix}</span>{a.observations}</p>
+          )}
+          {isUpcoming(a, now) && (
+            <p className="text-xs text-ink-subtle">
+              {format(ap.reminderValue, { reminder: reminderLabel(a.reminder, ap.reminders) })}
+            </p>
+          )}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            icon="pencil"
             onClick={() => setForm({ mode: "edit", appointment: a })}
             aria-label={format(ap.editLabel, { label })}
-            className="text-blue-700 hover:underline dark:text-blue-400"
           >
             {t.common.edit}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon="copy"
             onClick={() => openRecap(a)}
             aria-label={format(ap.prepareLabel, { label })}
-            className="text-blue-700 hover:underline dark:text-blue-400"
           >
             {ap.prepare}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon="trash"
             onClick={() => {
               setDeleteError("");
               setToDelete(a);
             }}
             aria-label={format(ap.deleteLabel, { label })}
-            className="text-red-600 hover:underline dark:text-red-400"
+            className="text-danger-text hover:text-danger-text"
           >
             {t.common.delete}
-          </button>
+          </Button>
         </div>
       </li>
     );
@@ -195,108 +203,68 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
 
   const selectedAppointments = selected ? on(selected) : [];
 
-  return (
-    <div className="grid w-full max-w-5xl gap-8 lg:grid-cols-[minmax(0,28rem)_1fr]">
-      <div className="rounded-xl border p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <button type="button" onClick={() => changeMonth(-1)} aria-label={t.calendar.previousMonth} className="px-3 py-1">
-            ←
-          </button>
-          <h2 className="font-semibold">{MONTHS[month]} {year}</h2>
-          <button type="button" onClick={() => changeMonth(1)} aria-label={t.calendar.nextMonth} className="px-3 py-1">
-            →
-          </button>
-        </div>
+  // Nom accessible et contour d'un jour : violet pour un rendez-vous à venir, gris s'il est passé
+  function dayInfo(key: string) {
+    const list = on(key);
+    const [, m, d] = key.split("-").map(Number);
+    const dayName = format(ap.dayName, { day: d, month: MONTHS[m - 1] });
+    if (list.length === 0) return { label: dayName };
+    return {
+      label: format(ap.dayWithCount, { day: dayName, count: plural(ap.count, list.length) }),
+      outline: key >= now.date ? ("brand" as const) : ("muted" as const),
+    };
+  }
 
-        <div className="grid grid-cols-7 gap-1 text-center text-sm">
-          {DAYS.map((d) => (
-            <div key={d} className="font-medium text-zinc-500 dark:text-zinc-400">{d}</div>
-          ))}
-          {Array.from({ length: offset }).map((_, i) => (
-            <div key={`empty-${i}`} />
-          ))}
-          {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((day) => {
-            const key = toKey(day);
-            const list = on(key);
-            const future = key >= now.date;
-            const dayName = format(ap.dayName, { day, month: MONTHS[month] });
-            const name =
-              list.length > 0 ? format(ap.dayWithCount, { day: dayName, count: plural(ap.count, list.length) }) : dayName;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setSelected(key)}
-                aria-label={name}
-                aria-pressed={selected === key}
-                className={`flex min-h-12 flex-col items-center rounded py-1 ${
-                  list.length > 0
-                    ? future
-                      ? "bg-blue-100 font-semibold dark:bg-blue-950"
-                      : "bg-zinc-200 font-semibold dark:bg-zinc-800"
-                    : "hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                } ${key === now.date ? "underline" : ""} ${selected === key ? "ring-2 ring-blue-500 ring-offset-1" : ""}`}
-              >
-                {day}
-                {list.length > 0 && (
-                  <span aria-hidden="true" className="text-xs leading-none">
-                    {list.slice(0, 2).map((a) => appointmentTypeOption(a.type).icon).join("")}
-                    {list.length > 2 ? "+" : ""}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-        <p className="mt-3 text-xs text-zinc-600 dark:text-zinc-400">
-          {ap.legend}
-        </p>
+  return (
+    <div className="grid w-full items-start gap-6 lg:grid-cols-[minmax(0,30rem)_1fr]">
+      <div className={cardClasses()}>
+        <MonthCalendar
+          year={year}
+          month={month}
+          intlLocale={intlLocale}
+          onMonthChange={changeMonth}
+          previousLabel={t.calendar.previousMonth}
+          nextLabel={t.calendar.nextMonth}
+          selected={selected}
+          onSelect={setSelected}
+          getDay={dayInfo}
+          today={now.date}
+        />
+        <p className="mt-4 text-xs text-ink-muted">{ap.legend}</p>
 
         {selected && (
-          <div className="mt-4 space-y-2 border-t pt-4">
-            <h3 className="font-medium">{format(ap.onDate, { date: formatDate(selected) })}</h3>
+          <div className="mt-5 space-y-3 rounded-2xl bg-surface-muted p-4">
+            <h3 className="text-sm font-semibold text-ink">{format(ap.onDate, { date: formatDate(selected) })}</h3>
             {selectedAppointments.length === 0 ? (
-              <p className="text-sm">{ap.noneThatDay}</p>
+              <p className="text-sm text-ink-muted">{ap.noneThatDay}</p>
             ) : (
               <ul className="space-y-2">{selectedAppointments.map(renderCard)}</ul>
             )}
-            <button
-              type="button"
-              onClick={() => setForm({ mode: "add", date: selected })}
-              className="w-full rounded bg-blue-600 py-2 text-sm text-white hover:bg-blue-700"
-            >
+            <Button block onClick={() => setForm({ mode: "add", date: selected })}>
               {ap.addThatDay}
-            </button>
+            </Button>
           </div>
         )}
       </div>
 
-      <div className="space-y-8">
-        <button
-          type="button"
-          onClick={() => setForm({ mode: "add", date: selected ?? now.date })}
-          className="rounded bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700"
-        >
-          {ap.addNew}
-        </button>
+      <div className="space-y-6">
+        <Button onClick={() => setForm({ mode: "add", date: selected ?? now.date })}>{ap.addNew}</Button>
 
-        <section aria-labelledby="rdv-a-venir" className="space-y-3">
-          <h2 id="rdv-a-venir" className="text-xl font-semibold">{format(ap.upcomingTitle, { count: upcoming.length })}</h2>
+        <Panel id="rdv-a-venir" title={format(ap.upcomingTitle, { count: upcoming.length })}>
           {upcoming.length === 0 ? (
-            <p className="text-sm">{ap.noUpcoming}</p>
+            <EmptyState icon="calendar">{ap.noUpcoming}</EmptyState>
           ) : (
-            <ul className="space-y-2">{upcoming.map(renderCard)}</ul>
+            <ul className="space-y-3">{upcoming.map(renderCard)}</ul>
           )}
-        </section>
+        </Panel>
 
-        <section aria-labelledby="rdv-historique" className="space-y-3">
-          <h2 id="rdv-historique" className="text-xl font-semibold">{format(ap.historyTitle, { count: past.length })}</h2>
+        <Panel id="rdv-historique" title={format(ap.historyTitle, { count: past.length })}>
           {past.length === 0 ? (
-            <p className="text-sm">{ap.noPast}</p>
+            <EmptyState icon="archive">{ap.noPast}</EmptyState>
           ) : (
-            <ul className="space-y-2">{past.map(renderCard)}</ul>
+            <ul className="space-y-3">{past.map(renderCard)}</ul>
           )}
-        </section>
+        </Panel>
       </div>
 
       <Dialog
@@ -318,40 +286,18 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
         )}
       </Dialog>
 
-      <Dialog
+      <ConfirmDialog
         open={toDelete !== null}
         onClose={() => setToDelete(null)}
+        onConfirm={confirmDelete}
         title={ap.deleteTitle}
-        size="sm"
         closeLabel={t.calendar.deleteCancel}
-        footer={
-          <>
-            <button
-              type="button"
-              data-autofocus
-              onClick={() => setToDelete(null)}
-              className="rounded border border-zinc-300 px-4 py-2 text-sm hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
-            >
-              {t.common.cancel}
-            </button>
-            <button
-              type="button"
-              onClick={confirmDelete}
-              disabled={deleting}
-              className="rounded bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
-            >
-              {deleting ? t.common.deleting : t.common.delete}
-            </button>
-          </>
-        }
+        pending={deleting}
+        error={deleteError}
       >
-        {toDelete && (
-          <p className="text-sm">
-            {format(ap.deleteText, { type: typeLabel(toDelete.type), date: formatDate(toDelete.date), time: toDelete.time })}
-          </p>
-        )}
-        {deleteError && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{deleteError}</p>}
-      </Dialog>
+        {toDelete &&
+          format(ap.deleteText, { type: typeLabel(toDelete.type), date: formatDate(toDelete.date), time: toDelete.time })}
+      </ConfirmDialog>
 
       <Dialog
         open={recap !== null}
@@ -365,39 +311,29 @@ export default function AppointmentCalendar({ initialAppointments, seizures, now
         closeLabel={ap.closeRecap}
         footer={
           <>
-            <button
-              type="button"
-              onClick={copyRecap}
-              className="rounded bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700"
-            >
+            <Button icon="copy" onClick={copyRecap}>
               {ap.copy}
-            </button>
-            <button
-              type="button"
-              onClick={() => setRecap(null)}
-              className="rounded border border-zinc-300 px-4 py-2 text-sm hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
-            >
+            </Button>
+            <Button variant="secondary" onClick={() => setRecap(null)}>
               {t.common.close}
-            </button>
+            </Button>
           </>
         }
       >
         {recap && (
           <>
-            <label className="block text-sm">
-              <span className="mb-1 block font-medium">{ap.recapLabel}</span>
-              <textarea
+            <label className="block">
+              <span className={labelClasses}>{ap.recapLabel}</span>
+              <Textarea
                 data-autofocus
                 rows={14}
                 value={recap.text}
                 onChange={(e) => setRecap({ ...recap, text: e.target.value })}
-                className="w-full rounded border bg-transparent p-2 font-mono text-xs"
+                className="font-mono text-xs"
               />
             </label>
-            <p className="text-xs text-zinc-600 dark:text-zinc-400">
-              {ap.recapHelp}
-            </p>
-            {copyStatus && <p role="status" className="text-sm">{copyStatus}</p>}
+            <p className="text-xs text-ink-muted">{ap.recapHelp}</p>
+            {copyStatus && <p role="status" className="text-sm text-ink">{copyStatus}</p>}
           </>
         )}
       </Dialog>

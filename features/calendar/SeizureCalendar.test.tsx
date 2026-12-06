@@ -29,13 +29,13 @@ const crise = fakeSeizure({
   triggers: ["STRESS"],
 });
 
-// Bouton d'un jour du calendrier (le texte du bouton est le numéro du jour)
-const day = (n: number) => screen.getByText(String(n), { selector: "button" });
+// Bouton d'un jour du mois affiché (le numéro est le premier <span> du bouton ; les jours
+// des mois voisins sont des <div> non cliquables)
+const day = (n: number) => screen.getByText(String(n), { selector: "[data-calendar-grid] button > span:first-child" });
 
-// Cases vides avant le 1er du mois : seules <div> sans classe dans la grille
+// Jours du mois précédent affichés avant le 1er du mois
 function emptyCells() {
-  const grid = screen.getByText("Lun").parentElement!;
-  return grid.querySelectorAll(":scope > div:not([class])").length;
+  return document.querySelectorAll('[data-calendar-grid] [data-outside="before"]').length;
 }
 
 beforeEach(() => vi.clearAllMocks());
@@ -75,8 +75,17 @@ describe("navigation", () => {
 
 describe("compteur mensuel", () => {
   it("compte les crises de démonstration de novembre", () => {
-    render(<SeizureCalendar mode="demo" />);
+    render(<SeizureCalendar mode="demo" initialYear={2026} initialMonth={10} />);
     expect(screen.getByText("10 crises ce mois-ci")).toBeTruthy();
+  });
+
+  it("démo : s'ouvre sur décembre 2026 avec le 9 sélectionné", () => {
+    render(<SeizureCalendar mode="demo" />);
+    expect(screen.getByRole("heading", { name: "Décembre 2026" })).toBeTruthy();
+    expect(screen.getByText("4 crises ce mois-ci")).toBeTruthy();
+    expect(day(9).closest("button")!.getAttribute("aria-pressed")).toBe("true");
+    // Le rendez-vous fictif du 15 est décrit dans le nom du jour (pas par la couleur seule)
+    expect(day(15).closest("button")!.getAttribute("aria-label")).toMatch(/1 rendez-vous/);
   });
 
   it("met « crise » au singulier pour une seule crise", () => {
@@ -379,7 +388,7 @@ describe("suppression d'une crise", () => {
 
   it("en mode démo : supprime en mémoire sans appeler le serveur", async () => {
     const user = userEvent.setup();
-    render(<SeizureCalendar mode="demo" />);
+    render(<SeizureCalendar mode="demo" initialYear={2026} initialMonth={10} />);
     expect(screen.getByText("10 crises ce mois-ci")).toBeTruthy();
 
     // Le 3 novembre ne compte qu'une seule crise dans les données de démonstration
@@ -529,7 +538,7 @@ describe("modification d'une crise", () => {
 
   it("en mode démo : modifie en mémoire sans appeler le serveur", async () => {
     const user = userEvent.setup();
-    render(<SeizureCalendar mode="demo" />);
+    render(<SeizureCalendar mode="demo" initialYear={2026} initialMonth={10} />);
 
     // Le 3 novembre : une seule crise « Absence » à 08:20
     await user.click(day(3));

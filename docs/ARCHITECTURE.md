@@ -19,7 +19,8 @@ features/                    # Logique métier par domaine
 └─ calendar/                 # Crises, calendrier et export PDF
 
 components/                  # UI réutilisable
-└─ layout/                   # Navbar et Footer
+├─ layout/                   # Navbar et Footer
+└─ ui/                       # Système de design (briques visuelles sans logique métier)
 
 lib/                         # Infrastructure partagée
 ├─ prisma.ts                 # Client Prisma/Neon

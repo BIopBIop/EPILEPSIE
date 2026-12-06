@@ -28,7 +28,7 @@ Application web de suivi des crises d'épilepsie. Elle permet de consulter un ca
 - Articles d'Épilepsie-France et de la Fondation Française pour la Recherche sur l'Épilepsie.
 - Associations, annuaire des centres spécialisés et présentation des traitements (France, Belgique, Suisse).
 - Politique de confidentialité et mentions légales.
-- Interface en français (par défaut) ou en anglais : langue du navigateur à la première visite, sélecteur dans le pied de page, choix enregistré dans le compte et restauré à chaque connexion, dates et nombres au format de la langue (voir [`lib/i18n/README.md`](../lib/i18n/README.md)).
+- Interface en français (par défaut) ou en anglais : langue du navigateur à la première visite, bouton « FR » de la barre de navigation, choix enregistré dans le compte et restauré à chaque connexion, dates et nombres au format de la langue (voir [`lib/i18n/README.md`](../lib/i18n/README.md)).
 - Thème clair (par défaut) ou thème sombre : bouton dans la barre de navigation et dans la gestion du compte, changement immédiat, choix mémorisé dans le navigateur (voir [`lib/theme/README.md`](../lib/theme/README.md)).
 
 ### Compte et sécurité
@@ -227,8 +227,8 @@ EPILEPSIE/
 │  ├─ medications/              # Suivi des traitements et des prises
 │  └─ stats/                    # Statistiques
 ├─ components/                  # Composants d'interface partagés
-│  ├─ layout/                   # Navbar, UserMenu, Footer, EmergencyButton
-│  └─ ui/                       # Dialog
+│  ├─ layout/                   # Navbar, Logo, UserMenu, Footer, LanguageSwitcher, ThemeToggle
+│  └─ ui/                       # Système de design : Button, Card, Field, Layout, MonthCalendar, Dialog…
 ├─ lib/                         # Infrastructure partagée
 │  ├─ prisma.ts
 │  └─ email.ts
@@ -255,7 +255,7 @@ EPILEPSIE/
 | --- | --- | --- |
 | [`app/`](../app/) | Routes Next.js et structure de l'application. | `page.tsx`, `layout.tsx`, routes API, styles globaux et fichiers propres à l'App Router. |
 | [`features/`](../features/) | Fonctionnalités métier autonomes. | Composants métier, Server Actions, types, utilitaires et tests propres à une feature. |
-| [`components/`](../components/) | Composants d'interface réutilisables. | Navigation, footer, fenêtre modale et composants partagés par plusieurs routes ou features. |
+| [`components/`](../components/) | Composants d'interface réutilisables. | Navigation, footer et système de design (boutons, cartes, champs, mise en page, calendrier, fenêtres) partagés par toutes les routes et features. |
 | [`lib/`](../lib/) | Infrastructure technique partagée. | Client Prisma, envoi d'emails et autres utilitaires techniques sans interface. |
 | [`prisma/`](../prisma/) | Modèle et évolution de la base de données. | `schema.prisma` et migrations. |
 | [`e2e/`](../e2e/) | Tests de bout en bout. | Parcours Playwright et utilitaires de base de test. |

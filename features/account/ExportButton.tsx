@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { exportMyData } from "@/features/account/actions";
+import { FormMessage } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 
 export default function ExportButton() {
@@ -30,15 +32,10 @@ export default function ExportButton() {
 
   return (
     <div className="space-y-2">
-      <button
-        type="button"
-        onClick={handleExport}
-        disabled={loading}
-        className="rounded border px-4 py-2 hover:bg-gray-200 disabled:opacity-50 dark:hover:bg-gray-800"
-      >
+      <Button variant="secondary" icon="download" onClick={handleExport} disabled={loading}>
         {loading ? t.account.exporting : t.account.exportButton}
-      </button>
-      {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      </Button>
+      {error && <FormMessage tone="error">{error}</FormMessage>}
     </div>
   );
 }

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Alert } from "@/components/ui/Alert";
+import { Page } from "@/components/ui/Layout";
 import TreatmentCard from "@/features/information/TreatmentCard";
 import { TREATMENTS } from "@/features/information/traitements";
 import { getI18n } from "@/lib/i18n/server";
@@ -19,20 +21,13 @@ export default async function TraitementsPage() {
   const tr = t.information.treatments;
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-10">
-      <header className="space-y-3">
-        <h1 className="text-3xl font-bold">{tr.title}</h1>
-        <p className="max-w-prose text-zinc-700 dark:text-zinc-300">{tr.intro}</p>
-        {t.information.frenchOnly && (
-          <p className="max-w-prose text-sm text-zinc-600 dark:text-zinc-400">{t.information.frenchOnly}</p>
-        )}
-      </header>
-
-      {pendingReview && (
-        <p className="rounded-lg border border-zinc-400 p-4 text-sm dark:border-zinc-500">
-          {tr.devPreview}
-        </p>
-      )}
+    <Page
+      width="md"
+      title={tr.title}
+      intro={tr.intro}
+      headerExtra={t.information.frenchOnly && <p className="text-sm text-ink-muted">{t.information.frenchOnly}</p>}
+    >
+      {pendingReview && <Alert tone="warning">{tr.devPreview}</Alert>}
 
       <div className="space-y-4">
         {TREATMENTS.map((treatment) => (
@@ -40,7 +35,7 @@ export default async function TraitementsPage() {
         ))}
       </div>
 
-      <p className="text-xs text-zinc-600 dark:text-zinc-400">{tr.disclaimer}</p>
-    </div>
+      <p className="text-xs text-ink-subtle">{tr.disclaimer}</p>
+    </Page>
   );
 }

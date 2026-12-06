@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { deleteMyAccount } from "@/features/account/actions";
 import Dialog from "@/components/ui/Dialog";
+import { Alert, FormMessage } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { Field, Input } from "@/components/ui/Field";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 
 export default function DeleteAccountForm() {
@@ -36,13 +39,9 @@ export default function DeleteAccountForm() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="rounded bg-red-600 px-4 py-2 text-white hover:bg-red-700"
-      >
+      <Button variant="danger" icon="trash" onClick={() => setOpen(true)}>
         {t.account.deleteButton}
-      </button>
+      </Button>
 
       <Dialog
         open={open}
@@ -52,41 +51,30 @@ export default function DeleteAccountForm() {
         closeLabel={t.account.deleteCancelLabel}
         footer={
           <>
-            <button
-              type="button"
-              onClick={close}
-              className="rounded border border-zinc-300 px-4 py-2 text-sm hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
-            >
+            <Button variant="secondary" onClick={close}>
               {t.common.cancel}
-            </button>
-            <button
-              type="submit"
-              form="delete-account-form"
-              disabled={loading || !password}
-              className="rounded bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
-            >
+            </Button>
+            <Button type="submit" variant="danger" form="delete-account-form" disabled={loading || !password}>
               {loading ? t.common.deleting : t.account.deleteConfirm}
-            </button>
+            </Button>
           </>
         }
       >
-        <form id="delete-account-form" onSubmit={handleConfirm} className="space-y-3 text-sm">
-          <p>
-            {t.account.deleteWarning}
-          </p>
-          <label className="block">
-            <span className="mb-1 block">{t.account.deletePassword}</span>
-            <input
+        <form id="delete-account-form" onSubmit={handleConfirm} className="space-y-4 text-sm">
+          <Alert tone="danger">
+            <p>{t.account.deleteWarning}</p>
+          </Alert>
+          <Field label={t.account.deletePassword}>
+            <Input
               type="password"
               required
               autoComplete="current-password"
               data-autofocus
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded border bg-transparent p-2"
             />
-          </label>
-          {error && <p role="alert" className="text-red-600 dark:text-red-400">{error}</p>}
+          </Field>
+          {error && <FormMessage tone="error">{error}</FormMessage>}
         </form>
       </Dialog>
     </>

@@ -12,7 +12,8 @@ const navToggle = (page: Page) =>
 const bodyBackground = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
 const LIGHT_BACKGROUND = "rgb(255, 255, 255)";
-const DARK_BACKGROUND = "rgb(10, 10, 10)";
+// Fond de la page (jetons --canvas de app/globals.css)
+const DARK_BACKGROUND = "rgb(19, 18, 27)";
 
 // Erreurs JavaScript et messages d'erreur de la console (dont les erreurs d'hydratation)
 function collectErrors(page: Page): string[] {
@@ -100,7 +101,8 @@ test("le thème est conservé après une déconnexion et une nouvelle connexion"
   // Le bouton de la barre de navigation suit le même état
   await expect(navToggle(page)).toHaveAttribute("aria-pressed", "true");
 
-  await page.getByRole("navigation").getByRole("button", { name: "Déconnexion" }).click();
+  await page.getByRole("button", { name: "Menu de mon compte" }).click();
+  await page.getByRole("button", { name: "Déconnexion" }).click();
   await expect(page).toHaveURL(/localhost:\d+\/$/);
   await expect(html(page)).toHaveAttribute("data-theme", "dark");
 

@@ -100,7 +100,7 @@ L'action [`changeLanguage(locale)`](./actions.ts) :
 2. pose le cookie `langue` (un an, `httpOnly`, `SameSite=Lax`) ;
 3. si une session existe, enregistre la langue dans `user.locale` du compte de la session (jamais d'identifiant reçu du navigateur).
 
-Elle fonctionne aussi sans connexion (sélecteur du pied de page) : seul le cookie est alors posé. La page est ensuite rechargée pour être rendue dans la nouvelle langue. La date de création du compte est affichée selon la langue. L'export JSON garde des valeurs normalisées (codes, dates ISO) et ne dépend pas de la langue.
+Elle fonctionne aussi sans connexion (bouton « FR » de la barre de navigation) : seul le cookie est alors posé. La page est ensuite rechargée pour être rendue dans la nouvelle langue. La date de création du compte est affichée selon la langue. L'export JSON garde des valeurs normalisées (codes, dates ISO) et ne dépend pas de la langue.
 
 ## Tests
 

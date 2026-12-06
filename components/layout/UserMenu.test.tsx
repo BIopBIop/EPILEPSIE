@@ -140,7 +140,7 @@ describe("UserMenu", () => {
     expect(document.activeElement).toBe(trigger());
   });
 
-  it("clavier : le menu se referme quand le focus sort du dernier lien", async () => {
+  it("clavier : le menu se referme quand le focus sort du bouton de déconnexion, dernier élément", async () => {
     const user = userEvent.setup();
     render(
       <>
@@ -152,6 +152,10 @@ describe("UserMenu", () => {
     await user.click(trigger());
     for (let i = 0; i < LINKS.length; i++) await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("link", { name: "Gestion du compte" }));
+
+    // La déconnexion suit les liens, dans le menu
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Déconnexion" }));
 
     await user.tab();
 

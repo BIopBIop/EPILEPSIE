@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import Icon from "@/components/ui/Icon";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 
 type DialogProps = {
@@ -78,16 +79,16 @@ export default function Dialog({
           onClose();
         }
       }}
-      className={`m-auto max-h-[85vh] ${SIZES[size]} overflow-hidden rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-2xl backdrop:bg-black/60 open:flex open:flex-col dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100`}
+      className={`m-auto max-h-[85vh] ${SIZES[size]} overflow-hidden rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/60 open:flex open:flex-col`}
     >
       {open && (
         <>
-          <div className="flex items-start justify-between gap-4 border-b border-zinc-200 px-6 py-4 dark:border-zinc-700">
+          <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
             <div>
               {eyebrow && (
-                <p className="text-sm text-zinc-600 dark:text-zinc-400">{eyebrow}</p>
+                <p className="text-sm text-ink-muted">{eyebrow}</p>
               )}
-              <h2 id={titleId} className="text-xl font-semibold">
+              <h2 id={titleId} className="text-xl font-semibold text-ink">
                 {title}
               </h2>
             </div>
@@ -95,16 +96,16 @@ export default function Dialog({
               type="button"
               onClick={onClose}
               aria-label={closeLabel ?? t.common.close}
-              className="shrink-0 rounded-full border border-zinc-300 px-3 py-1 text-lg leading-none hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line text-lg text-ink-muted hover:bg-surface-muted hover:text-ink"
             >
-              <span aria-hidden="true">✕</span>
+              <Icon name="close" />
             </button>
           </div>
 
           <div className="space-y-4 overflow-y-auto px-6 py-5">{children}</div>
 
           {footer && (
-            <div className="flex justify-end gap-2 border-t border-zinc-200 px-6 py-4 dark:border-zinc-700">
+            <div className="flex flex-wrap justify-end gap-2 border-t border-line px-6 py-4">
               {footer}
             </div>
           )}

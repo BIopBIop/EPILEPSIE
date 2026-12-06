@@ -1,3 +1,4 @@
+import { Panel } from "@/components/ui/Card";
 import ConsentForm from "@/features/community-stats/ConsentForm";
 import ConsentInfo from "@/features/community-stats/ConsentInfo";
 import { getStatsConsent } from "@/features/community-stats/repository";
@@ -12,15 +13,9 @@ export default async function ConsentPrompt({ userId }: { userId: string }) {
   if (consent !== null) return null;
 
   return (
-    <section
-      aria-labelledby="consentement-statistiques"
-      className="w-full max-w-2xl space-y-3 rounded-xl border border-blue-600 p-4 sm:p-5"
-    >
-      <h2 id="consentement-statistiques" className="text-lg font-semibold">
-        {t.communityStats.promptTitle}
-      </h2>
+    <Panel id="consentement-statistiques" title={t.communityStats.promptTitle} tone="brand">
       <ConsentInfo />
       <ConsentForm initial={null} />
-    </section>
+    </Panel>
   );
 }

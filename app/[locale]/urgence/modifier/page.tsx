@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { Container } from "@/components/ui/Layout";
 import { auth } from "@/features/auth/auth";
 import { prisma } from "@/lib/prisma";
 import EmergencyCardForm from "@/features/emergency/EmergencyCardForm";
@@ -37,10 +38,10 @@ async function EditContent() {
 export default async function EditEmergencyPage() {
   const { t } = await getI18n();
   return (
-    <div className="flex justify-center p-4">
-      <Suspense fallback={<p>{t.common.loading}</p>}>
+    <Container className="flex justify-center py-10">
+      <Suspense fallback={<p role="status" className="text-ink-muted">{t.common.loading}</p>}>
         <EditContent />
       </Suspense>
-    </div>
+    </Container>
   );
 }

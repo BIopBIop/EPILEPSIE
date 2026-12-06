@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import EmptyState from "@/components/ui/EmptyState";
+import { Page } from "@/components/ui/Layout";
 import CommunityStatsDashboard from "@/features/community-stats/CommunityStatsDashboard";
 import { parseFilters } from "@/features/community-stats/filters";
 import { getLatestSnapshot } from "@/features/community-stats/repository";
@@ -26,7 +28,7 @@ async function GlobalStats({ searchParams }: { searchParams: SearchParams }) {
       {snapshot ? (
         <CommunityStatsDashboard snapshot={snapshot} filters={filters} i18n={i18n} />
       ) : (
-        <p>{i18n.t.communityStats.notComputed}</p>
+        <EmptyState icon="pie">{i18n.t.communityStats.notComputed}</EmptyState>
       )}
     </>
   );
@@ -35,12 +37,10 @@ async function GlobalStats({ searchParams }: { searchParams: SearchParams }) {
 export default async function StatistiquesGlobalesPage({ searchParams }: { searchParams: SearchParams }) {
   const { t } = await getI18n();
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:py-10">
-      <h1 className="text-2xl font-bold sm:text-3xl">{t.communityStats.title}</h1>
-      <p className="text-sm">{t.communityStats.intro}</p>
-      <Suspense fallback={<p>{t.common.loading}</p>}>
+    <Page width="lg" title={t.communityStats.title} intro={t.communityStats.intro}>
+      <Suspense fallback={<p role="status" className="text-ink-muted">{t.common.loading}</p>}>
         <GlobalStats searchParams={searchParams} />
       </Suspense>
-    </div>
+    </Page>
   );
 }

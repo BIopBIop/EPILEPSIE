@@ -29,6 +29,8 @@ test("connexion après vérification, puis déconnexion", async ({ page }) => {
   await expect(page.getByRole("img", { name: "Utilisateur connecté" })).toBeVisible();
   await expect(page.getByText("Bonjour Alice")).toHaveCount(0);
 
+  // La déconnexion est dans le menu du compte
+  await page.getByRole("button", { name: "Menu de mon compte" }).click();
   await page.getByRole("button", { name: "Déconnexion" }).click();
   await expect(page).toHaveURL(/localhost:\d+\/$/);
   await expect(page.getByRole("link", { name: "Connexion" })).toBeVisible();

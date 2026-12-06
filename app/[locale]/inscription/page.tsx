@@ -1,10 +1,10 @@
-// app/[locale]/inscription/page.tsx
 import AuthForm from "@/features/auth/AuthForm";
+import { AuthScreen } from "@/features/auth/AuthCard";
 
 export default function InscriptionPage() {
   return (
-    <section className="flex justify-center px-6 py-10">
+    <AuthScreen>
       <AuthForm mode="signup" />
-    </section>
+    </AuthScreen>
   );
 }

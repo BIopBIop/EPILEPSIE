@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDateKey, formatMonthKey, monthNames, weekdayNamesLong, weekdayNamesShort } from "@/lib/i18n/dates";
+import { formatDateKey, formatMonthKey, monthNames, weekdayNamesLong, weekdayNamesNarrow, weekdayNamesShort } from "@/lib/i18n/dates";
 
 describe("noms de mois et de jours", () => {
   it("suivent la langue, avec majuscule", () => {
@@ -40,5 +40,12 @@ describe("formatMonthKey", () => {
     expect(formatMonthKey("2026-11", "en-GB", "long")).toBe("November 2026");
     expect(formatMonthKey("2026-02", "fr-FR")).toBe("févr. 2026");
     expect(formatMonthKey("2026-02", "en-GB")).toBe("Feb 2026");
+  });
+});
+
+describe("weekdayNamesNarrow", () => {
+  it("donne l'initiale de chaque jour, lundi en premier", () => {
+    expect(weekdayNamesNarrow("fr-FR")).toEqual(["L", "M", "M", "J", "V", "S", "D"]);
+    expect(weekdayNamesNarrow("en-GB")).toEqual(["M", "T", "W", "T", "F", "S", "S"]);
   });
 });

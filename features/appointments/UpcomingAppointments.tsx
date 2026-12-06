@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { Panel } from "@/components/ui/Card";
+import EmptyState from "@/components/ui/EmptyState";
+import Icon from "@/components/ui/Icon";
 import { appointmentTypeLabel, appointmentTypeOption } from "@/features/appointments/options";
 import type { Appointment } from "@/features/appointments/types";
 import { getI18n } from "@/lib/i18n/server";
@@ -10,21 +13,20 @@ export default async function UpcomingAppointments({ appointments }: { appointme
   const { t, format, intlLocale } = await getI18n();
   const ap = t.appointments;
   return (
-    <section aria-labelledby="prochains-rdv" className="w-full max-w-md rounded-xl border p-4 text-left">
-      <h2 id="prochains-rdv" className="mb-3 font-semibold">{ap.nextTitle}</h2>
+    <Panel id="prochains-rdv" title={ap.nextTitle}>
       {appointments.length === 0 ? (
-        <p className="text-sm">{ap.noUpcoming}</p>
+        <EmptyState icon="calendar">{ap.noUpcoming}</EmptyState>
       ) : (
         <ul className="space-y-2 text-sm">
           {appointments.map((a) => {
             const option = appointmentTypeOption(a.type);
             return (
-              <li key={a.id} className={`rounded border border-l-4 p-2 ${option.accent}`}>
-                <p className="font-medium">
+              <li key={a.id} className={`rounded-xl border border-l-4 border-line bg-surface-muted p-3 ${option.accent}`}>
+                <p className="font-semibold text-ink">
                   <span aria-hidden="true">{option.icon} </span>
                   {appointmentTypeLabel(a.type, ap.types)}
                 </p>
-                <p>
+                <p className="text-ink-muted">
                   {format(ap.dateAt, { date: formatDateKey(a.date, intlLocale), time: a.time })}
                   {a.professional ? ` · ${a.professional}` : ""}
                 </p>
@@ -33,9 +35,13 @@ export default async function UpcomingAppointments({ appointments }: { appointme
           })}
         </ul>
       )}
-      <Link href="/rendez-vous" className="mt-3 inline-block text-sm text-blue-700 underline dark:text-blue-400">
+      <Link
+        href="/rendez-vous"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-text underline-offset-4 hover:underline"
+      >
         {ap.manage}
+        <Icon name="arrowRight" />
       </Link>
-    </section>
+    </Panel>
   );
 }

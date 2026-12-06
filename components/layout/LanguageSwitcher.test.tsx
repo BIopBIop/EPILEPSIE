@@ -54,4 +54,44 @@ describe("LanguageSwitcher", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("Unsupported language.");
     expect(reload).not.toHaveBeenCalled();
   });
+
+  describe("variante compacte (barre de navigation)", () => {
+    it("bouton « FR » nommé par la langue en cours, liste fermée au départ", () => {
+      render(<LanguageSwitcher variant="compact" />);
+      const button = screen.getByRole("button", { name: "Langue : Français" });
+      expect(button.textContent).toBe("FR");
+      expect(button.getAttribute("aria-expanded")).toBe("false");
+      expect(screen.queryByRole("button", { name: "English" })).toBeNull();
+    });
+
+    it("ouvre la liste, marque la langue en cours et enregistre la langue choisie", async () => {
+      const user = userEvent.setup();
+      change.mockResolvedValue({ ok: true });
+      render(<LanguageSwitcher variant="compact" />);
+
+      await user.click(screen.getByRole("button", { name: "Langue : Français" }));
+      expect(screen.getByRole("button", { name: /Français/, current: true })).toBeTruthy();
+      await user.click(screen.getByRole("button", { name: /English/ }));
+
+      expect(change).toHaveBeenCalledWith("en");
+      await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    });
+
+    it("choisir la langue en cours ne recharge rien", async () => {
+      const user = userEvent.setup();
+      render(<LanguageSwitcher variant="compact" />);
+      await user.click(screen.getByRole("button", { name: "Langue : Français" }));
+      await user.click(screen.getByRole("button", { name: /Français/, current: true }));
+      expect(change).not.toHaveBeenCalled();
+    });
+
+    it("Échap referme la liste", async () => {
+      const user = userEvent.setup();
+      render(<LanguageSwitcher variant="compact" />);
+      const button = screen.getByRole("button", { name: "Langue : Français" });
+      await user.click(button);
+      await user.keyboard("{Escape}");
+      expect(button.getAttribute("aria-expanded")).toBe("false");
+    });
+  });
 });

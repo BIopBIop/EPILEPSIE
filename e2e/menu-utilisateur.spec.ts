@@ -61,5 +61,13 @@ test.describe("mobile", () => {
     expect(box).not.toBeNull();
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(375);
+    // La barre de navigation (logo, Urgence, avatar, menu) tient dans l'écran
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  });
+
+  test("visiteur : la barre de navigation tient dans l'écran", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: "Urgence" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   });
 });

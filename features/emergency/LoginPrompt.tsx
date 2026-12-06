@@ -1,4 +1,7 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/Button";
+import { cardClasses } from "@/components/ui/Card";
+import IconTile from "@/components/ui/IconTile";
+import { cn } from "@/components/ui/cn";
 import { getI18n } from "@/lib/i18n/server";
 
 // Invitation affichée aux visiteurs non connectés. Masquée à l'impression.
@@ -7,20 +10,18 @@ export default async function LoginPrompt() {
   return (
     <aside
       aria-label={t.emergency.loginPromptLabel}
-      className="w-full max-w-[190mm] space-y-3 rounded-xl border border-zinc-400 p-4 text-sm print:hidden dark:border-zinc-600"
+      className={cn(cardClasses({ tone: "brand" }), "flex w-full max-w-[190mm] flex-col gap-4 text-sm sm:flex-row sm:items-center print:hidden")}
     >
-      <p>{t.emergency.loginPrompt}</p>
-      <p className="text-zinc-700 dark:text-zinc-300">{t.emergency.loginPromptNoAccount}</p>
-      <div className="flex gap-3">
-        <Link href="/connexion" className="rounded border px-4 py-2 font-medium">
+      <IconTile name="user" />
+      <div className="flex-1 space-y-1">
+        <p className="font-medium text-ink">{t.emergency.loginPrompt}</p>
+        <p className="text-ink-muted">{t.emergency.loginPromptNoAccount}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <ButtonLink href="/connexion" variant="secondary">
           {t.auth.signInButton}
-        </Link>
-        <Link
-          href="/inscription"
-          className="rounded bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
-        >
-          {t.nav.signUp}
-        </Link>
+        </ButtonLink>
+        <ButtonLink href="/inscription">{t.nav.signUp}</ButtonLink>
       </div>
     </aside>
   );

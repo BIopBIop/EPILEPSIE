@@ -3,6 +3,9 @@
 import { useId, useState } from "react";
 import { changeMyPassword } from "@/features/account/actions";
 import { PASSWORD_MIN_LENGTH, validatePasswordChange } from "@/features/account/validate";
+import { FormMessage } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { Field, Input } from "@/components/ui/Field";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 
 const EMPTY = { currentPassword: "", newPassword: "", confirmPassword: "" };
@@ -48,63 +51,46 @@ export default function ChangePasswordForm() {
     setMessage(t.account.passwordChanged);
   }
 
-  const inputClass = "w-full rounded border bg-transparent p-2 sm:max-w-sm";
-
   return (
-    <form onSubmit={handleSubmit} className="space-y-3" noValidate>
-      <label className="block text-sm">
-        <span className="mb-1 block font-medium">{t.account.currentPassword}</span>
-        <input
+    <form onSubmit={handleSubmit} className="space-y-4 sm:max-w-sm" noValidate>
+      <Field label={t.account.currentPassword}>
+        <Input
           type="password"
           name="currentPassword"
           autoComplete="current-password"
           required
           value={fields.currentPassword}
           onChange={update("currentPassword")}
-          className={inputClass}
         />
-      </label>
-      <div>
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium">{t.account.newPassword}</span>
-          <input
-            type="password"
-            name="newPassword"
-            autoComplete="new-password"
-            required
-            minLength={PASSWORD_MIN_LENGTH}
-            value={fields.newPassword}
-            onChange={update("newPassword")}
-            aria-describedby={hintId}
-            className={inputClass}
-          />
-        </label>
-        {/* Hors du label : l'indication décrit le champ sans faire partie de son nom */}
-        <p id={hintId} className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-          {format(t.account.passwordHint, { min: PASSWORD_MIN_LENGTH })}
-        </p>
-      </div>
-      <label className="block text-sm">
-        <span className="mb-1 block font-medium">{t.account.confirmPassword}</span>
-        <input
+      </Field>
+      {/* L'indication est hors du label : elle décrit le champ sans faire partie de son nom */}
+      <Field label={t.account.newPassword} hint={format(t.account.passwordHint, { min: PASSWORD_MIN_LENGTH })} hintId={hintId}>
+        <Input
+          type="password"
+          name="newPassword"
+          autoComplete="new-password"
+          required
+          minLength={PASSWORD_MIN_LENGTH}
+          value={fields.newPassword}
+          onChange={update("newPassword")}
+          aria-describedby={hintId}
+        />
+      </Field>
+      <Field label={t.account.confirmPassword}>
+        <Input
           type="password"
           name="confirmPassword"
           autoComplete="new-password"
           required
           value={fields.confirmPassword}
           onChange={update("confirmPassword")}
-          className={inputClass}
         />
-      </label>
-      <button
-        type="submit"
-        disabled={loading}
-        className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-      >
+      </Field>
+      <Button type="submit" disabled={loading}>
         {loading ? t.account.changingPassword : t.account.changePassword}
-      </button>
-      {message && <p role="status" className="text-sm text-green-700 dark:text-green-400">✓ {message}</p>}
-      {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      </Button>
+      {message && <FormMessage tone="success">{message}</FormMessage>}
+      {error && <FormMessage tone="error">{error}</FormMessage>}
     </form>
   );
 }

@@ -2,11 +2,13 @@ import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { Page } from "@/components/ui/Layout";
 import { auth } from "@/features/auth/auth";
 import SeizureCalendar from "@/features/calendar/SeizureCalendar";
 import { listSeizures } from "@/features/calendar/repository";
+import type { CalendarAppointment } from "@/features/calendar/types";
 import UpcomingAppointments from "@/features/appointments/UpcomingAppointments";
-import { listAppointmentsFrom } from "@/features/appointments/repository";
+import { listAppointments } from "@/features/appointments/repository";
 import { isUpcoming, localNow } from "@/features/appointments/time";
 import ConsentPrompt from "@/features/community-stats/ConsentPrompt";
 import { getI18n } from "@/lib/i18n/server";
@@ -19,40 +21,45 @@ async function PersonalCalendar() {
   if (!session) redirect("/connexion");
 
   const today = localNow();
-  const [seizures, nextAppointments] = await Promise.all([
+  // Les deux requêtes sont filtrées par l'utilisateur de la session
+  const [seizures, appointments] = await Promise.all([
     listSeizures(session.user.id),
-    // Quelques rendez-vous en plus : ceux d'aujourd'hui déjà passés sont retirés ensuite
-    listAppointmentsFrom(session.user.id, today.date, 6),
+    listAppointments(session.user.id),
   ]);
 
-  const now = new Date();
+  // Le calendrier ne reçoit que la date, l'heure et le type de chaque rendez-vous
+  const calendarAppointments: CalendarAppointment[] = appointments.map(({ date, time, type }) => ({ date, time, type }));
+  // Rendez-vous triés par date puis heure : les trois premiers à venir
+  const nextAppointments = appointments.filter((a) => isUpcoming(a, today)).slice(0, 3);
+  const [year, month] = today.date.split("-").map(Number);
 
   return (
-    <>
-      <SeizureCalendar
-        key={session.user.id}
-        mode="personal"
-        initialSeizures={seizures}
-        initialYear={now.getFullYear()}
-        initialMonth={now.getMonth()}
-      />
-      <UpcomingAppointments
-        appointments={nextAppointments.filter((a) => isUpcoming(a, today)).slice(0, 3)}
-      />
+    <div className="space-y-6">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <SeizureCalendar
+          key={session.user.id}
+          mode="personal"
+          initialSeizures={seizures}
+          appointments={calendarAppointments}
+          today={today.date}
+          initialYear={year}
+          initialMonth={month - 1}
+        />
+        <UpcomingAppointments appointments={nextAppointments} />
+      </div>
       {/* Demande de participation aux statistiques globales, tant qu'elle est sans réponse */}
       <ConsentPrompt userId={session.user.id} />
-    </>
+    </div>
   );
 }
 
 export default async function CalendrierPage() {
   const { t } = await getI18n();
   return (
-    <section className="flex flex-col items-center gap-6 px-6 py-10">
-      <h1 className="text-3xl font-bold">{t.calendar.pageTitle}</h1>
-      <Suspense fallback={<p className="text-gray-500 dark:text-gray-400">{t.calendar.loading}</p>}>
+    <Page width="xl" title={t.calendar.pageTitle}>
+      <Suspense fallback={<p role="status" className="text-ink-muted">{t.calendar.loading}</p>}>
         <PersonalCalendar />
       </Suspense>
-    </section>
+    </Page>
   );
 }

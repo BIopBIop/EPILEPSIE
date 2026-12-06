@@ -16,6 +16,7 @@ Cette feature gère la fiche d'urgence : un document imprimable qui indique aux 
 | [`EmergencyCardForm.tsx`](../features/emergency/EmergencyCardForm.tsx) | Client Component : formulaire de saisie de la fiche, validé avec `emergencyCardSchema` avant l'envoi. |
 | [`PrintButton.tsx`](../features/emergency/PrintButton.tsx) | Client Component : bouton qui appelle `window.print()`. |
 | [`LoginPrompt.tsx`](../features/emergency/LoginPrompt.tsx) | Invitation à se connecter affichée aux visiteurs, masquée à l'impression. |
+| [`EmergencyGuide.tsx`](../features/emergency/EmergencyGuide.tsx) | Server Component « Témoin d'une crise ? Les bons gestes » : quand appeler le 15 ou le 112, quatre étapes, boutons d'appel `tel:` sur téléphone. Affiché sur l'accueil (avec un lien vers `/urgence`) et sous la fiche de `/urgence` (`showFullLink={false}`, masqué à l'impression). Aucune donnée personnelle. |
 
 ## Routes associées
 
@@ -24,7 +25,7 @@ Cette feature gère la fiche d'urgence : un document imprimable qui indique aux 
 | `/urgence` | [`app/[locale]/urgence/page.tsx`](../app/[locale]/urgence/page.tsx) | Public. Visiteur : fiche vierge à imprimer. Connecté : sa fiche, ou redirection vers `/urgence/modifier` si elle n'existe pas encore. |
 | `/urgence/modifier` | [`app/[locale]/urgence/modifier/page.tsx`](../app/[locale]/urgence/modifier/page.tsx) | Privé. Formulaire pré-rempli avec la fiche existante ou des valeurs par défaut. |
 
-Le bouton « Urgence » du footer ([`EmergencyButton`](../components/layout/EmergencyButton.tsx)) mène à `/urgence`.
+Le bouton « Urgence » de la barre de navigation ([`Navbar`](../components/layout/Navbar.tsx)) mène à `/urgence`, sur toutes les pages.
 
 ## Données
 

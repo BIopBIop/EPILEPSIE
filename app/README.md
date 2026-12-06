@@ -57,7 +57,7 @@ Voir [`../lib/i18n/README.md`](../lib/i18n/README.md) pour le fonctionnement com
 
 | Fichier | Rôle |
 | --- | --- |
-| [`[locale]/layout.tsx`](./[locale]/layout.tsx) | Layout racine : `<html lang>` selon la langue, `I18nProvider`, navigation, contenu principal et footer. |
+| [`[locale]/layout.tsx`](./[locale]/layout.tsx) | Layout racine : `<html lang>` selon la langue, polices Inter et Lexend (`next/font`), `I18nProvider`, navigation, contenu principal et footer. Les pages annexes utilisent le gabarit `Page` de [`components/ui/Layout.tsx`](../components/ui/Layout.tsx). |
 | [`[locale]/not-found.tsx`](./[locale]/not-found.tsx) | Page 404 traduite. |
 | [`[locale]/[...rest]/page.tsx`](./[locale]/[...rest]/page.tsx) | Reçoit toute adresse sans page et appelle `notFound()`. |
 | [`[locale]/page.tsx`](./[locale]/page.tsx) | Page d'accueil avec le calendrier de démonstration. |

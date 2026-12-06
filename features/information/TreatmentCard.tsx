@@ -1,3 +1,7 @@
+import { cardClasses } from "@/components/ui/Card";
+import Icon from "@/components/ui/Icon";
+import IconTile from "@/components/ui/IconTile";
+import { cn } from "@/components/ui/cn";
 import { formatDate } from "@/features/information/format";
 import type { Treatment } from "@/features/information/types";
 import { getI18n } from "@/lib/i18n/server";
@@ -11,24 +15,28 @@ export default async function TreatmentCard({ treatment }: { treatment: Treatmen
   const date = (key: string) => formatDate(key, intlLocale);
 
   return (
-    <article className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
-      <h2 lang="fr" className="text-xl font-semibold">{treatment.name}</h2>
+    <article className={cn(cardClasses(), "flex flex-col gap-4")}>
+      <div className="flex items-center gap-3">
+        <IconTile name="pill" tone="orange" size="sm" />
+        <h2 lang="fr" className="text-xl font-semibold text-ink">{treatment.name}</h2>
+      </div>
 
-      <p lang="fr" className="text-sm text-zinc-800 dark:text-zinc-200">{treatment.summary}</p>
-      <p lang="fr" className="text-sm text-zinc-700 dark:text-zinc-300">{treatment.context}</p>
+      <p lang="fr" className="text-sm leading-6 text-ink">{treatment.summary}</p>
+      <p lang="fr" className="text-sm leading-6 text-ink-muted">{treatment.context}</p>
 
       <div>
-        <h3 className="text-sm font-semibold">{tr.sources}</h3>
-        <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+        <h3 className="text-sm font-semibold text-ink">{tr.sources}</h3>
+        <ul className="mt-2 space-y-1.5 text-sm">
           {treatment.sources.map((source) => (
             <li key={source.url}>
               <a
                 href={source.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium underline"
+                className="inline-flex items-center gap-1.5 font-medium text-brand-text underline underline-offset-4 hover:text-ink"
               >
                 <span lang="fr">{source.label}</span>
+                <Icon name="external" />
                 <span className="sr-only">{t.information.newTab}</span>
               </a>
             </li>
@@ -36,7 +44,7 @@ export default async function TreatmentCard({ treatment }: { treatment: Treatmen
         </ul>
       </div>
 
-      <p className="text-xs text-zinc-600 dark:text-zinc-400">
+      <p className="border-t border-line pt-3 text-xs text-ink-subtle">
         {format(tr.sourcesVerified, { date: date(treatment.verifiedAt) })}{" "}
         {medicalReview
           ? format(tr.reviewedBy, { reviewer: medicalReview.reviewer, date: date(medicalReview.reviewedAt) })
