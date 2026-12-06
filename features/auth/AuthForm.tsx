@@ -206,7 +206,7 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
               className={inputClass}
             />
           </label>
-          <p id="identifiant-aide" className="mt-1 text-xs text-gray-500">
+          <p id="identifiant-aide" className="mt-1 text-xs text-gray-500 dark:text-gray-400">
             {format(a.usernameHelp, { min: USERNAME_MIN_LENGTH, max: USERNAME_MAX_LENGTH })}
           </p>
           <p
@@ -216,8 +216,8 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
               availability.status === "available"
                 ? "mt-1 text-xs text-green-700 dark:text-green-400"
                 : availability.status === "taken" || availability.status === "invalid"
-                  ? "mt-1 text-xs text-red-600"
-                  : "mt-1 text-xs text-gray-500"
+                  ? "mt-1 text-xs text-red-600 dark:text-red-400"
+                  : "mt-1 text-xs text-gray-500 dark:text-gray-400"
             }
           >
             {availability.message}
@@ -279,7 +279,7 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
       )}
 
       {isSignup && (
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-gray-500 dark:text-gray-400">
           {a.consentBefore}{" "}
           <Link href="/confidentialite" className="underline" target="_blank">
             {a.consentLink}
@@ -288,7 +288,7 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
         </p>
       )}
 
-      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       {info && (
         <p role="status" className="text-sm text-green-700 dark:text-green-400">
           {info}
@@ -303,7 +303,7 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
         {loading ? a.pleaseWait : isSignup ? a.signUpButton : a.signInButton}
       </button>
 
-      <p className="text-center text-sm text-gray-500">
+      <p className="text-center text-sm text-gray-500 dark:text-gray-400">
         {isSignup ? (
           <>{a.haveAccount} <Link href="/connexion" className="underline">{a.signInButton}</Link></>
         ) : (

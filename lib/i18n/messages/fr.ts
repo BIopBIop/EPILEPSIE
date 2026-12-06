@@ -83,6 +83,15 @@ export const fr = {
     changing: "Changement de langue…",
   },
 
+  theme: {
+    label: "Thème",
+    // Bouton à bascule (aria-pressed) : libellé fixe, l'état est annoncé « enfoncé » ou non
+    dark: "Thème sombre",
+    // Explication affichée dans la gestion du compte
+    accountHelp:
+      "Thème clair par défaut. Ton choix s'applique tout de suite et est mémorisé sur cet appareil, même après une déconnexion.",
+  },
+
   emails: {
     resetPassword: {
       subject: "Réinitialisation de ton mot de passe",

@@ -44,7 +44,7 @@ export default function StartCalendarButton() {
             className="rounded-xl border p-6 text-center hover:bg-gray-100 dark:hover:bg-gray-900"
           >
             <p className="font-semibold">{t.nav.signIn}</p>
-            <p className="mt-1 text-sm text-gray-500">{t.home.haveAccount}</p>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{t.home.haveAccount}</p>
           </Link>
 
           <Link
@@ -52,7 +52,7 @@ export default function StartCalendarButton() {
             className="rounded-xl border p-6 text-center hover:bg-gray-100 dark:hover:bg-gray-900"
           >
             <p className="font-semibold">{t.nav.signUp}</p>
-            <p className="mt-1 text-sm text-gray-500">{t.home.createAccount}</p>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{t.home.createAccount}</p>
           </Link>
         </div>
       )}

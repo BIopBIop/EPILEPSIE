@@ -50,7 +50,7 @@ export default async function MesTraitementsPage() {
         <p className="text-sm text-zinc-700 dark:text-zinc-300">{t.medications.intro}</p>
         <p className="text-sm text-zinc-700 dark:text-zinc-300">{t.medications.disclaimer}</p>
       </div>
-      <Suspense fallback={<p className="text-zinc-500">{t.medications.loading}</p>}>
+      <Suspense fallback={<p className="text-zinc-500 dark:text-zinc-400">{t.medications.loading}</p>}>
         <PersonalMedications />
       </Suspense>
     </section>

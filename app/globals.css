@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+/* Thème clair ou sombre (issue #104) : choisi par l'utilisateur, posé en data-theme sur
+   <html> par lib/theme (script anti-flash du layout, puis ThemeToggle). La variante dark:
+   suit ce choix et non le réglage du système. Elle ne s'applique qu'à l'écran : une page
+   imprimée (fiche d'urgence, récapitulatif) reste claire, quel que soit le thème. */
+@custom-variant dark {
+  @media screen {
+    &:where([data-theme="dark"], [data-theme="dark"] *) {
+      @slot;
+    }
+  }
+}
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -13,6 +25,8 @@
   --series-7: #6a4ce2;
   --series-8: #ec4647;
   --series-grouped: #9c9c9c;
+  /* Contrôles natifs (listes, dates, barres de défilement) en clair */
+  color-scheme: light;
 }
 
 @theme inline {
@@ -20,8 +34,9 @@
   --color-foreground: var(--foreground);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
     --background: #0a0a0a;
     --foreground: #ededed;
     --series-1: #338ced;

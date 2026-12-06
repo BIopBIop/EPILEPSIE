@@ -19,7 +19,8 @@ lib/
 ├─ run-action.test.ts
 ├─ time-zone.ts    # Instant <-> date et heure locales dans un fuseau IANA (sans import)
 ├─ time-zone.test.ts
-└─ i18n/           # Langues : dictionnaires fr/en, détection, dates et nombres (voir i18n/README.md)
+├─ i18n/           # Langues : dictionnaires fr/en, détection, dates et nombres (voir i18n/README.md)
+└─ theme/          # Thème clair ou sombre : choix mémorisé, script anti-flash, useTheme (voir theme/README.md)
 ```
 
 ## Langues (`i18n/`)
@@ -27,6 +28,12 @@ lib/
 Le dossier [`i18n/`](./i18n/) rend l'interface multilingue (français par défaut, anglais complet). Il fournit `getI18n()` pour les Server Components, `useI18n()` pour les Client Components, les dictionnaires `messages/fr.ts` et `messages/en.ts`, la détection de la langue (cookie `langue`, puis langue du navigateur) et l'affichage des dates et nombres selon la langue.
 
 Tout le fonctionnement, la traduction des messages d'erreur et la procédure pour **ajouter une langue** sont décrits dans [`i18n/README.md`](./i18n/README.md).
+
+## Thème (`theme/`)
+
+Le dossier [`theme/`](./theme/) gère le thème clair (par défaut) et le thème sombre : attribut `data-theme` sur `<html>`, choix mémorisé dans le `localStorage`, script exécuté avant le premier affichage pour éviter le flash du mauvais thème, et hook `useTheme()` pour les Client Components. Les composants n'utilisent que les classes `dark:` de Tailwind, qui suivent ce choix.
+
+Fonctionnement, choix techniques et repères de couleurs : [`theme/README.md`](./theme/README.md).
 
 ## Client Prisma
 

@@ -7,7 +7,7 @@ export default async function NotFound() {
   return (
     <section className="flex flex-col items-center gap-4 px-6 py-16 text-center">
       <h1 className="text-3xl font-bold">{t.notFound.title}</h1>
-      <p className="text-gray-500">{t.notFound.text}</p>
+      <p className="text-gray-500 dark:text-gray-400">{t.notFound.text}</p>
       <Link href="/" className="underline">
         {t.notFound.home}
       </Link>

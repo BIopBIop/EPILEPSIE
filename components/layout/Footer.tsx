@@ -15,7 +15,7 @@ export default async function Footer() {
     <footer className="mt-8 border-t p-6 print:hidden">
       <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-3">
         <div className="space-y-3">
-          <p className="text-sm text-gray-500">{format(t.footer.copyright, { year })}</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{format(t.footer.copyright, { year })}</p>
           <LanguageSwitcher />
         </div>
         <div className="flex justify-center">

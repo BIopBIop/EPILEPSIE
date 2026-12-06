@@ -53,7 +53,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
         />
       </label>
 
-      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
 
       <button
         type="submit"

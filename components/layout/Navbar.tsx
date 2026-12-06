@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { authClient } from "@/features/auth/auth-client";
 import UserMenu from "@/components/layout/UserMenu";
+import ThemeToggle from "@/components/layout/ThemeToggle";
 import SignOutButton from "@/features/auth/SignOutButton";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 
@@ -45,6 +46,11 @@ export default function Navbar() {
         <li><Link href="/traitements">{t.nav.treatments}</Link></li>
         <li><Link href="/about">{t.nav.about}</Link></li>
         <li><Link href="/contact">{t.nav.contact}</Link></li>
+
+        {/* Visible par tous, connectés ou non */}
+        <li className="flex items-center">
+          <ThemeToggle />
+        </li>
 
         {isPending ? (
           <li className="h-6 w-36" aria-hidden="true" />

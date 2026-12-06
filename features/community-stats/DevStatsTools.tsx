@@ -81,7 +81,7 @@ export default function DevStatsTools() {
         </button>
       </div>
       {message && <p role="status" className="text-sm">✓ {message}</p>}
-      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
     </section>
   );
 }

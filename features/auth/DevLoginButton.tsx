@@ -25,7 +25,7 @@ export default function DevLoginButton() {
       type="button"
       onClick={handleClick}
       disabled={loading}
-      className="w-full rounded border border-dashed border-amber-500 py-2 text-sm text-amber-600 hover:bg-amber-50 disabled:opacity-50 dark:hover:bg-amber-950"
+      className="w-full rounded border border-dashed border-amber-500 py-2 text-sm text-amber-600 hover:bg-amber-50 disabled:opacity-50 dark:hover:bg-amber-950 dark:text-amber-400"
     >
       {loading ? t.auth.devLoginPending : t.auth.devLogin}
     </button>

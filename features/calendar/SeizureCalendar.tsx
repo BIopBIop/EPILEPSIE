@@ -278,13 +278,13 @@ export default function SeizureCalendar({
           →
         </button>
       </div>
-      <p className="mb-4 text-center text-sm text-gray-500">
+      <p className="mb-4 text-center text-sm text-gray-500 dark:text-gray-400">
         {plural(c.monthCount, monthCount)}
       </p>
 
       <div className="grid grid-cols-7 gap-1 text-center text-sm">
         {DAYS.map((d) => (
-          <div key={d} className="font-medium text-gray-500">{d}</div>
+          <div key={d} className="font-medium text-gray-500 dark:text-gray-400">{d}</div>
         ))}
 
         {Array.from({ length: offset }).map((_, i) => (
@@ -321,14 +321,14 @@ export default function SeizureCalendar({
                 <p className="font-medium">
                   {format(c.typeAt, { type: seizureTypeLabel(s.type, t.seizure), time: s.time })}
                 </p>
-                <p className="text-gray-500">
+                <p className="text-gray-500 dark:text-gray-400">
                   {format(c.details, {
                     duration: durationLabel(s.durationSeconds, c.durationNotSpecified),
                     triggers: formatTriggers(s.triggers, t.seizure),
                   })}
                 </p>
                 {s.notes && (
-                  <p className="whitespace-pre-line text-gray-500">{format(c.notesValue, { notes: s.notes })}</p>
+                  <p className="whitespace-pre-line text-gray-500 dark:text-gray-400">{format(c.notesValue, { notes: s.notes })}</p>
                 )}
               </div>
               <div className="flex shrink-0 gap-1">
@@ -342,7 +342,7 @@ export default function SeizureCalendar({
                 <button
                   onClick={() => handleDelete(s)}
                   aria-label={c.deleteThis}
-                  className="px-2 text-red-600 hover:underline"
+                  className="px-2 text-red-600 hover:underline dark:text-red-400"
                 >
                   {t.common.delete}
                 </button>
@@ -350,7 +350,7 @@ export default function SeizureCalendar({
             </div>
           ))}
 
-          {error && <p role="alert" className="text-red-600">{error}</p>}
+          {error && <p role="alert" className="text-red-600 dark:text-red-400">{error}</p>}
 
           {!showForm ? (
             <button
@@ -381,14 +381,14 @@ export default function SeizureCalendar({
                   className="w-full rounded border bg-transparent p-2"
                 >
                   {SEIZURE_TYPES.map((code) => (
-                    <option key={code} value={code} className="text-black">{t.seizure.types[code]}</option>
+                    <option key={code} value={code} className="text-black dark:bg-zinc-900 dark:text-zinc-100">{t.seizure.types[code]}</option>
                   ))}
                 </select>
               </label>
 
               <fieldset>
                 <legend className="mb-1">{c.durationLegend}</legend>
-                <p id="duration-hint" className="mb-1 text-sm text-gray-500">
+                <p id="duration-hint" className="mb-1 text-sm text-gray-500 dark:text-gray-400">
                   {c.durationHint}
                 </p>
                 <div className="flex gap-2">
@@ -425,7 +425,7 @@ export default function SeizureCalendar({
 
               <fieldset>
                 <legend className="mb-1">{c.triggersLegend}</legend>
-                <p id="triggers-hint" className="mb-1 text-sm text-gray-500">
+                <p id="triggers-hint" className="mb-1 text-sm text-gray-500 dark:text-gray-400">
                   {c.triggersHint}
                 </p>
                 <div className="grid grid-cols-2 gap-1">
@@ -484,10 +484,10 @@ export default function SeizureCalendar({
               aria-label={c.exportPeriod}
               className="flex-1 rounded border bg-transparent p-2"
             >
-              <option value="month" className="text-black">{c.periodMonth}</option>
-              <option value="3m" className="text-black">{c.period3m}</option>
-              <option value="6m" className="text-black">{c.period6m}</option>
-              <option value="all" className="text-black">{c.exportAll}</option>
+              <option value="month" className="text-black dark:bg-zinc-900 dark:text-zinc-100">{c.periodMonth}</option>
+              <option value="3m" className="text-black dark:bg-zinc-900 dark:text-zinc-100">{c.period3m}</option>
+              <option value="6m" className="text-black dark:bg-zinc-900 dark:text-zinc-100">{c.period6m}</option>
+              <option value="all" className="text-black dark:bg-zinc-900 dark:text-zinc-100">{c.exportAll}</option>
             </select>
             <button
               onClick={handleExport}
@@ -497,7 +497,7 @@ export default function SeizureCalendar({
               {exporting ? c.exporting : c.exportButton}
             </button>
           </div>
-          {exportError && <p role="alert" className="text-red-600">{exportError}</p>}
+          {exportError && <p role="alert" className="text-red-600 dark:text-red-400">{exportError}</p>}
         </div>
       )}
 
@@ -539,7 +539,7 @@ export default function SeizureCalendar({
         )}
       </Dialog>
 
-      <p className="mt-4 text-xs text-gray-500">
+      <p className="mt-4 text-xs text-gray-500 dark:text-gray-400">
         {isPersonal ? c.personalFooter : c.demoFooter}
       </p>
     </div>

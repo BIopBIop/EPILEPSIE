@@ -51,7 +51,7 @@ Ordonnances, comptes-rendus, résultats d'IRM ou d'EEG, courriers et documents a
 
 ### Accessibilité
 
-- Mode sombre et gros boutons pour une utilisation simple pendant une situation stressante.
+- Gros boutons pour une utilisation simple pendant une situation stressante (le thème sombre existe depuis l'issue #104).
 
 ## Avant de développer une idée
 
