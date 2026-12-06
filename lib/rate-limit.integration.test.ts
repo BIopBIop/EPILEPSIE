@@ -42,11 +42,12 @@ describe("limite de débit des Server Actions sur la base de test", () => {
     const [a] = USERS;
     expect(await consumeRateLimit(a, "addSeizure", rule)).toBe(false);
 
-    // Recule le début de la fenêtre au-delà de sa durée
-    await prisma.actionRateLimit.update({
-      where: { userId_action: { userId: a, action: "addSeizure" } },
-      data: { windowStart: new Date(Date.now() - 61_000) },
-    });
+    // Recule le début de la fenêtre au-delà de sa durée, avec l'horloge de la base
+    // (celle de consumeRateLimit) : l'horloge locale peut avoir quelques secondes d'écart.
+    await prisma.$executeRaw`
+      UPDATE "ActionRateLimit"
+      SET "windowStart" = now() - make_interval(secs => ${rule.windowSeconds + 1}::int)
+      WHERE "userId" = ${a} AND "action" = 'addSeizure'`;
 
     expect(await consumeRateLimit(a, "addSeizure", rule)).toBe(true);
     const row = await prisma.actionRateLimit.findUnique({
