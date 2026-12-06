@@ -1,6 +1,9 @@
 "use client";
 
 import { useId, useState } from "react";
+import { FormMessage } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { controlClasses, hintClasses, labelClasses } from "@/components/ui/Field";
 import { firstIssueMessage } from "@/lib/action-result";
 import {
   DOSE_UNITS,
@@ -25,8 +28,10 @@ type Props = {
   onCancel: () => void;
 };
 
-const FIELD = "w-full rounded border bg-transparent p-2";
-const HINT = "mt-1 block text-xs text-zinc-600 dark:text-zinc-400";
+// Les aides restent dans le <label> : elles font partie du nom du champ (« Dose par prise »)
+const FIELD = controlClasses;
+const HINT = hintClasses;
+const CHECK = "h-4 w-4 shrink-0 accent-brand";
 
 // Formulaire d'ajout ou de modification d'un traitement, validé avec le même schéma
 // que le serveur avant l'envoi.
@@ -74,9 +79,9 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
   const scheduled = values.frequency !== "as_needed";
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-3 text-sm" aria-describedby={error ? errorId : undefined}>
+    <form onSubmit={handleSubmit} noValidate className="space-y-4 text-sm text-ink" aria-describedby={error ? errorId : undefined}>
       <label className="block">
-        <span className="mb-1 block font-medium">{f.name}</span>
+        <span className={labelClasses}>{f.name}</span>
         <input
           type="text"
           required
@@ -87,9 +92,9 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
         />
       </label>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1 block font-medium">{f.dose}</span>
+          <span className={labelClasses}>{f.dose}</span>
           <input
             type="text"
             inputMode="decimal"
@@ -101,32 +106,33 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
           <span className={HINT}>{f.doseHint}</span>
         </label>
         <label className="block">
-          <span className="mb-1 block font-medium">{f.unit}</span>
+          <span className={labelClasses}>{f.unit}</span>
           <select value={values.doseUnit} onChange={(e) => set("doseUnit", e.target.value)} className={FIELD}>
             {DOSE_UNITS.map((unit) => (
-              <option key={unit} value={unit} className="text-black dark:bg-zinc-900 dark:text-zinc-100">{t.medications.doseUnits[unit]}</option>
+              <option key={unit} value={unit}>{t.medications.doseUnits[unit]}</option>
             ))}
           </select>
         </label>
       </div>
 
       <label className="block">
-        <span className="mb-1 block font-medium">{f.frequency}</span>
+        <span className={labelClasses}>{f.frequency}</span>
         <select value={values.frequency} onChange={(e) => set("frequency", e.target.value)} className={FIELD}>
           {FREQUENCY_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value} className="text-black dark:bg-zinc-900 dark:text-zinc-100">{t.medications.frequencies[option.value]}</option>
+            <option key={option.value} value={option.value}>{t.medications.frequencies[option.value]}</option>
           ))}
         </select>
       </label>
 
       {values.frequency === "weekly" && (
         <fieldset className="space-y-1">
-          <legend className="mb-1 font-medium">{f.days}</legend>
+          <legend className="mb-1.5 text-sm font-medium text-ink">{f.days}</legend>
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             {WEEKDAY_OPTIONS.map((day) => (
-              <label key={day.value} className="flex items-center gap-1">
+              <label key={day.value} className="flex cursor-pointer items-center gap-2">
                 <input
                   type="checkbox"
+                  className={CHECK}
                   checked={values.weekDays.includes(day.value)}
                   onChange={() => toggleDay(day.value)}
                 />
@@ -139,7 +145,7 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
 
       {scheduled && (
         <fieldset className="space-y-2">
-          <legend className="mb-1 font-medium">{f.times}</legend>
+          <legend className="mb-1.5 text-sm font-medium text-ink">{f.times}</legend>
           {values.times.map((time, index) => (
             <div key={index} className="flex items-center gap-2">
               <label className="flex-1">
@@ -147,42 +153,37 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
                 <input type="time" required value={time} onChange={(e) => setTime(index, e.target.value)} className={FIELD} />
               </label>
               {values.times.length > 1 && (
-                <button
-                  type="button"
+                <Button
+                  variant="danger-outline"
                   onClick={() => set("times", values.times.filter((_, i) => i !== index))}
                   aria-label={format(f.removeTimeN, { n: index + 1 })}
-                  className="rounded border px-3 py-2 text-red-600 dark:text-red-400"
                 >
                   {f.remove}
-                </button>
+                </Button>
               )}
             </div>
           ))}
           {values.times.length < MAX_TIMES_PER_DAY && (
-            <button
-              type="button"
-              onClick={() => set("times", [...values.times, "12:00"])}
-              className="text-blue-700 hover:underline dark:text-blue-400"
-            >
+            <Button variant="link" onClick={() => set("times", [...values.times, "12:00"])}>
               {f.addTime}
-            </button>
+            </Button>
           )}
         </fieldset>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1 block font-medium">{f.startDate}</span>
+          <span className={labelClasses}>{f.startDate}</span>
           <input type="date" required value={values.startDate} onChange={(e) => set("startDate", e.target.value)} className={FIELD} />
         </label>
         <label className="block">
-          <span className="mb-1 block font-medium">{f.endDate}</span>
+          <span className={labelClasses}>{f.endDate}</span>
           <input type="date" value={values.endDate} onChange={(e) => set("endDate", e.target.value)} className={FIELD} />
         </label>
       </div>
 
       <label className="block">
-        <span className="mb-1 block font-medium">{f.instructions}</span>
+        <span className={labelClasses}>{f.instructions}</span>
         <textarea
           rows={2}
           maxLength={MEDICATION_TEXT_LIMITS.instructions}
@@ -194,26 +195,27 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
       </label>
 
       {scheduled && (
-        <fieldset className="space-y-2 rounded border p-3">
-          <legend className="px-1 font-medium">{f.reminders}</legend>
-          <label className="flex items-center gap-2">
+        <fieldset className="space-y-3 rounded-xl border border-line p-4">
+          <legend className="px-1 text-sm font-medium text-ink">{f.reminders}</legend>
+          <label className="flex cursor-pointer items-center gap-2">
             <input
               type="checkbox"
+              className={CHECK}
               checked={values.remindersEnabled}
               onChange={(e) => set("remindersEnabled", e.target.checked)}
             />
             {f.enableReminders}
           </label>
           <label className="block">
-            <span className="mb-1 block">{f.reminderTime}</span>
+            <span className={labelClasses}>{f.reminderTime}</span>
             <select
               value={values.reminderMinutesBefore}
               disabled={!values.remindersEnabled}
               onChange={(e) => set("reminderMinutesBefore", Number(e.target.value))}
-              className={`${FIELD} disabled:opacity-50`}
+              className={FIELD}
             >
               {REMINDER_OFFSET_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value} className="text-black dark:bg-zinc-900 dark:text-zinc-100">{t.medications.reminderOffsets[option.value]}</option>
+                <option key={option.value} value={option.value}>{t.medications.reminderOffsets[option.value]}</option>
               ))}
             </select>
           </label>
@@ -223,19 +225,15 @@ export default function MedicationForm({ initial, submitLabel, onSubmit, onCance
         </fieldset>
       )}
 
-      {error && <p id={errorId} role="alert" className="text-red-600 dark:text-red-400">{error}</p>}
+      {error && <FormMessage tone="error" id={errorId}>{error}</FormMessage>}
 
       <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={saving}
-          className="flex-1 rounded bg-blue-600 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
-        >
+        <Button type="submit" disabled={saving} className="flex-1">
           {saving ? t.common.saving : submitLabel}
-        </button>
-        <button type="button" onClick={onCancel} className="flex-1 rounded border py-2">
+        </Button>
+        <Button variant="secondary" onClick={onCancel} className="flex-1">
           {t.common.cancel}
-        </button>
+        </Button>
       </div>
     </form>
   );

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Alert } from "@/components/ui/Alert";
 import { getI18n } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,7 +14,7 @@ const UPDATED_AT = "2026-12-06";
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-2">
-      <h2 className="text-xl font-semibold">{title}</h2>
+      <h2 className="text-xl font-semibold text-ink">{title}</h2>
       {children}
     </section>
   );
@@ -24,15 +25,15 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export default async function ConfidentialitePage() {
   const { t, locale } = await getI18n();
   return (
-    <div lang="fr" className="mx-auto w-full max-w-3xl space-y-8 px-4 py-10">
+    <div lang="fr" className="mx-auto w-full max-w-3xl space-y-8 px-4 py-10 leading-7 text-ink sm:px-6 sm:py-14">
       {t.legal.frenchOnly && (
-        <p lang={locale} className="rounded-lg border border-zinc-400 p-3 text-sm dark:border-zinc-500">
-          {t.legal.frenchOnly}
-        </p>
+        <div lang={locale}>
+          <Alert>{t.legal.frenchOnly}</Alert>
+        </div>
       )}
       <header className="space-y-2">
-        <h1 className="text-3xl font-bold">Politique de confidentialité</h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <h1 className="text-3xl font-bold sm:text-4xl">Politique de confidentialité</h1>
+        <p className="text-sm text-ink-muted">
           Dernière mise à jour : <time dateTime={UPDATED_AT}>06/12/2026</time>
         </p>
       </header>
@@ -94,7 +95,7 @@ export default async function ConfidentialitePage() {
           Si vous l&apos;acceptez explicitement, vos crises (date, type et déclencheurs), le nom
           de vos traitements en cours (sans la dose) et l&apos;année de naissance que vous avez
           donnée servent à calculer chaque jour des{" "}
-          <Link href="/statistiques-globales" className="underline">statistiques globales</Link>.
+          <Link href="/statistiques-globales" className="font-medium text-brand-text underline underline-offset-4">statistiques globales</Link>.
           Votre nom, votre email, votre identifiant, vos notes et vos rendez-vous ne sont jamais
           utilisés. Seuls des totaux portant sur au moins 10 personnes sont publiés ; aucune copie
           nominative n&apos;est conservée.
@@ -167,8 +168,8 @@ export default async function ConfidentialitePage() {
         </p>
       </Section>
 
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        Voir aussi les <Link href="/mentions-legales" className="underline">mentions légales</Link>.
+      <p className="text-sm text-ink-muted">
+        Voir aussi les <Link href="/mentions-legales" className="font-medium text-brand-text underline underline-offset-4">mentions légales</Link>.
         Ce site ne remplace pas un avis médical.
       </p>
     </div>

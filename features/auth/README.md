@@ -9,13 +9,14 @@ Cette feature regroupe l'inscription (avec un email ou un simple identifiant), l
 | [`auth.ts`](./auth.ts) | Configuration serveur de Better Auth : adaptateur Prisma, email/mot de passe, plugin `username`, vérification d'email, réinitialisation, suppression de compte, limite de débit, hook `before` (compte de développement, adresse factice), hook `after` (cookie de langue à la connexion), champ `locale` du compte et hook de base qui vérifie d'office les comptes sans email. |
 | [`email-i18n.ts`](./email-i18n.ts) | `emailLocale` (langue du compte, sinon de la requête) et `localizedEmail` (objet et texte des emails dans cette langue). |
 | [`auth-client.ts`](./auth-client.ts) | Client Better Auth utilisé côté navigateur, avec `usernameClient()` (`signIn.username`, `isUsernameAvailable`). |
+| [`AuthCard.tsx`](./AuthCard.tsx) | `AuthCard` (carte centrée : pictogramme, titre h1, description, contenu, pied) et `AuthScreen` (fond des écrans) : gabarit commun de `/connexion`, `/inscription`, `/mot-de-passe-oublie` et `/reinitialiser-mot-de-passe`. |
 | [`AuthForm.tsx`](./AuthForm.tsx) | Formulaire client partagé par `/connexion` (`mode="signin"`, champ « Identifiant ou email ») et `/inscription` (`mode="signup"`, choix « Avec un identifiant » / « Avec un email »). |
 | [`username.ts`](./username.ts) | Règles partagées serveur et navigateur : longueur, caractères et mots réservés de l'identifiant, domaine de l'adresse factice (`isPlaceholderEmail`, `visibleEmail`) et traduction des erreurs Better Auth (`authErrorMessage`). |
 | [`username-signup.ts`](./username-signup.ts) | `withPlaceholderEmail` : ajoute l'adresse factice à une inscription par identifiant et refuse une adresse factice envoyée par le navigateur. `assertEmailChangeAllowed` : réserve `/change-email` aux comptes sans email. Serveur uniquement. |
 | [`ForgotPasswordForm.tsx`](./ForgotPasswordForm.tsx) | Demande d'un lien de réinitialisation. |
 | [`ResetPasswordForm.tsx`](./ResetPasswordForm.tsx) | Saisie du nouveau mot de passe à partir du token reçu par email. |
-| [`SignOutButton.tsx`](./SignOutButton.tsx) | Bouton de déconnexion partagé par la barre de navigation et la page « Gestion du compte » : `authClient.signOut()` puis navigation complète vers `/`. |
-| [`StartCalendarButton.tsx`](./StartCalendarButton.tsx) | Bouton de l'accueil : accès au calendrier si connecté, sinon choix entre connexion et inscription. |
+| [`SignOutButton.tsx`](./SignOutButton.tsx) | Bouton de déconnexion partagé par le menu utilisateur et la page « Gestion du compte » : `authClient.signOut()` puis navigation complète vers `/`. |
+| [`StartCalendarButton.tsx`](./StartCalendarButton.tsx) | Boutons de l'accueil : « Ouvrir mon calendrier » si connecté, sinon « Commencer mon calendrier » (inscription) et « J'ai un compte » (connexion). |
 | [`dev-login-config.ts`](./dev-login-config.ts) | `DEV_USER_EMAIL`, `isDevLoginEnabled` et `isDevAccountBlocked`. |
 | [`dev-login.ts`](./dev-login.ts) | Server Action `devLogin` : crée si besoin, vérifie et connecte le compte de développement. |
 | [`DevLoginButton.tsx`](./DevLoginButton.tsx) | Bouton « Connexion de développement » affiché sur `/connexion`. |

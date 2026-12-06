@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { saveMyStatsConsent } from "@/features/community-stats/actions";
 import { MIN_BIRTH_YEAR } from "@/features/community-stats/options";
 import { statsConsentSchema } from "@/features/community-stats/schemas";
+import { FormMessage } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { Choice, Fieldset, Input, labelClasses } from "@/components/ui/Field";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 
 export type ConsentFormProps = {
@@ -60,40 +63,35 @@ export default function ConsentForm({ initial }: ConsentFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3" noValidate>
-      <fieldset className="space-y-2">
-        <legend className="mb-1 text-sm font-medium">{cs.consentQuestion}</legend>
-        <label className="flex items-start gap-2 text-sm">
-          <input
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <Fieldset legend={cs.consentQuestion}>
+        <div className="space-y-2">
+          <Choice
             type="radio"
             name={`${id}-choix`}
             value="yes"
             checked={choice === "yes"}
             onChange={() => setChoice("yes")}
-            className="mt-1"
+            label={cs.consentYes}
           />
-          <span>{cs.consentYes}</span>
-        </label>
-        <label className="flex items-start gap-2 text-sm">
-          <input
+          <Choice
             type="radio"
             name={`${id}-choix`}
             value="no"
             checked={choice === "no"}
             onChange={() => setChoice("no")}
-            className="mt-1"
+            label={cs.consentNo}
           />
-          <span>{cs.consentNo}</span>
-        </label>
-      </fieldset>
+        </div>
+      </Fieldset>
 
       {choice === "yes" && (
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium">{cs.birthYear}</span>
-          <span id={`${id}-aide`} className="mb-1 block text-xs text-zinc-600 dark:text-zinc-400">
+        <label className="block">
+          <span className={labelClasses}>{cs.birthYear}</span>
+          <span id={`${id}-aide`} className="mb-1.5 block text-xs text-ink-muted">
             {cs.birthYearHelp}
           </span>
-          <input
+          <Input
             type="number"
             inputMode="numeric"
             min={MIN_BIRTH_YEAR}
@@ -102,20 +100,16 @@ export default function ConsentForm({ initial }: ConsentFormProps) {
             onChange={(e) => setBirthYear(e.target.value)}
             aria-describedby={`${id}-aide`}
             aria-invalid={error ? true : undefined}
-            className="w-32 rounded border bg-transparent p-2"
+            className="w-32"
           />
         </label>
       )}
 
-      <button
-        type="submit"
-        disabled={loading}
-        className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-      >
+      <Button type="submit" disabled={loading}>
         {loading ? t.common.saving : cs.submit}
-      </button>
-      {message && <p role="status" className="text-sm text-green-700 dark:text-green-400">✓ {message}</p>}
-      {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      </Button>
+      {message && <FormMessage tone="success">{message}</FormMessage>}
+      {error && <FormMessage tone="error">{error}</FormMessage>}
     </form>
   );
 }

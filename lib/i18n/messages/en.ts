@@ -11,6 +11,12 @@ export const en: Messages = {
       "A personal calendar to log epileptic seizures, follow how they evolve and prepare medical appointments, with resources for France, Belgium and Switzerland.",
   },
 
+  brand: {
+    name: "Epilepsy",
+    tagline: "My tracking, with peace of mind",
+    homeLabel: "Epilepsy: back to home",
+  },
+
   common: {
     loading: "Loading…",
     close: "Close",
@@ -44,6 +50,11 @@ export const en: Messages = {
     signIn: "Sign in",
     signUp: "Sign up",
     signOut: "Sign out",
+    emergency: "Emergency",
+    mainLabel: "Main navigation",
+    openMenu: "Open the menu",
+    closeMenu: "Close the menu",
+    mobileLabel: "Site menu",
   },
 
   userMenu: {
@@ -59,13 +70,14 @@ export const en: Messages = {
   },
 
   footer: {
-    copyright: "© {year} Epilepsy Calendar. All rights reserved.",
-    emergency: "Emergency",
+    privateData: "Private data, never sold",
+    openSource: "Open source project",
+    disclaimer: "Tracking tool: does not replace medical advice.",
+    linksLabel: "About the site",
     about: "About",
     contact: "Contact",
     legal: "Legal notice",
     privacy: "Privacy",
-    communityStats: "Community statistics",
   },
 
   language: {
@@ -74,6 +86,7 @@ export const en: Messages = {
       "Language of the interface, dates and emails. Your choice is saved in your account and restored each time you sign in.",
     saved: "Language saved.",
     changing: "Changing language…",
+    current: "Language: {language}",
   },
 
   theme: {
@@ -95,13 +108,59 @@ export const en: Messages = {
   },
 
   home: {
-    title: "Track your seizures, simply",
+    badge: "Free · Open source · For French-speaking people with epilepsy",
+    badgeShort: "Free · Open source · French-speaking",
+    titleLead: "Track your seizures,",
+    titleHighlight: "simply",
     intro:
-      "Log your seizures in a calendar to better understand your daily life and talk about it with your doctor. Here is an example with fake data.",
+      "Log your seizures in a calendar to better understand your daily life and talk about it with your doctor. Medications, appointments and emergency card, all in one place.",
     openCalendar: "Open my calendar",
     startCalendar: "Start my calendar",
     haveAccount: "I have an account",
-    createAccount: "Create an account",
+    signupNote: "Sign up in 1 minute. Your data stays private and is never sold.",
+    demoLabel: "Example calendar",
+    featuresTitle: "With your account, all your tracking in one place",
+    featuresIntro: "Four tools designed for daily life and for your neurologist appointments.",
+    privateBadge: "Visible only to you",
+    features: {
+      calendar: {
+        title: "Seizure calendar",
+        text: "Log a seizure in a few seconds: type, duration, possible triggers.",
+      },
+      treatments: {
+        title: "Medications and appointments",
+        text: "Keep the list of your medications and of your next consultations.",
+      },
+      stats: {
+        title: "Statistics and PDF",
+        text: "See how things evolve and export a summary to show your doctor.",
+      },
+      emergency: {
+        title: "Emergency card",
+        text: "Your key information, to print and keep on you for witnesses.",
+      },
+    },
+    resourcesTitle: "Learn more, without an account",
+    resourcesIntro: "Resources open to everyone, patients and loved ones alike.",
+    resources: {
+      articles: { title: "Articles", text: "News and explanations" },
+      associations: { title: "Associations", text: "Get support, don't stay alone" },
+      directory: { title: "Directory", text: "Find a specialist" },
+      community: { title: "Community statistics", text: "Anonymised data" },
+    },
+    emergencyTitle: "Witnessing a seizure? What to do",
+    emergencyText:
+      "Stay calm and stay close to the person. Call {samu} (or {eu}) if the seizure lasts more than 5 minutes, happens again or if the person is injured.",
+    call15: "Call 15",
+    call112: "Call 112",
+    emergencyStepsLabel: "What to do, step by step",
+    emergencySteps: [
+      "Note the time the seizure started.",
+      "Protect their head and move away anything that could hurt them.",
+      "Put nothing in their mouth, do not hold them down.",
+      "After the seizure, put them in the recovery position.",
+    ],
+    emergencyLink: "See the full guide",
   },
 
   auth: {
@@ -226,6 +285,13 @@ export const en: Messages = {
     nextMonth: "Next month",
     monthCount: { one: "{count} seizure this month", other: "{count} seizures this month" },
     dayCount: { one: "{count} seizure logged", other: "{count} seizures logged" },
+    dayAppointments: { one: "{count} appointment", other: "{count} appointments" },
+    dayLabel: "{date}: {details}",
+    demoBadge: "Example · fake data",
+    legendLabel: "Legend",
+    legendAppointment: "Appointment",
+    appointmentAt: "Appointment · {type} at {time}",
+    seeAppointments: "See my appointments",
     noSeizureThatDay: "No seizure logged on that day.",
     typeAt: "{type} at {time}",
     details: "Duration: {duration} · Triggers: {triggers}",
@@ -294,7 +360,7 @@ export const en: Messages = {
     count: { one: "{count} appointment", other: "{count} appointments" },
     dayName: "{day} {month}",
     dayWithCount: "{day}: {count}",
-    legend: "Blue days: upcoming appointments. Grey days: past appointments. An icon shows the type.",
+    legend: "Days outlined in purple: upcoming appointments. Days outlined in grey: past appointments.",
     onDate: "On {date}",
     noneThatDay: "No appointment on that day.",
     addThatDay: "+ Add an appointment on this day",

@@ -14,3 +14,11 @@ export type Seizure = {
   triggers: SeizureTriggerCode[]; // vide : aucun déclencheur identifié
   notes: string | null;
 };
+
+// Rendez-vous affiché dans le calendrier des crises (contour du jour et détail du jour).
+// Seuls les champs utiles à cet affichage sont transmis au navigateur.
+export type CalendarAppointment = {
+  date: string; // AAAA-MM-JJ
+  time: string; // HH:MM
+  type: string; // type enregistré (libellé français servant de clé, voir features/appointments/options.ts)
+};

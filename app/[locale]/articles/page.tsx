@@ -1,3 +1,6 @@
+import { Alert } from "@/components/ui/Alert";
+import EmptyState from "@/components/ui/EmptyState";
+import { Page } from "@/components/ui/Layout";
 import ArticleCard from "@/features/articles/ArticleCard";
 import { fetchArticles } from "@/features/articles/fetch-articles";
 import { getI18n } from "@/lib/i18n/server";
@@ -13,25 +16,22 @@ export default async function ArticlesPage() {
   const ar = t.information.articles;
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-3xl font-bold">{ar.title}</h1>
-      <p className="mt-2 text-zinc-700 dark:text-zinc-300">{ar.intro}</p>
-
+    <Page width="xl" title={ar.title} intro={ar.intro}>
       {failedSources.length > 0 && (
-        <p role="status" className="mt-4 rounded-md border border-amber-500 p-3 text-sm">
+        <Alert tone="warning" role="status">
           {format(ar.failed, { sources: list(failedSources) })}
-        </p>
+        </Alert>
       )}
 
       {articles.length === 0 ? (
-        <p className="mt-8">{ar.empty}</p>
+        <EmptyState icon="book">{ar.empty}</EmptyState>
       ) : (
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {articles.map((article) => (
             <ArticleCard key={article.id} article={article} />
           ))}
         </div>
       )}
-    </section>
+    </Page>
   );
 }

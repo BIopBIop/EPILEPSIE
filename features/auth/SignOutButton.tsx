@@ -1,12 +1,14 @@
 "use client";
 
+import { buttonClasses } from "@/components/ui/Button";
+import Icon from "@/components/ui/Icon";
 import { authClient } from "@/features/auth/auth-client";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 
 type SignOutButtonProps = { className?: string; label?: string };
 
 export default function SignOutButton({
-  className = "rounded border px-3 py-1 text-sm hover:bg-gray-200 dark:hover:bg-gray-800",
+  className = buttonClasses({ variant: "secondary" }),
   label,
 }: SignOutButtonProps) {
   const { t } = useI18n();
@@ -20,6 +22,7 @@ export default function SignOutButton({
 
   return (
     <button type="button" onClick={handleSignOut} className={className}>
+      <Icon name="logOut" className="text-base" />
       {label ?? t.nav.signOut}
     </button>
   );

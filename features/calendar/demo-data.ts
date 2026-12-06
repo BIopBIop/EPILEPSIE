@@ -1,7 +1,7 @@
 import { zonedDateTimeToInstant } from "@/lib/time-zone";
 import type { SeizureTriggerCode, SeizureTypeCode } from "@/features/calendar/options";
 import { toSeizure } from "@/features/calendar/seizure";
-import type { Seizure } from "@/features/calendar/types";
+import type { CalendarAppointment, Seizure } from "@/features/calendar/types";
 
 // Données fictives du calendrier de démonstration (mode "demo"), jamais enregistrées.
 // Heures locales de Paris : le calcul ne dépend ni de la date du jour ni du fuseau de la machine.
@@ -58,8 +58,18 @@ export const fakeSeizures: Seizure[] = [
   demo("2026-11-27", "19:35", "MYOCLONIC", 9, ["FATIGUE"]),
   demo("2026-11-30", "11:00", "ABSENCE", 30, []),
 
-  // Décembre
+  // Décembre : mois affiché à l'ouverture, aligné sur la maquette de l'accueil (issue #85)
   demo("2026-12-03", "09:25", "ABSENCE", 20, ["FATIGUE"]),
-  demo("2026-12-08", "20:40", "FOCAL", 50, ["STRESS"]),
-  demo("2026-12-15", "05:10", "MYOCLONIC", 11, ["SLEEP_DEPRIVATION"]),
+  demo("2026-12-09", "22:00", "TONIC_CLONIC", 130, ["SLEEP_DEPRIVATION"]),
+  demo("2026-12-18", "08:40", "ABSENCE", 25, ["STRESS"]),
+  demo("2026-12-27", "21:15", "TONIC_CLONIC", 95, ["MISSED_MEDICATION"]),
 ];
+
+// Rendez-vous fictifs, affichés en contour dans la grille de démonstration
+export const fakeAppointments: CalendarAppointment[] = [
+  { date: "2026-12-15", time: "10:30", type: "Consultation neurologique" },
+];
+
+// Mois ouvert et jour choisi au premier affichage de la démonstration : valeurs fixes, le
+// rendu pré-calculé de l'accueil ne dépend pas de la date du jour.
+export const DEMO_START = { year: 2026, month: 11, selected: "2026-12-09" } as const;

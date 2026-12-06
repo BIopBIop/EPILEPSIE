@@ -4,6 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { updateMyProfile } from "@/features/account/actions";
 import { NAME_MAX_LENGTH, validateName } from "@/features/account/validate";
+import { FormMessage } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { Field, Input } from "@/components/ui/Field";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 
 export default function ProfileForm({ initialName }: { initialName: string }) {
@@ -43,9 +46,8 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3" noValidate>
-      <label className="block text-sm">
-        <span className="mb-1 block font-medium">{t.account.displayName}</span>
-        <input
+      <Field label={t.account.displayName} className="sm:max-w-sm">
+        <Input
           type="text"
           name="name"
           autoComplete="given-name"
@@ -54,18 +56,13 @@ export default function ProfileForm({ initialName }: { initialName: string }) {
           value={name}
           onChange={(e) => setName(e.target.value)}
           aria-invalid={error ? true : undefined}
-          className="w-full rounded border bg-transparent p-2 sm:max-w-sm"
         />
-      </label>
-      <button
-        type="submit"
-        disabled={loading || name.trim() === saved}
-        className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-      >
+      </Field>
+      <Button type="submit" disabled={loading || name.trim() === saved}>
         {loading ? t.common.saving : t.common.save}
-      </button>
-      {message && <p role="status" className="text-sm text-green-700 dark:text-green-400">✓ {message}</p>}
-      {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      </Button>
+      {message && <FormMessage tone="success">{message}</FormMessage>}
+      {error && <FormMessage tone="error">{error}</FormMessage>}
     </form>
   );
 }

@@ -1,9 +1,19 @@
-// components/SeizureCalendar.tsx
 "use client";
 
-import { useState } from "react";
-import { fakeSeizures } from "@/features/calendar/demo-data";
-import type { Seizure } from "@/features/calendar/types";
+import { useId, useState } from "react";
+import Link from "next/link";
+import { FormMessage } from "@/components/ui/Alert";
+import Badge from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { cardClasses } from "@/components/ui/Card";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { Choice, Field, Fieldset, Input, Select, Textarea } from "@/components/ui/Field";
+import MonthCalendar, { type DayInfo } from "@/components/ui/MonthCalendar";
+import { cn } from "@/components/ui/cn";
+import { appointmentTypeLabel } from "@/features/appointments/options";
+import { SEIZURE_TYPE_COLORS } from "@/features/calendar/colors";
+import { DEMO_START, fakeAppointments, fakeSeizures } from "@/features/calendar/demo-data";
+import type { CalendarAppointment, Seizure } from "@/features/calendar/types";
 import {
   formatTriggers,
   SEIZURE_TRIGGERS,
@@ -27,41 +37,57 @@ import { firstIssueMessage } from "@/lib/action-result";
 import { currentTimeZone } from "@/lib/time-zone";
 import { dateKey, exportSeizuresPdf } from "@/features/calendar/export-pdf";
 import { subtractMonths } from "@/features/calendar/period";
-import Dialog from "@/components/ui/Dialog";
 import { useI18n } from "@/lib/i18n/I18nProvider";
-import { formatDateKey, monthNames, weekdayNamesShort } from "@/lib/i18n/dates";
+import { formatDateKey, monthNames } from "@/lib/i18n/dates";
 
 type Period = "month" | "3m" | "6m" | "all";
 
 type Props = {
   mode?: "demo" | "personal";
   initialSeizures?: Seizure[];
+  /** Rendez-vous de l'utilisateur, affichés en contour (mode personnel) */
+  appointments?: CalendarAppointment[];
   initialYear?: number;
   initialMonth?: number;
+  /** Jour choisi au premier affichage, "AAAA-MM-JJ" */
+  initialSelected?: string | null;
+  /** Aujourd'hui, "AAAA-MM-JJ", calculé par le serveur (rendu déterministe) */
+  today?: string;
   userName?: string;
+  className?: string;
 };
 
 export default function SeizureCalendar({
   mode = "demo",
   initialSeizures,
-  initialYear = 2026,
-  initialMonth = 10, // 10 = novembre (utilisé par la démo)
+  appointments: appointmentsProp,
+  initialYear,
+  initialMonth,
+  initialSelected,
+  today,
   userName,
+  className,
 }: Props) {
   const isPersonal = mode === "personal";
   const i18n = useI18n();
-  const { t, intlLocale, format, plural, error: translateError } = i18n;
+  const { t, intlLocale, format, plural, list, error: translateError } = i18n;
   const c = t.calendar;
   const MONTHS = monthNames(intlLocale);
-  const DAYS = weekdayNamesShort(intlLocale);
   const formatDate = (key: string) => formatDateKey(key, intlLocale);
+  const fieldId = useId();
+  const durationHintId = `${fieldId}-duree`;
+  const triggersHintId = `${fieldId}-declencheurs`;
 
   const [seizures, setSeizures] = useState<Seizure[]>(
     isPersonal ? (initialSeizures ?? []) : fakeSeizures
   );
-  const [year, setYear] = useState(initialYear);
-  const [month, setMonth] = useState(initialMonth);
-  const [selected, setSelected] = useState<string | null>(null);
+  const appointments = isPersonal ? (appointmentsProp ?? []) : fakeAppointments;
+  // Démonstration : mois et jour fixes (DEMO_START) ; personnel : valeurs passées par la page
+  const [year, setYear] = useState(initialYear ?? DEMO_START.year);
+  const [month, setMonth] = useState(initialMonth ?? DEMO_START.month);
+  const [selected, setSelected] = useState<string | null>(
+    initialSelected !== undefined ? initialSelected : isPersonal ? null : DEMO_START.selected,
+  );
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<Seizure | null>(null); // crise en cours de modification
@@ -86,19 +112,19 @@ export default function SeizureCalendar({
   const [triggers, setTriggers] = useState<SeizureTriggerCode[]>([]);
   const [notes, setNotes] = useState("");
 
-  const offset = (new Date(year, month, 1).getDay() + 6) % 7; // lundi = 0
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-  const toKey = (day: number) =>
-    `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-
   const seizuresOn = (key: string) =>
     seizures
       .filter((s) => s.date === key)
       .sort((a, b) => a.time.localeCompare(b.time));
+  const appointmentsOn = (key: string) =>
+    appointments.filter((a) => a.date === key).sort((a, b) => a.time.localeCompare(b.time));
 
   const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
-  const monthCount = seizures.filter((s) => s.date.startsWith(monthPrefix)).length;
+  const monthSeizures = seizures.filter((s) => s.date.startsWith(monthPrefix));
+  const monthCount = monthSeizures.length;
+  const monthHasAppointment = appointments.some((a) => a.date.startsWith(monthPrefix));
+  // Légende : types présents dans le mois affiché, dans l'ordre de SEIZURE_TYPES
+  const legendTypes = SEIZURE_TYPES.filter((code) => monthSeizures.some((s) => s.type === code));
 
   function changeMonth(delta: number) {
     const d = new Date(year, month + delta, 1);
@@ -113,6 +139,28 @@ export default function SeizureCalendar({
     setSelected(key);
     closeForm();
     setError("");
+  }
+
+  // Ce que la grille affiche sur un jour : un point par crise, un contour pour un rendez-vous
+  function dayInfo(key: string): DayInfo {
+    const daySeizures = seizuresOn(key);
+    const dayAppointments = appointmentsOn(key);
+    const details = [
+      ...(daySeizures.length > 0 ? [plural(c.dayCount, daySeizures.length)] : []),
+      ...(dayAppointments.length > 0 ? [plural(c.dayAppointments, dayAppointments.length)] : []),
+    ];
+    return {
+      markers: daySeizures.map((s) => ({ color: SEIZURE_TYPE_COLORS[s.type] })),
+      outline:
+        dayAppointments.length === 0 ? undefined : !today || key >= today ? "brand" : "muted",
+      label:
+        details.length > 0
+          ? format(c.dayLabel, {
+              date: formatDateKey(key, intlLocale, { day: "numeric", month: "long" }),
+              details: list(details),
+            })
+          : undefined,
+    };
   }
 
   function openAddForm() {
@@ -264,282 +312,247 @@ export default function SeizureCalendar({
   }
 
   const selectedSeizures = selected ? seizuresOn(selected) : [];
+  const selectedAppointments = selected ? appointmentsOn(selected) : [];
+  // "mercredi 9 décembre" -> "Mercredi 9 décembre"
+  const selectedTitle = selected
+    ? (() => {
+        const text = formatDateKey(selected, intlLocale, { weekday: "long", day: "numeric", month: "long" });
+        return text.charAt(0).toLocaleUpperCase(intlLocale) + text.slice(1);
+      })()
+    : "";
 
   return (
-    <div className="w-full max-w-md rounded-xl border p-4 text-left">
-      <div className="mb-1 flex items-center justify-between">
-        <button onClick={() => changeMonth(-1)} aria-label={c.previousMonth} className="px-3 py-1">
-          ←
-        </button>
-        <h2 className="font-semibold">
-          {MONTHS[month]} {year}
-        </h2>
-        <button onClick={() => changeMonth(1)} aria-label={c.nextMonth} className="px-3 py-1">
-          →
-        </button>
-      </div>
-      <p className="mb-4 text-center text-sm text-gray-500 dark:text-gray-400">
-        {plural(c.monthCount, monthCount)}
-      </p>
-
-      <div className="grid grid-cols-7 gap-1 text-center text-sm">
-        {DAYS.map((d) => (
-          <div key={d} className="font-medium text-gray-500 dark:text-gray-400">{d}</div>
-        ))}
-
-        {Array.from({ length: offset }).map((_, i) => (
-          <div key={`empty-${i}`} />
-        ))}
-
-        {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((day) => {
-          const key = toKey(day);
-          const count = seizuresOn(key).length;
-          return (
-            <button
-              key={key}
-              onClick={() => selectDay(key)}
-              className={`rounded py-2 ${
-                count > 0
-                  ? "bg-red-600 font-semibold text-white"
-                  : "hover:bg-gray-200 dark:hover:bg-gray-800"
-              } ${selected === key ? "ring-2 ring-blue-500 ring-offset-1" : ""}`}
-            >
-              {day}
-              {count > 0 && <span aria-label={plural(c.dayCount, count)}> ●</span>}
-            </button>
-          );
-        })}
-      </div>
+    <div className={cn(cardClasses({ raised: !isPersonal }), "w-full text-left", className)}>
+      <MonthCalendar
+        year={year}
+        month={month}
+        intlLocale={intlLocale}
+        onMonthChange={changeMonth}
+        previousLabel={c.previousMonth}
+        nextLabel={c.nextMonth}
+        selected={selected}
+        onSelect={selectDay}
+        getDay={dayInfo}
+        today={today}
+        badge={!isPersonal && <Badge tone="warning">{c.demoBadge}</Badge>}
+        summary={plural(c.monthCount, monthCount)}
+      />
 
       {selected && (
-        <div className="mt-4 space-y-2 text-sm">
-          {selectedSeizures.length === 0 && <p>{c.noSeizureThatDay}</p>}
+        <div className="mt-5 space-y-3 rounded-2xl bg-surface-muted p-4">
+          <h3 className="text-sm font-semibold text-ink">{selectedTitle}</h3>
 
-          {selectedSeizures.map((s, i) => (
-            <div key={s.id ?? i} className="flex items-start justify-between rounded border p-2">
-              <div>
-                <p className="font-medium">
-                  {format(c.typeAt, { type: seizureTypeLabel(s.type, t.seizure), time: s.time })}
-                </p>
-                <p className="text-gray-500 dark:text-gray-400">
-                  {format(c.details, {
-                    duration: durationLabel(s.durationSeconds, c.durationNotSpecified),
-                    triggers: formatTriggers(s.triggers, t.seizure),
-                  })}
-                </p>
-                {s.notes && (
-                  <p className="whitespace-pre-line text-gray-500 dark:text-gray-400">{format(c.notesValue, { notes: s.notes })}</p>
-                )}
-              </div>
-              <div className="flex shrink-0 gap-1">
-                <button
-                  onClick={() => startEdit(s)}
-                  aria-label={c.editThis}
-                  className="px-2 text-blue-700 hover:underline dark:text-blue-400"
-                >
-                  {t.common.edit}
-                </button>
-                <button
-                  onClick={() => handleDelete(s)}
-                  aria-label={c.deleteThis}
-                  className="px-2 text-red-600 hover:underline dark:text-red-400"
-                >
-                  {t.common.delete}
-                </button>
-              </div>
-            </div>
-          ))}
+          {selectedAppointments.length > 0 && (
+            <ul className="space-y-1 text-sm">
+              {selectedAppointments.map((a) => (
+                <li key={`${a.date}-${a.time}-${a.type}`} className="flex items-center gap-2 text-ink-muted">
+                  <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-[3px] border-2 border-brand-line" />
+                  {format(c.appointmentAt, { type: appointmentTypeLabel(a.type, t.appointments.types), time: a.time })}
+                </li>
+              ))}
+              {isPersonal && (
+                <li>
+                  <Link href="/rendez-vous" className="text-sm font-medium text-brand-text underline-offset-4 hover:underline">
+                    {c.seeAppointments}
+                  </Link>
+                </li>
+              )}
+            </ul>
+          )}
 
-          {error && <p role="alert" className="text-red-600 dark:text-red-400">{error}</p>}
+          {selectedSeizures.length === 0 && <p className="text-sm text-ink-muted">{c.noSeizureThatDay}</p>}
+
+          {selectedSeizures.length > 0 && (
+            <ul className="space-y-2">
+              {selectedSeizures.map((s, i) => (
+                <li
+                  key={s.id ?? i}
+                  className="flex items-start justify-between gap-3 rounded-xl border border-line bg-surface p-3 text-sm"
+                >
+                  <div className="flex min-w-0 flex-1 gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
+                      style={{ background: SEIZURE_TYPE_COLORS[s.type] }}
+                    />
+                    <div className="min-w-0">
+                      <p className="font-semibold text-ink">
+                        {format(c.typeAt, { type: seizureTypeLabel(s.type, t.seizure), time: s.time })}
+                      </p>
+                      <p className="text-ink-muted">
+                        {format(c.details, {
+                          duration: durationLabel(s.durationSeconds, c.durationNotSpecified),
+                          triggers: formatTriggers(s.triggers, t.seizure),
+                        })}
+                      </p>
+                      {s.notes && (
+                        <p className="whitespace-pre-line text-ink-muted">{format(c.notesValue, { notes: s.notes })}</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    <Button variant="ghost" size="icon-sm" icon="pencil" onClick={() => startEdit(s)} aria-label={c.editThis} title={c.editThis} />
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      icon="trash"
+                      onClick={() => handleDelete(s)}
+                      aria-label={c.deleteThis}
+                      title={c.deleteThis}
+                      className="text-danger-text hover:text-danger-text"
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {error && <FormMessage tone="error">{error}</FormMessage>}
 
           {!showForm ? (
-            <button
-              onClick={openAddForm}
-              className="w-full rounded bg-blue-600 py-2 text-white hover:bg-blue-700"
-            >
+            <Button block onClick={openAddForm}>
               {c.addSeizure}
-            </button>
+            </Button>
           ) : (
-            <div className="space-y-3 rounded border p-3">
-              <p className="font-medium">{editing ? c.editTitle : c.newTitle}</p>
+            <div className="space-y-4 rounded-xl border border-line bg-surface p-4">
+              <p className="font-display font-semibold text-ink">{editing ? c.editTitle : c.newTitle}</p>
 
-              <label className="block">
-                <span className="mb-1 block">{c.time}</span>
-                <input
-                  type="time"
-                  value={time}
-                  onChange={(e) => setTime(e.target.value)}
-                  className="w-full rounded border bg-transparent p-2"
-                />
-              </label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label={c.time}>
+                  <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+                </Field>
 
-              <label className="block">
-                <span className="mb-1 block">{c.type}</span>
-                <select
-                  value={type}
-                  onChange={(e) => setType(e.target.value as SeizureTypeCode)}
-                  className="w-full rounded border bg-transparent p-2"
-                >
-                  {SEIZURE_TYPES.map((code) => (
-                    <option key={code} value={code} className="text-black dark:bg-zinc-900 dark:text-zinc-100">{t.seizure.types[code]}</option>
-                  ))}
-                </select>
-              </label>
+                <Field label={c.type}>
+                  <Select value={type} onChange={(e) => setType(e.target.value as SeizureTypeCode)}>
+                    {SEIZURE_TYPES.map((code) => (
+                      <option key={code} value={code}>{t.seizure.types[code]}</option>
+                    ))}
+                  </Select>
+                </Field>
+              </div>
 
-              <fieldset>
-                <legend className="mb-1">{c.durationLegend}</legend>
-                <p id="duration-hint" className="mb-1 text-sm text-gray-500 dark:text-gray-400">
-                  {c.durationHint}
-                </p>
-                <div className="flex gap-2">
-                  <label className="flex-1">
-                    <span className="mb-1 block">{c.minutes}</span>
-                    <input
+              <Fieldset legend={c.durationLegend} hint={c.durationHint} hintId={durationHintId}>
+                <div className="flex gap-3">
+                  <Field label={c.minutes} className="flex-1">
+                    <Input
                       type="text"
                       inputMode="numeric"
                       pattern="[0-9]*"
                       autoComplete="off"
                       maxLength={MINUTES_MAX_DIGITS}
-                      aria-describedby="duration-hint"
+                      aria-describedby={durationHintId}
                       value={durationMinutes}
                       onChange={(e) => setDurationMinutes(keepDigits(e.target.value, MINUTES_MAX_DIGITS))}
-                      className="w-full rounded border bg-transparent p-2"
                     />
-                  </label>
-                  <label className="flex-1">
-                    <span className="mb-1 block">{c.seconds}</span>
-                    <input
+                  </Field>
+                  <Field label={c.seconds} className="flex-1">
+                    <Input
                       type="text"
                       inputMode="numeric"
                       pattern="[0-9]*"
                       autoComplete="off"
                       maxLength={SECONDS_MAX_DIGITS}
-                      aria-describedby="duration-hint"
+                      aria-describedby={durationHintId}
                       value={durationSecs}
                       onChange={(e) => setDurationSecs(keepDigits(e.target.value, SECONDS_MAX_DIGITS))}
-                      className="w-full rounded border bg-transparent p-2"
                     />
-                  </label>
+                  </Field>
                 </div>
-              </fieldset>
+              </Fieldset>
 
-              <fieldset>
-                <legend className="mb-1">{c.triggersLegend}</legend>
-                <p id="triggers-hint" className="mb-1 text-sm text-gray-500 dark:text-gray-400">
-                  {c.triggersHint}
-                </p>
-                <div className="grid grid-cols-2 gap-1">
+              <Fieldset legend={c.triggersLegend} hint={c.triggersHint} hintId={triggersHintId}>
+                <div className="grid grid-cols-2 gap-2">
                   {SEIZURE_TRIGGERS.map((code) => (
-                    <label key={code} className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={triggers.includes(code)}
-                        onChange={(e) => toggleTrigger(code, e.target.checked)}
-                        aria-describedby="triggers-hint"
-                      />
-                      {t.seizure.triggers[code]}
-                    </label>
+                    <Choice
+                      key={code}
+                      label={t.seizure.triggers[code]}
+                      checked={triggers.includes(code)}
+                      onChange={(e) => toggleTrigger(code, e.target.checked)}
+                      aria-describedby={triggersHintId}
+                    />
                   ))}
                 </div>
-              </fieldset>
+              </Fieldset>
 
-              <label className="block">
-                <span className="mb-1 block">{c.notes}</span>
-                <textarea
+              <Field label={c.notes}>
+                <Textarea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   maxLength={MAX_NOTES_LENGTH}
                   rows={3}
-                  className="w-full rounded border bg-transparent p-2"
                 />
-              </label>
+              </Field>
 
               <div className="flex gap-2">
-                <button
-                  onClick={handleSave}
-                  disabled={saving}
-                  className="flex-1 rounded bg-blue-600 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
-                >
+                <Button onClick={handleSave} disabled={saving} className="flex-1">
                   {saving ? t.common.saving : t.common.save}
-                </button>
-                <button
-                  onClick={closeForm}
-                  className="flex-1 rounded border py-2"
-                >
+                </Button>
+                <Button variant="secondary" onClick={closeForm} className="flex-1">
                   {t.common.cancel}
-                </button>
+                </Button>
               </div>
             </div>
           )}
         </div>
       )}
 
+      {(legendTypes.length > 0 || monthHasAppointment) && (
+        <ul aria-label={c.legendLabel} className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-ink-muted">
+          {legendTypes.map((code) => (
+            <li key={code} className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: SEIZURE_TYPE_COLORS[code] }} />
+              {t.seizure.types[code]}
+            </li>
+          ))}
+          {monthHasAppointment && (
+            <li className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-[3px] border-2 border-brand-line" />
+              {c.legendAppointment}
+            </li>
+          )}
+        </ul>
+      )}
+
       {isPersonal && (
-        <div className="mt-4 space-y-2 border-t pt-4 text-sm">
-          <p className="font-medium">{c.exportTitle}</p>
-          <div className="flex gap-2">
-            <select
+        <div className="mt-5 space-y-2 border-t border-line pt-5 text-sm">
+          <p className="font-display font-semibold text-ink">{c.exportTitle}</p>
+          <div className="flex flex-wrap gap-2">
+            <Select
               value={period}
               onChange={(e) => setPeriod(e.target.value as Period)}
               aria-label={c.exportPeriod}
-              className="flex-1 rounded border bg-transparent p-2"
+              className="w-auto flex-1"
             >
-              <option value="month" className="text-black dark:bg-zinc-900 dark:text-zinc-100">{c.periodMonth}</option>
-              <option value="3m" className="text-black dark:bg-zinc-900 dark:text-zinc-100">{c.period3m}</option>
-              <option value="6m" className="text-black dark:bg-zinc-900 dark:text-zinc-100">{c.period6m}</option>
-              <option value="all" className="text-black dark:bg-zinc-900 dark:text-zinc-100">{c.exportAll}</option>
-            </select>
-            <button
-              onClick={handleExport}
-              disabled={exporting}
-              className="rounded border px-4 py-2 hover:bg-gray-200 disabled:opacity-50 dark:hover:bg-gray-800"
-            >
+              <option value="month">{c.periodMonth}</option>
+              <option value="3m">{c.period3m}</option>
+              <option value="6m">{c.period6m}</option>
+              <option value="all">{c.exportAll}</option>
+            </Select>
+            <Button variant="secondary" icon="download" onClick={handleExport} disabled={exporting}>
               {exporting ? c.exporting : c.exportButton}
-            </button>
+            </Button>
           </div>
-          {exportError && <p role="alert" className="text-red-600 dark:text-red-400">{exportError}</p>}
+          {exportError && <FormMessage tone="error">{exportError}</FormMessage>}
         </div>
       )}
 
-      <Dialog
+      <ConfirmDialog
         open={toDelete !== null}
         onClose={() => setToDelete(null)}
+        onConfirm={confirmDelete}
         title={c.deleteTitle}
-        size="sm"
         closeLabel={c.deleteCancel}
-        footer={
-          <>
-            <button
-              type="button"
-              data-autofocus
-              onClick={() => setToDelete(null)}
-              className="rounded border border-zinc-300 px-4 py-2 text-sm hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
-            >
-              {t.common.cancel}
-            </button>
-            <button
-              type="button"
-              onClick={confirmDelete}
-              disabled={deleting}
-              className="rounded bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
-            >
-              {deleting ? t.common.deleting : t.common.delete}
-            </button>
-          </>
-        }
+        pending={deleting}
       >
-        {toDelete && (
-          <p className="text-sm">
-            {format(c.deleteText, {
-              type: seizureTypeLabel(toDelete.type, t.seizure),
-              date: formatDate(toDelete.date),
-              time: toDelete.time,
-            })}
-          </p>
-        )}
-      </Dialog>
+        {toDelete &&
+          format(c.deleteText, {
+            type: seizureTypeLabel(toDelete.type, t.seizure),
+            date: formatDate(toDelete.date),
+            time: toDelete.time,
+          })}
+      </ConfirmDialog>
 
-      <p className="mt-4 text-xs text-gray-500 dark:text-gray-400">
+      <p className="mt-4 text-xs text-ink-subtle">
         {isPersonal ? c.personalFooter : c.demoFooter}
       </p>
     </div>

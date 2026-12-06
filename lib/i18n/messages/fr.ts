@@ -17,6 +17,13 @@ export const fr = {
       "Calendrier personnel pour noter ses crises d'épilepsie, suivre leur évolution et préparer ses rendez-vous médicaux, avec des ressources pour la France, la Belgique et la Suisse.",
   },
 
+  // Logo et nom affichés dans la barre de navigation
+  brand: {
+    name: "Épilepsie",
+    tagline: "Mon suivi, en toute sérénité",
+    homeLabel: "Épilepsie : retour à l'accueil",
+  },
+
   common: {
     loading: "Chargement…",
     close: "Fermer",
@@ -50,6 +57,12 @@ export const fr = {
     signIn: "Connexion",
     signUp: "S'inscrire",
     signOut: "Déconnexion",
+    emergency: "Urgence",
+    mainLabel: "Navigation principale",
+    openMenu: "Ouvrir le menu",
+    closeMenu: "Fermer le menu",
+    // Menu des petits écrans
+    mobileLabel: "Menu du site",
   },
 
   userMenu: {
@@ -65,13 +78,14 @@ export const fr = {
   },
 
   footer: {
-    copyright: "© {year} Calendrier Épilepsie. Tous droits réservés.",
-    emergency: "Urgence",
+    privateData: "Données privées, jamais vendues",
+    openSource: "Projet open source",
+    disclaimer: "Outil de suivi : ne remplace pas un avis médical.",
+    linksLabel: "Informations sur le site",
     about: "À propos",
     contact: "Contact",
     legal: "Mentions légales",
     privacy: "Confidentialité",
-    communityStats: "Statistiques globales",
   },
 
   language: {
@@ -81,6 +95,8 @@ export const fr = {
       "Langue de l'interface, des dates et des emails. Ton choix est enregistré dans ton compte et retrouvé à chaque connexion.",
     saved: "Langue enregistrée.",
     changing: "Changement de langue…",
+    // Bouton compact de la barre de navigation (code de la langue affiché, « FR »)
+    current: "Langue : {language}",
   },
 
   theme: {
@@ -104,13 +120,61 @@ export const fr = {
   },
 
   home: {
-    title: "Suis tes crises, simplement",
+    badge: "Gratuit · Open source · Pour les épileptiques francophones",
+    badgeShort: "Gratuit · Open source · Francophone",
+    // Titre en deux parties : la seconde est mise en couleur
+    titleLead: "Suis tes crises,",
+    titleHighlight: "simplement",
     intro:
-      "Note tes crises dans un calendrier pour mieux comprendre ton quotidien et en parler à ton médecin. Voici un exemple avec de fausses données.",
+      "Note tes crises dans un calendrier pour mieux comprendre ton quotidien et en parler à ton médecin. Traitements, rendez-vous et fiche d'urgence, tout au même endroit.",
     openCalendar: "Accéder à mon calendrier",
     startCalendar: "Commencer mon calendrier",
     haveAccount: "J'ai un compte",
-    createAccount: "Créer un compte",
+    signupNote: "Inscription en 1 minute. Tes données restent privées et ne sont jamais vendues.",
+    demoLabel: "Exemple de calendrier",
+    featuresTitle: "Avec ton compte, tout ton suivi au même endroit",
+    featuresIntro: "Quatre outils pensés pour le quotidien et pour tes rendez-vous chez le neurologue.",
+    privateBadge: "Visible par toi seul",
+    features: {
+      calendar: {
+        title: "Calendrier des crises",
+        text: "Note une crise en quelques secondes : type, durée, déclencheurs possibles.",
+      },
+      treatments: {
+        title: "Traitements et rendez-vous",
+        text: "Garde la liste de tes médicaments et de tes prochaines consultations.",
+      },
+      stats: {
+        title: "Statistiques et PDF",
+        text: "Visualise l'évolution et exporte un résumé à montrer à ton médecin.",
+      },
+      emergency: {
+        title: "Fiche d'urgence",
+        text: "Tes infos essentielles, à imprimer et à garder sur toi pour les témoins.",
+      },
+    },
+    resourcesTitle: "S'informer, sans créer de compte",
+    resourcesIntro: "Des ressources ouvertes à tous, patients comme proches.",
+    resources: {
+      articles: { title: "Articles", text: "Actualités et explications" },
+      associations: { title: "Associations", text: "Être accompagné, ne pas rester seul" },
+      directory: { title: "Annuaire", text: "Trouver un spécialiste" },
+      community: { title: "Statistiques de la communauté", text: "Données anonymisées" },
+    },
+    emergencyTitle: "Témoin d'une crise ? Les bons gestes",
+    // {samu} et {eu} reçoivent les numéros 15 et 112, mis en gras
+    emergencyText:
+      "Reste calme et reste près de la personne. Appelle le {samu} (ou le {eu}) si la crise dure plus de 5 minutes, se répète ou si la personne est blessée.",
+    call15: "Appeler le 15",
+    call112: "Appeler le 112",
+    emergencyStepsLabel: "Les bons gestes, dans l'ordre",
+    emergencySteps: [
+      "Note l'heure de début de la crise.",
+      "Protège sa tête et éloigne ce qui peut la blesser.",
+      "Ne mets rien dans sa bouche, ne la retiens pas.",
+      "Après la crise, mets-la en position latérale de sécurité.",
+    ],
+    emergencyLink: "Voir la fiche complète des gestes",
   },
 
   auth: {
@@ -229,8 +293,15 @@ export const fr = {
     previousMonth: "Mois précédent",
     nextMonth: "Mois suivant",
     monthCount: { one: "{count} crise ce mois-ci", other: "{count} crises ce mois-ci" },
-    // Nom accessible du point rouge d'un jour
+    // Nom accessible d'un jour marqué : « 9 décembre : 1 crise notée et 1 rendez-vous »
     dayCount: { one: "{count} crise notée", other: "{count} crises notées" },
+    dayAppointments: { one: "{count} rendez-vous", other: "{count} rendez-vous" },
+    dayLabel: "{date} : {details}",
+    demoBadge: "Exemple · fausses données",
+    legendLabel: "Légende",
+    legendAppointment: "Rendez-vous",
+    appointmentAt: "Rendez-vous · {type} à {time}",
+    seeAppointments: "Voir mes rendez-vous",
     noSeizureThatDay: "Aucune crise notée ce jour-là.",
     typeAt: "{type} à {time}",
     details: "Durée : {duration} · Déclencheurs : {triggers}",
@@ -295,7 +366,7 @@ export const fr = {
     count: { one: "{count} rendez-vous", other: "{count} rendez-vous" },
     dayName: "{day} {month}",
     dayWithCount: "{day} : {count}",
-    legend: "Jours en bleu : rendez-vous à venir. Jours en gris : rendez-vous passés. Une icône indique le type.",
+    legend: "Jours encadrés en violet : rendez-vous à venir. Jours encadrés en gris : rendez-vous passés.",
     onDate: "Le {date}",
     noneThatDay: "Aucun rendez-vous ce jour-là.",
     addThatDay: "+ Ajouter un rendez-vous ce jour",

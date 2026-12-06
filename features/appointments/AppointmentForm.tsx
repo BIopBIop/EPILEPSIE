@@ -1,6 +1,9 @@
 "use client";
 
 import { useId, useState } from "react";
+import { FormMessage } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { APPOINTMENT_TYPES, appointmentTypeLabel, REMINDER_OPTIONS } from "@/features/appointments/options";
 import { APPOINTMENT_TEXT_LIMITS, appointmentInputSchema } from "@/features/appointments/schemas";
 import type { AppointmentInput } from "@/features/appointments/schemas";
@@ -17,8 +20,6 @@ type Props = {
   onCancel: () => void;
 };
 
-const FIELD = "w-full rounded border bg-transparent p-2";
-
 // Formulaire d'ajout ou de modification d'un rendez-vous, validé avec le même schéma
 // que le serveur avant l'envoi.
 export default function AppointmentForm({
@@ -34,6 +35,7 @@ export default function AppointmentForm({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const errorId = useId();
+  const reminderHelpId = useId();
 
   function set<K extends keyof AppointmentInput>(key: K, value: AppointmentInput[K]) {
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -59,120 +61,93 @@ export default function AppointmentForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-3 text-sm" aria-describedby={error ? errorId : undefined}>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block">
-          <span className="mb-1 block font-medium">{f.date}</span>
-          <input type="date" required value={values.date} onChange={(e) => set("date", e.target.value)} className={FIELD} />
-        </label>
-        <label className="block">
-          <span className="mb-1 block font-medium">{f.time}</span>
-          <input type="time" required value={values.time} onChange={(e) => set("time", e.target.value)} className={FIELD} />
-        </label>
+    <form onSubmit={handleSubmit} noValidate className="space-y-4" aria-describedby={error ? errorId : undefined}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={f.date}>
+          <Input type="date" required value={values.date} onChange={(e) => set("date", e.target.value)} />
+        </Field>
+        <Field label={f.time}>
+          <Input type="time" required value={values.time} onChange={(e) => set("time", e.target.value)} />
+        </Field>
       </div>
 
-      <label className="block">
-        <span className="mb-1 block font-medium">{f.type}</span>
-        <select value={values.type} onChange={(e) => set("type", e.target.value)} className={FIELD}>
+      <Field label={f.type}>
+        <Select value={values.type} onChange={(e) => set("type", e.target.value)}>
           {APPOINTMENT_TYPES.map((type) => (
-            <option key={type} value={type} className="text-black dark:bg-zinc-900 dark:text-zinc-100">{appointmentTypeLabel(type, t.appointments.types)}</option>
+            <option key={type} value={type}>{appointmentTypeLabel(type, t.appointments.types)}</option>
           ))}
-        </select>
-      </label>
+        </Select>
+      </Field>
 
-      <label className="block">
-        <span className="mb-1 block font-medium">{f.professional}</span>
-        <input
-          type="text"
-          maxLength={APPOINTMENT_TEXT_LIMITS.professional}
-          value={values.professional}
-          onChange={(e) => set("professional", e.target.value)}
-          className={FIELD}
-        />
-      </label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={f.professional}>
+          <Input
+            type="text"
+            maxLength={APPOINTMENT_TEXT_LIMITS.professional}
+            value={values.professional}
+            onChange={(e) => set("professional", e.target.value)}
+          />
+        </Field>
+        <Field label={f.address}>
+          <Input
+            type="text"
+            maxLength={APPOINTMENT_TEXT_LIMITS.address}
+            value={values.address}
+            onChange={(e) => set("address", e.target.value)}
+          />
+        </Field>
+      </div>
 
-      <label className="block">
-        <span className="mb-1 block font-medium">{f.address}</span>
-        <input
-          type="text"
-          maxLength={APPOINTMENT_TEXT_LIMITS.address}
-          value={values.address}
-          onChange={(e) => set("address", e.target.value)}
-          className={FIELD}
-        />
-      </label>
-
-      <label className="block">
-        <span className="mb-1 block font-medium">{f.description}</span>
-        <textarea
+      <Field label={f.description}>
+        <Textarea
           rows={2}
           maxLength={APPOINTMENT_TEXT_LIMITS.description}
           value={values.description}
           onChange={(e) => set("description", e.target.value)}
-          className={FIELD}
         />
-      </label>
+      </Field>
 
-      <label className="block">
-        <span className="mb-1 block font-medium">{f.notes}</span>
-        <textarea
-          rows={3}
-          maxLength={APPOINTMENT_TEXT_LIMITS.notes}
-          value={values.notes}
-          onChange={(e) => set("notes", e.target.value)}
-          className={FIELD}
-        />
-      </label>
+      <Field label={f.notes}>
+        <Textarea rows={3} maxLength={APPOINTMENT_TEXT_LIMITS.notes} value={values.notes} onChange={(e) => set("notes", e.target.value)} />
+      </Field>
 
-      <label className="block">
-        <span className="mb-1 block font-medium">{f.questions}</span>
-        <textarea
+      <Field label={f.questions}>
+        <Textarea
           rows={3}
           maxLength={APPOINTMENT_TEXT_LIMITS.questions}
           value={values.questions}
           onChange={(e) => set("questions", e.target.value)}
-          className={FIELD}
         />
-      </label>
+      </Field>
 
       {showObservations && (
-        <label className="block">
-          <span className="mb-1 block font-medium">{f.observations}</span>
-          <textarea
+        <Field label={f.observations}>
+          <Textarea
             rows={3}
             maxLength={APPOINTMENT_TEXT_LIMITS.observations}
             value={values.observations}
             onChange={(e) => set("observations", e.target.value)}
-            className={FIELD}
           />
-        </label>
+        </Field>
       )}
 
-      <label className="block">
-        <span className="mb-1 block font-medium">{f.reminder}</span>
-        <select value={values.reminder} onChange={(e) => set("reminder", e.target.value)} className={FIELD}>
+      <Field label={f.reminder} hint={f.reminderHelp} hintId={reminderHelpId}>
+        <Select value={values.reminder} onChange={(e) => set("reminder", e.target.value)} aria-describedby={reminderHelpId}>
           {REMINDER_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value} className="text-black dark:bg-zinc-900 dark:text-zinc-100">{t.appointments.reminders[option.value]}</option>
+            <option key={option.value} value={option.value}>{t.appointments.reminders[option.value]}</option>
           ))}
-        </select>
-        <span className="mt-1 block text-xs text-zinc-600 dark:text-zinc-400">
-          {f.reminderHelp}
-        </span>
-      </label>
+        </Select>
+      </Field>
 
-      {error && <p id={errorId} role="alert" className="text-red-600 dark:text-red-400">{error}</p>}
+      {error && <FormMessage tone="error" id={errorId}>{error}</FormMessage>}
 
       <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={saving}
-          className="flex-1 rounded bg-blue-600 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
-        >
+        <Button type="submit" disabled={saving} className="flex-1">
           {saving ? t.common.saving : submitLabel}
-        </button>
-        <button type="button" onClick={onCancel} className="flex-1 rounded border py-2">
+        </Button>
+        <Button variant="secondary" onClick={onCancel} className="flex-1">
           {t.common.cancel}
-        </button>
+        </Button>
       </div>
     </form>
   );

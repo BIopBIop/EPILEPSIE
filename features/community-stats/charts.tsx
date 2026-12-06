@@ -21,7 +21,7 @@ const maskedText = (i18n: I18n) => i18n.format(i18n.t.communityStats.masked, { m
 
 export function NoData({ children, i18n = FRENCH }: { children?: React.ReactNode; i18n?: I18n }) {
   return (
-    <p className="text-sm text-zinc-600 dark:text-zinc-400">
+    <p className="text-sm text-ink-muted">
       {children ?? i18n.format(i18n.t.communityStats.noData, { min: MIN_USERS })}
     </p>
   );
@@ -136,9 +136,9 @@ export function BarChart({ distribution, i18n = FRENCH }: { distribution: Distri
               {formatNumber(row.count, i18n)} ({percent(row.count, distribution.base, i18n)})
             </span>
           </div>
-          <div className="h-2 rounded bg-zinc-200 dark:bg-zinc-700" aria-hidden="true">
+          <div className="h-2 rounded-full bg-surface-sunken" aria-hidden="true">
             <div
-              className="h-2 rounded"
+              className="h-2 rounded-full"
               style={{
                 width: `${(row.count / max) * 100}%`,
                 background: row.code === "grouped" ? "var(--series-grouped)" : "var(--series-1)",
@@ -190,7 +190,7 @@ export function MonthlyChart({ points, i18n = FRENCH }: { points: MonthPoint[]; 
               background: "var(--series-1)",
             }}
           />
-          <span className="mt-1 text-zinc-600 dark:text-zinc-400">{monthLabel(month, i18n)}</span>
+          <span className="mt-1 text-ink-muted">{monthLabel(month, i18n)}</span>
         </li>
       ))}
     </ul>
@@ -240,7 +240,7 @@ export function QuarterTable({
       <table className="w-full text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="border-b border-zinc-200 dark:border-zinc-700">
+          <tr className="border-b border-line">
             <th scope="col" className="py-2 pr-3 font-medium">{i18n.t.communityStats.quarterColumn}</th>
             {columns.map((code) => (
               <th key={code} scope="col" className="py-2 pr-3 font-medium">
@@ -261,12 +261,12 @@ export function QuarterTable({
         </thead>
         <tbody>
           {quarters.map(({ quarter, distribution }) => (
-            <tr key={quarter} className="border-b border-zinc-100 dark:border-zinc-800">
+            <tr key={quarter} className="border-b border-line">
               <th scope="row" className="py-2 pr-3 font-normal whitespace-nowrap">{quarterLabel(quarter, i18n)}</th>
               {columns.map((code) => {
                 if (!distribution) {
                   return (
-                    <td key={code} className="py-2 pr-3 text-zinc-600 dark:text-zinc-400">
+                    <td key={code} className="py-2 pr-3 text-ink-muted">
                       <span aria-hidden="true">—</span>
                       <span className="sr-only">{masked}</span>
                     </td>
@@ -286,7 +286,7 @@ export function QuarterTable({
           ))}
         </tbody>
       </table>
-      <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">
+      <p className="mt-2 text-xs text-ink-muted">
         {i18n.format(i18n.t.communityStats.quarterNote, { min: MIN_USERS })}
       </p>
     </div>

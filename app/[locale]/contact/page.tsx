@@ -1,3 +1,4 @@
+import { Page } from "@/components/ui/Layout";
 import { getI18n } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
@@ -8,8 +9,6 @@ export async function generateMetadata() {
 export default async function ContactPage() {
   const { t } = await getI18n();
   return (
-    <div className="px-6 py-10">
-      <h1 className="text-3xl font-bold">{t.nav.contact}</h1>
-    </div>
+    <Page width="md" title={t.nav.contact} />
   );
 }

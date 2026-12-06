@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { authClient } from "@/features/auth/auth-client";
+import { Button } from "@/components/ui/Button";
+import { Field, Input } from "@/components/ui/Field";
+import AuthCard from "@/features/auth/AuthCard";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 
 export default function ForgotPasswordForm() {
@@ -23,34 +26,22 @@ export default function ForgotPasswordForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-4 rounded-xl border p-6">
-      <h1 className="text-2xl font-bold">{t.auth.forgotTitle}</h1>
+    <AuthCard title={t.auth.forgotTitle}>
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <Field label={t.auth.email}>
+          <Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </Field>
 
-      <label className="block text-sm">
-        <span className="mb-1 block">{t.auth.email}</span>
-        <input
-          type="email"
-          required
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded border bg-transparent p-2"
-        />
-      </label>
+        {sent && (
+          <p role="status" className="text-sm text-success-text">
+            {t.auth.resetLinkSent}
+          </p>
+        )}
 
-      {sent && (
-        <p role="status" className="text-sm">
-          {t.auth.resetLinkSent}
-        </p>
-      )}
-
-      <button
-        type="submit"
-        disabled={loading}
-        className="w-full rounded bg-blue-600 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
-      >
-        {loading ? t.auth.sending : t.auth.sendLink}
-      </button>
-    </form>
+        <Button type="submit" size="lg" block disabled={loading}>
+          {loading ? t.auth.sending : t.auth.sendLink}
+        </Button>
+      </form>
+    </AuthCard>
   );
 }

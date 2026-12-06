@@ -35,6 +35,13 @@ export function weekdayNamesShort(intlLocale: string): string[] {
   );
 }
 
+// Initiales des jours, du lundi au dimanche (petits écrans) :
+// fr-FR -> ["L", "M", "M", "J", "V", "S", "D"], en-GB -> ["M", "T", "W", …]
+export function weekdayNamesNarrow(intlLocale: string): string[] {
+  const f = formatter(intlLocale, { weekday: "narrow" });
+  return Array.from({ length: 7 }, (_, i) => f.format(Date.UTC(2024, 0, 1 + i)).toLocaleUpperCase(intlLocale));
+}
+
 // Jours de la semaine complets, du lundi au dimanche, tels qu'Intl les écrit au milieu
 // d'une phrase : fr-FR -> ["lundi", …], en-GB -> ["Monday", …]
 export function weekdayNamesLong(intlLocale: string): string[] {

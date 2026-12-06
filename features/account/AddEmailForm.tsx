@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { addMyEmail } from "@/features/account/actions";
 import { EMAIL_MAX_LENGTH, validateEmail } from "@/features/account/validate";
+import { FormMessage } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { Field, Input } from "@/components/ui/Field";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 
 // Ajout d'un email par un compte inscrit avec un identifiant. L'adresse n'est enregistrée
@@ -40,9 +43,8 @@ export default function AddEmailForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3" noValidate>
-      <label className="block text-sm">
-        <span className="mb-1 block font-medium">{t.account.emailToAdd}</span>
-        <input
+      <Field label={t.account.emailToAdd} className="sm:max-w-sm">
+        <Input
           type="email"
           name="email"
           autoComplete="email"
@@ -51,18 +53,13 @@ export default function AddEmailForm() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           aria-invalid={error ? true : undefined}
-          className="w-full rounded border bg-transparent p-2 sm:max-w-sm"
         />
-      </label>
-      <button
-        type="submit"
-        disabled={loading || email.trim() === ""}
-        className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-      >
+      </Field>
+      <Button type="submit" disabled={loading || email.trim() === ""}>
         {loading ? t.auth.sending : t.account.sendConfirmation}
-      </button>
-      {message && <p role="status" className="text-sm text-green-700 dark:text-green-400">✓ {message}</p>}
-      {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      </Button>
+      {message && <FormMessage tone="success">{message}</FormMessage>}
+      {error && <FormMessage tone="error">{error}</FormMessage>}
     </form>
   );
 }

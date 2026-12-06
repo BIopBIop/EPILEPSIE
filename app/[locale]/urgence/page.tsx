@@ -1,10 +1,12 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { ButtonLink } from "@/components/ui/Button";
+import { Container } from "@/components/ui/Layout";
 import { auth } from "@/features/auth/auth";
 import { prisma } from "@/lib/prisma";
 import EmergencyCardView from "@/features/emergency/EmergencyCardView";
+import EmergencyGuide from "@/features/emergency/EmergencyGuide";
 import LoginPrompt from "@/features/emergency/LoginPrompt";
 import PrintButton from "@/features/emergency/PrintButton";
 import { BLANK_EMERGENCY_CARD } from "@/features/emergency/types";
@@ -19,7 +21,7 @@ async function EmergencyContent() {
     return (
       <>
         <LoginPrompt />
-        <div className="flex gap-3 print:hidden">
+        <div className="flex w-full max-w-[190mm] flex-wrap gap-3 print:hidden">
           <PrintButton />
         </div>
         <EmergencyCardView
@@ -37,11 +39,11 @@ async function EmergencyContent() {
 
   return (
     <>
-      <div className="flex gap-3 print:hidden">
+      <div className="flex w-full max-w-[190mm] flex-wrap gap-3 print:hidden">
         <PrintButton />
-        <Link href="/urgence/modifier" className="rounded border px-4 py-2">
+        <ButtonLink href="/urgence/modifier" variant="secondary" icon="pencil">
           {t.common.edit}
-        </Link>
+        </ButtonLink>
       </div>
       <EmergencyCardView card={card} i18n={i18n} />
     </>
@@ -51,10 +53,12 @@ async function EmergencyContent() {
 export default async function UrgencePage() {
   const { t } = await getI18n();
   return (
-    <div className="flex flex-col items-center gap-4 p-4">
-      <Suspense fallback={<p>{t.common.loading}</p>}>
+    <Container width="lg" className="flex flex-col items-center gap-6 py-10 print:p-0">
+      <Suspense fallback={<p role="status" className="text-ink-muted">{t.common.loading}</p>}>
         <EmergencyContent />
       </Suspense>
-    </div>
+      {/* Rappel des gestes pour un témoin : affiché à l'écran, jamais imprimé */}
+      <EmergencyGuide showFullLink={false} className="w-full print:hidden" />
+    </Container>
   );
 }

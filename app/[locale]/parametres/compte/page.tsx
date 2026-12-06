@@ -16,14 +16,14 @@ import ConsentInfo from "@/features/community-stats/ConsentInfo";
 import { getStatsConsent } from "@/features/community-stats/repository";
 import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
 import ThemeToggle from "@/components/layout/ThemeToggle";
+import { Panel } from "@/components/ui/Card";
+import { Page } from "@/components/ui/Layout";
 import { getI18n } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
   return { title: t.account.title };
 }
-
-const sectionClass = "space-y-3 rounded-xl border border-zinc-200 p-4 sm:p-5 dark:border-zinc-700";
 
 async function AccountContent() {
   await connection();
@@ -41,104 +41,75 @@ async function AccountContent() {
 
   return (
     <div className="space-y-6">
-      <section aria-labelledby="infos-compte" className={sectionClass}>
-        <h2 id="infos-compte" className="text-xl font-semibold">{a.infoTitle}</h2>
-        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
+      <Panel id="infos-compte" title={a.infoTitle}>
+        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[max-content_1fr]">
           {user.username && (
             <>
-              <dt className="font-medium text-zinc-600 dark:text-zinc-400">{a.username}</dt>
-              <dd className="break-all">{user.displayUsername ?? user.username}</dd>
+              <dt className="font-medium text-ink-muted">{a.username}</dt>
+              <dd className="break-all text-ink">{user.displayUsername ?? user.username}</dd>
             </>
           )}
-          <dt className="font-medium text-zinc-600 dark:text-zinc-400">{a.emailAddress}</dt>
-          <dd className="break-all">
-            {email ?? a.noEmail}
-          </dd>
-          <dt className="font-medium text-zinc-600 dark:text-zinc-400">{a.displayName}</dt>
-          <dd className="break-words">{user.name}</dd>
-          <dt className="font-medium text-zinc-600 dark:text-zinc-400">{a.createdOn}</dt>
-          <dd>
+          <dt className="font-medium text-ink-muted">{a.emailAddress}</dt>
+          <dd className="break-all text-ink">{email ?? a.noEmail}</dd>
+          <dt className="font-medium text-ink-muted">{a.displayName}</dt>
+          <dd className="break-words text-ink">{user.name}</dd>
+          <dt className="font-medium text-ink-muted">{a.createdOn}</dt>
+          <dd className="text-ink">
             <time dateTime={user.createdAt.toISOString()}>{dateFormatter.format(user.createdAt)}</time>
           </dd>
         </dl>
-      </section>
+      </Panel>
 
-      <section aria-labelledby="modifier-infos" className={sectionClass}>
-        <h2 id="modifier-infos" className="text-xl font-semibold">{a.editTitle}</h2>
-        {email && (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            {a.emailNotEditable}
-          </p>
-        )}
+      <Panel id="modifier-infos" title={a.editTitle} description={email ? a.emailNotEditable : undefined}>
         <ProfileForm initialName={user.name} />
-      </section>
+      </Panel>
 
       {!email && (
-        <section aria-labelledby="ajouter-email" className={sectionClass}>
-          <h2 id="ajouter-email" className="text-xl font-semibold">{a.addEmailTitle}</h2>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            {a.addEmailHelp}
-          </p>
+        <Panel id="ajouter-email" title={a.addEmailTitle} description={a.addEmailHelp}>
           <AddEmailForm />
-        </section>
+        </Panel>
       )}
 
-      <section aria-labelledby="langue" className={sectionClass}>
-        <h2 id="langue" className="text-xl font-semibold">{t.language.label}</h2>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">{t.language.accountHelp}</p>
-        <LanguageSwitcher />
-      </section>
+      <div className="grid gap-6 sm:grid-cols-2">
+        <Panel id="langue" title={t.language.label} description={t.language.accountHelp}>
+          <LanguageSwitcher />
+        </Panel>
 
-      <section aria-labelledby="theme" className={sectionClass}>
-        <h2 id="theme" className="text-xl font-semibold">{t.theme.label}</h2>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">{t.theme.accountHelp}</p>
-        <ThemeToggle showLabel />
-      </section>
+        <Panel id="theme" title={t.theme.label} description={t.theme.accountHelp}>
+          <ThemeToggle showLabel />
+        </Panel>
+      </div>
 
-      <section aria-labelledby="securite" className={sectionClass}>
-        <h2 id="securite" className="text-xl font-semibold">{a.securityTitle}</h2>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">{a.securityHelp}</p>
+      <Panel id="securite" title={a.securityTitle} description={a.securityHelp}>
         <ChangePasswordForm />
-      </section>
+      </Panel>
 
-      <section aria-labelledby="session" className={sectionClass}>
-        <h2 id="session" className="text-xl font-semibold">{a.sessionTitle}</h2>
-        <p className="text-sm">{a.sessionHelp}</p>
-        <SignOutButton
-          label={a.signOutButton}
-          className="rounded border px-4 py-2 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800"
-        />
-      </section>
+      <Panel id="session" title={a.sessionTitle} description={a.sessionHelp}>
+        <SignOutButton label={a.signOutButton} />
+      </Panel>
 
-      <section id="statistiques-globales" aria-labelledby="titre-statistiques-globales" className={sectionClass}>
-        <h2 id="titre-statistiques-globales" className="text-xl font-semibold">{a.communityStatsTitle}</h2>
-        <p className="text-sm font-medium">
-          {a.currentChoice}{" "}
-          {statsConsent === null
-            ? a.choiceNone
-            : statsConsent.consented
-              ? a.choiceYes
-              : a.choiceNo}
-        </p>
+      <Panel
+        id="titre-statistiques-globales"
+        sectionId="statistiques-globales"
+        title={a.communityStatsTitle}
+        description={
+          <span className="font-medium text-ink">
+            {a.currentChoice}{" "}
+            {statsConsent === null ? a.choiceNone : statsConsent.consented ? a.choiceYes : a.choiceNo}
+          </span>
+        }
+      >
         <ConsentInfo />
         <ConsentForm initial={statsConsent} />
-      </section>
+      </Panel>
 
-      <section aria-labelledby="exporter" className={sectionClass}>
-        <h2 id="exporter" className="text-xl font-semibold">{a.exportTitle}</h2>
-        <p className="text-sm">
-          {a.exportHelp}
-        </p>
+      <Panel id="exporter" title={a.exportTitle} description={a.exportHelp}>
         <ExportButton />
-      </section>
+      </Panel>
 
-      <section aria-labelledby="supprimer" className="space-y-3 rounded-xl border border-red-600 p-4 sm:p-5">
-        <h2 id="supprimer" className="text-xl font-semibold">{a.deleteButton}</h2>
-        <p className="text-sm">
-          {a.deleteHelp}
-        </p>
+      <Panel id="supprimer" title={a.deleteButton} description={a.deleteHelp} tone="danger">
         <DeleteAccountForm />
-      </section>
+      </Panel>
     </div>
   );
 }
@@ -146,11 +117,10 @@ async function AccountContent() {
 export default async function GestionComptePage() {
   const { t } = await getI18n();
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-8 sm:py-10">
-      <h1 className="text-2xl font-bold sm:text-3xl">{t.account.title}</h1>
-      <Suspense fallback={<p>{t.common.loading}</p>}>
+    <Page title={t.account.title} width="md">
+      <Suspense fallback={<p className="text-ink-muted">{t.common.loading}</p>}>
         <AccountContent />
       </Suspense>
-    </div>
+    </Page>
   );
 }

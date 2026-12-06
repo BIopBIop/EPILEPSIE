@@ -1,9 +1,10 @@
 import ForgotPasswordForm from "@/features/auth/ForgotPasswordForm";
+import { AuthScreen } from "@/features/auth/AuthCard";
 
 export default function MotDePasseOubliePage() {
   return (
-    <div className="flex justify-center p-6">
+    <AuthScreen>
       <ForgotPasswordForm />
-    </div>
+    </AuthScreen>
   );
 }

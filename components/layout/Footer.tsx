@@ -1,34 +1,55 @@
 import Link from "next/link";
-import EmergencyButton from "@/components/layout/EmergencyButton";
-import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
+import Icon from "@/components/ui/Icon";
+import { Container } from "@/components/ui/Layout";
 import { getI18n } from "@/lib/i18n/server";
 
-async function getYear() {
-  "use cache";
-  return new Date().getFullYear();
-}
+// Code source public du projet
+export const SOURCE_CODE_URL = "https://github.com/BIopBIop/EPILEPSIE";
+
+const LINKS = [
+  { href: "/about", label: "about" },
+  { href: "/contact", label: "contact" },
+  { href: "/mentions-legales", label: "legal" },
+  { href: "/confidentialite", label: "privacy" },
+] as const;
 
 export default async function Footer() {
-  const [year, { t, format }] = await Promise.all([getYear(), getI18n()]);
+  const { t } = await getI18n();
+  const f = t.footer;
 
   return (
-    <footer className="mt-8 border-t p-6 print:hidden">
-      <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-3">
-        <div className="space-y-3">
-          <p className="text-sm text-gray-500 dark:text-gray-400">{format(t.footer.copyright, { year })}</p>
-          <LanguageSwitcher />
+    <footer className="mt-16 border-t border-line bg-canvas-subtle print:hidden">
+      <Container className="flex flex-col gap-6 py-8 text-sm text-ink-muted xl:flex-row xl:items-center xl:justify-between">
+        <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-6">
+          <p className="flex items-center gap-2">
+            <Icon name="lock" className="text-brand-text" />
+            {f.privateData}
+          </p>
+          <a
+            href={SOURCE_CODE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex w-fit items-center gap-2 rounded-md hover:text-ink"
+          >
+            <Icon name="code" className="text-brand-text" />
+            {f.openSource}
+            <span className="sr-only">{t.information.newTab}</span>
+          </a>
+          <p className="max-lg:order-last">{f.disclaimer}</p>
         </div>
-        <div className="flex justify-center">
-          <EmergencyButton />
-        </div>
-        <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm sm:justify-end">
-          <li><Link href="/about">{t.footer.about}</Link></li>
-          <li><Link href="/contact">{t.footer.contact}</Link></li>
-          <li><Link href="/statistiques-globales">{t.footer.communityStats}</Link></li>
-          <li><Link href="/mentions-legales">{t.footer.legal}</Link></li>
-          <li><Link href="/confidentialite">{t.footer.privacy}</Link></li>
-        </ul>
-      </div>
+
+        <nav aria-label={f.linksLabel}>
+          <ul className="grid grid-cols-2 gap-x-6 gap-y-3 sm:flex sm:flex-wrap">
+            {LINKS.map((link) => (
+              <li key={link.href}>
+                <Link href={link.href} className="text-brand-text underline underline-offset-4 hover:text-ink">
+                  {f[link.label]}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </Container>
     </footer>
   );
 }

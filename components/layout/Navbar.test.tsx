@@ -54,7 +54,9 @@ describe("Navbar", () => {
     ).toBeTruthy();
 
     expect(screen.queryByText(/Bonjour/)).toBeNull();
-    expect(screen.getByRole("button", { name: "Déconnexion" })).toBeTruthy();
+    // La déconnexion est dans le menu utilisateur ; la barre propose le calendrier
+    expect(screen.queryByRole("button", { name: "Déconnexion" })).toBeNull();
+    expect(screen.getAllByRole("link", { name: "Mon calendrier" })[0].getAttribute("href")).toBe("/calendrier");
     expect(screen.queryByRole("link", { name: "Connexion" })).toBeNull();
   });
 

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { Page } from "@/components/ui/Layout";
 import { auth } from "@/features/auth/auth";
 import AppointmentCalendar from "@/features/appointments/AppointmentCalendar";
 import { listAppointments } from "@/features/appointments/repository";
@@ -42,14 +43,10 @@ async function PersonalAppointments() {
 export default async function RendezVousPage() {
   const { t } = await getI18n();
   return (
-    <section className="flex flex-col items-center gap-6 px-6 py-10">
-      <div className="w-full max-w-5xl space-y-2">
-        <h1 className="text-3xl font-bold">{t.appointments.title}</h1>
-        <p className="text-sm text-zinc-700 dark:text-zinc-300">{t.appointments.intro}</p>
-      </div>
-      <Suspense fallback={<p className="text-zinc-500 dark:text-zinc-400">{t.appointments.loading}</p>}>
+    <Page width="xl" title={t.appointments.title} intro={t.appointments.intro}>
+      <Suspense fallback={<p role="status" className="text-ink-muted">{t.appointments.loading}</p>}>
         <PersonalAppointments />
       </Suspense>
-    </section>
+    </Page>
   );
 }

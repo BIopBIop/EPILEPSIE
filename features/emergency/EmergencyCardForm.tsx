@@ -1,6 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { FormMessage } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { cardClasses } from "@/components/ui/Card";
+import { Field, Input, Textarea } from "@/components/ui/Field";
+import IconTile from "@/components/ui/IconTile";
+import { cn } from "@/components/ui/cn";
 import { saveEmergencyCard } from "@/features/emergency/actions";
 import { emergencyCardSchema } from "@/features/emergency/schemas";
 import type { EmergencyCardData } from "@/features/emergency/types";
@@ -56,40 +62,34 @@ export default function EmergencyCardForm({ initial }: { initial: EmergencyCardD
   }
 
   return (
-    <form onSubmit={handleSubmit} className="w-full max-w-lg space-y-4 rounded-xl border p-6">
-      <h1 className="text-2xl font-bold">{t.emergency.formTitle}</h1>
+    <form onSubmit={handleSubmit} className={cn(cardClasses({ padding: "lg", raised: true }), "w-full max-w-2xl space-y-5")}>
+      <div className="flex items-center gap-3">
+        <IconTile name="firstAid" tone="red" />
+        <h1 className="text-2xl font-bold text-ink">{t.emergency.formTitle}</h1>
+      </div>
 
-      {FIELDS.map(({ key, multiline, type }) => (
-        <label key={key} className="block text-sm">
-          <span className="mb-1 block">{t.emergency.form[key]}</span>
-          {multiline ? (
-            <textarea
-              rows={4}
-              value={data[key]}
-              onChange={(e) => setData({ ...data, [key]: e.target.value })}
-              className="w-full rounded border bg-transparent p-2"
-            />
-          ) : (
-            <input
-              type={type ?? "text"}
-              required={key === "fullName"}
-              value={data[key]}
-              onChange={(e) => setData({ ...data, [key]: e.target.value })}
-              className="w-full rounded border bg-transparent p-2"
-            />
-          )}
-        </label>
-      ))}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {FIELDS.map(({ key, multiline, type }) => (
+          <Field key={key} label={t.emergency.form[key]} className={multiline ? "sm:col-span-2" : undefined}>
+            {multiline ? (
+              <Textarea rows={4} value={data[key]} onChange={(e) => setData({ ...data, [key]: e.target.value })} />
+            ) : (
+              <Input
+                type={type ?? "text"}
+                required={key === "fullName"}
+                value={data[key]}
+                onChange={(e) => setData({ ...data, [key]: e.target.value })}
+              />
+            )}
+          </Field>
+        ))}
+      </div>
 
-      {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {error && <FormMessage tone="error">{error}</FormMessage>}
 
-      <button
-        type="submit"
-        disabled={saving}
-        className="w-full rounded bg-blue-600 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
-      >
+      <Button type="submit" block disabled={saving}>
         {saving ? t.common.saving : t.common.save}
-      </button>
+      </Button>
     </form>
   );
 }

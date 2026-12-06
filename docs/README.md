@@ -31,7 +31,7 @@ Ce dossier regroupe les copies centralisées de la documentation du projet Calen
 | Document | Contenu |
 | --- | --- |
 | [`app.md`](./app.md) | Routes publiques et privées, protection des pages, App Router. |
-| [`components.md`](./components.md) | Composants partagés : Navbar, UserMenu, Footer, EmergencyButton, ThemeToggle et `Dialog`. |
+| [`components.md`](./components.md) | Composants partagés : Navbar, UserMenu, Footer, LanguageSwitcher, ThemeToggle et le système de design (`components/ui`). |
 | [`lib.md`](./lib.md) | Client Prisma, envoi d'emails, limites de débit, langues et thème. |
 | [`i18n.md`](./i18n.md) | Système multilingue : choix de la langue, dictionnaires, dates, messages d'erreur et ajout d'une langue. |
 | [`theme.md`](./theme.md) | Thème clair et sombre : choix mémorisé, script anti-flash, classes `dark:` et repères de couleurs. |

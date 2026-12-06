@@ -12,9 +12,55 @@
   }
 }
 
+/* Système de design (issue #85). Les composants n'utilisent que des couleurs sémantiques
+   (bg-surface, text-ink-muted, border-line, bg-brand…) : leur valeur change ici avec le
+   thème, sans aucune classe dark: dans les composants. Détails : lib/theme/README.md. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Fonds */
+  --canvas: #ffffff; /* fond de page */
+  --canvas-subtle: #f6f4ff; /* bandeau d'accueil, pied de page */
+  --surface: #ffffff; /* cartes, menus, fenêtres */
+  --surface-muted: #f5f3ff; /* cartes de liens, encadrés */
+  --surface-sunken: #f1f0f6; /* pistes de barres, zones en retrait */
+  /* Textes */
+  --ink: #1b1a2e;
+  --ink-muted: #5d5a72;
+  --ink-subtle: #8f8ca3;
+  /* Bordures */
+  --line: #e6e3f1;
+  --line-strong: #cfcbe2;
+  /* Couleur principale (violet) */
+  --brand: #5b3fd6;
+  --brand-hover: #4b31bd;
+  --brand-ink: #ffffff; /* texte posé sur --brand */
+  --brand-text: #5b3fd6; /* texte et liens de couleur principale */
+  --brand-soft: #efebff; /* fonds légers : jour choisi, onglet actif, pastilles */
+  --brand-line: #5b3fd6;
+  /* Urgence et erreurs */
+  --danger: #b3261e; /* boutons pleins (Appeler le 15) */
+  --danger-hover: #951f19;
+  --danger-text: #b3261e;
+  --danger-soft: #fef5f5;
+  --danger-line: #f3c4c6;
+  /* États */
+  --success-text: #15803d;
+  --success-soft: #ecfdf3;
+  --warning-text: #8a5a00;
+  --warning-soft: #fdf1d6;
+  --warning-line: #f0c56a;
+  /* Tons des pastilles et icônes (fond léger + couleur d'icône) */
+  --tone-orange-soft: #fff1e6;
+  --tone-orange-ink: #c2570c;
+  --tone-green-soft: #e8f7ef;
+  --tone-green-ink: #12805a;
+  --tone-red-soft: #fdecee;
+  --tone-red-ink: #c0262d;
+  /* Types de crise dans le calendrier (toujours accompagnés d'un texte) */
+  --seizure-tonic-clonic: #5b3fd6;
+  --seizure-absence: #e0761c;
+  --seizure-focal: #0e9384;
+  --seizure-myoclonic: #c2387d;
+  --seizure-other: #7c7891;
   /* Couleurs des séries des graphiques (ordre fixe, validé pour les daltonismes) */
   --series-1: #257de0;
   --series-2: #f47230;
@@ -25,20 +71,52 @@
   --series-7: #6a4ce2;
   --series-8: #ec4647;
   --series-grouped: #9c9c9c;
+  /* Ombre des cartes mises en avant */
+  --raised-shadow: 0 1px 2px rgb(27 26 46 / 0.04), 0 12px 32px -12px rgb(91 63 214 / 0.18);
   /* Contrôles natifs (listes, dates, barres de défilement) en clair */
   color-scheme: light;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
 }
 
 @media screen {
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --canvas: #13121b;
+    --canvas-subtle: #1b1928;
+    --surface: #17151f;
+    --surface-muted: #1f1c2d;
+    --surface-sunken: #24212f;
+    --ink: #f3f1fa;
+    --ink-muted: #aaa6bd;
+    --ink-subtle: #6f6b85;
+    --line: #2b2839;
+    --line-strong: #3d3952;
+    --brand: #7357f6;
+    --brand-hover: #8269f7;
+    --brand-ink: #ffffff;
+    --brand-text: #a891ff;
+    --brand-soft: #2a2450;
+    --brand-line: #8b72ff;
+    --danger: #b3261e;
+    --danger-hover: #c7352c;
+    --danger-text: #ff8f8f;
+    --danger-soft: #21161b;
+    --danger-line: #4c2329;
+    --success-text: #4ade80;
+    --success-soft: #11291c;
+    --warning-text: #f5c451;
+    --warning-soft: #33280b;
+    --warning-line: #7a5a12;
+    --tone-orange-soft: #33220f;
+    --tone-orange-ink: #f59a4a;
+    --tone-green-soft: #0f2a20;
+    --tone-green-ink: #34d399;
+    --tone-red-soft: #33171b;
+    --tone-red-ink: #f87171;
+    --seizure-tonic-clonic: #8b72ff;
+    --seizure-absence: #f08a32;
+    --seizure-focal: #2cc3ae;
+    --seizure-myoclonic: #ec6aa8;
+    --seizure-other: #9893ad;
     --series-1: #338ced;
     --series-2: #e76624;
     --series-3: #00a888;
@@ -48,13 +126,78 @@
     --series-7: #9887ef;
     --series-8: #eb6263;
     --series-grouped: #6b6b6b;
+    --raised-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -16px rgb(0 0 0 / 0.6);
   }
 }
 
+/* Jetons exposés à Tailwind : bg-canvas, text-ink, border-line, bg-brand, font-display… */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-canvas-subtle: var(--canvas-subtle);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-text: var(--brand-text);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-line: var(--brand-line);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-text: var(--danger-text);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+  --color-success-text: var(--success-text);
+  --color-success-soft: var(--success-soft);
+  --color-warning-text: var(--warning-text);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-line: var(--warning-line);
+  --color-tone-orange-soft: var(--tone-orange-soft);
+  --color-tone-orange-ink: var(--tone-orange-ink);
+  --color-tone-green-soft: var(--tone-green-soft);
+  --color-tone-green-ink: var(--tone-green-ink);
+  --color-tone-red-soft: var(--tone-red-soft);
+  --color-tone-red-ink: var(--tone-red-ink);
+  /* Compatibilité : anciens noms du fond et du texte */
+  --color-background: var(--canvas);
+  --color-foreground: var(--ink);
+  /* Polices chargées par next/font dans app/[locale]/layout.tsx */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-lexend), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --shadow-raised: var(--raised-shadow);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Titres en police d'affichage */
+h1,
+h2,
+h3 {
+  font-family: var(--font-lexend), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+/* Contour de focus visible et cohérent sur tout le site */
+:focus-visible {
+  outline: 2px solid var(--brand-line);
+  outline-offset: 2px;
+}
+
+/* Options des listes déroulantes lisibles dans les deux thèmes */
+option {
+  background: var(--surface);
+  color: var(--ink);
 }
 
 @page {

@@ -59,14 +59,14 @@ export default function DevStatsTools() {
     });
 
   const buttonClass =
-    "rounded border border-dashed border-amber-500 px-3 py-2 text-sm text-amber-700 hover:bg-amber-50 disabled:opacity-50 dark:text-amber-400 dark:hover:bg-amber-950";
+    "rounded-xl border border-dashed border-warning-line bg-surface px-3 py-2 text-sm font-medium text-warning-text disabled:opacity-50";
 
   return (
     <section
       aria-labelledby="outils-dev-stats"
-      className="space-y-3 rounded-xl border border-dashed border-amber-500 p-4"
+      className="space-y-3 rounded-2xl border border-dashed border-warning-line bg-warning-soft p-4"
     >
-      <h2 id="outils-dev-stats" className="text-sm font-semibold text-amber-700 dark:text-amber-400">
+      <h2 id="outils-dev-stats" className="text-sm font-semibold text-warning-text">
         {cs.devTitle}
       </h2>
       <div className="flex flex-wrap gap-2">
@@ -80,8 +80,8 @@ export default function DevStatsTools() {
           {pending === "remove" ? cs.devRemoving : cs.devRemove}
         </button>
       </div>
-      {message && <p role="status" className="text-sm">✓ {message}</p>}
-      {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {message && <p role="status" className="text-sm text-ink">✓ {message}</p>}
+      {error && <p role="alert" className="text-sm text-danger-text">{error}</p>}
     </section>
   );
 }

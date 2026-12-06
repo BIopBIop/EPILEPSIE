@@ -10,13 +10,17 @@ import {
   USERNAME_MIN_LENGTH,
   usernameProblem,
 } from "@/features/auth/username";
+import { Alert, FormMessage } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { Choice, Field, Fieldset, hintClasses, Input } from "@/components/ui/Field";
+import { cn } from "@/components/ui/cn";
+import AuthCard from "@/features/auth/AuthCard";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 
 type SignupMethod = "username" | "email";
 type Availability = { status: "idle" | "checking" | "available" | "taken" | "invalid"; message: string };
 
 const IDLE: Availability = { status: "idle", message: "" };
-const inputClass = "w-full rounded border bg-transparent p-2";
 
 export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
   const isSignup = mode === "signup";
@@ -140,176 +144,154 @@ export default function AuthForm({ mode }: { mode: "signin" | "signup" }) {
     setInfo("");
   }
 
+  const linkClass = "font-semibold text-brand-text underline-offset-4 hover:underline";
+
   return (
-    <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-4 rounded-xl border p-6">
-      <h1 className="text-2xl font-bold">
-        {isSignup ? a.signUpTitle : a.signInTitle}
-      </h1>
+    <AuthCard
+      title={isSignup ? a.signUpTitle : a.signInTitle}
+      footer={
+        isSignup ? (
+          <>{a.haveAccount} <Link href="/connexion" className={linkClass}>{a.signInButton}</Link></>
+        ) : (
+          <>{a.noAccount} <Link href="/inscription" className={linkClass}>{a.signUpLink}</Link></>
+        )
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {isSignup && (
+          <Fieldset legend={a.methodLegend}>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Choice
+                type="radio"
+                name="methode"
+                value="username"
+                checked={method === "username"}
+                onChange={() => chooseMethod("username")}
+                label={a.withUsername}
+                className="rounded-xl border border-line px-3 py-2.5 has-[:checked]:border-brand-line has-[:checked]:bg-brand-soft"
+              />
+              <Choice
+                type="radio"
+                name="methode"
+                value="email"
+                checked={method === "email"}
+                onChange={() => chooseMethod("email")}
+                label={a.withEmail}
+                className="rounded-xl border border-line px-3 py-2.5 has-[:checked]:border-brand-line has-[:checked]:bg-brand-soft"
+              />
+            </div>
+          </Fieldset>
+        )}
 
-      {isSignup && (
-        <fieldset className="space-y-2 text-sm">
-          <legend className="mb-1">{a.methodLegend}</legend>
-          <label className="flex items-center gap-2">
-            <input
-              type="radio"
-              name="methode"
-              value="username"
-              checked={method === "username"}
-              onChange={() => chooseMethod("username")}
-            />
-            {a.withUsername}
-          </label>
-          <label className="flex items-center gap-2">
-            <input
-              type="radio"
-              name="methode"
-              value="email"
-              checked={method === "email"}
-              onChange={() => chooseMethod("email")}
-            />
-            {a.withEmail}
-          </label>
-        </fieldset>
-      )}
-
-      {!isSignup && (
-        <label className="block text-sm">
-          <span className="mb-1 block">{a.identifierOrEmail}</span>
-          <input
-            type="text"
-            required
-            autoComplete="username"
-            autoCapitalize="none"
-            spellCheck={false}
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
-            className={inputClass}
-          />
-        </label>
-      )}
-
-      {withUsername && (
-        <div className="text-sm">
-          <label className="block">
-            <span className="mb-1 block">{a.username}</span>
-            <input
+        {!isSignup && (
+          <Field label={a.identifierOrEmail}>
+            <Input
               type="text"
               required
-              minLength={USERNAME_MIN_LENGTH}
-              maxLength={USERNAME_MAX_LENGTH}
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
-              aria-describedby="identifiant-aide identifiant-statut"
-              value={username}
-              onChange={(e) => handleUsernameChange(e.target.value)}
-              className={inputClass}
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
             />
-          </label>
-          <p id="identifiant-aide" className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            {format(a.usernameHelp, { min: USERNAME_MIN_LENGTH, max: USERNAME_MAX_LENGTH })}
-          </p>
-          <p
-            id="identifiant-statut"
-            aria-live="polite"
-            className={
-              availability.status === "available"
-                ? "mt-1 text-xs text-green-700 dark:text-green-400"
-                : availability.status === "taken" || availability.status === "invalid"
-                  ? "mt-1 text-xs text-red-600 dark:text-red-400"
-                  : "mt-1 text-xs text-gray-500 dark:text-gray-400"
-            }
-          >
-            {availability.message}
-          </p>
-        </div>
-      )}
-
-      {isSignup && method === "email" && (
-        <>
-          <label className="block text-sm">
-            <span className="mb-1 block">{a.firstName}</span>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className={inputClass}
-            />
-          </label>
-          <label className="block text-sm">
-            <span className="mb-1 block">{a.email}</span>
-            <input
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className={inputClass}
-            />
-          </label>
-        </>
-      )}
-
-      <label className="block text-sm">
-        <span className="mb-1 block">{a.passwordLabel}</span>
-        <input
-          type="password"
-          required
-          minLength={8}
-          autoComplete={isSignup ? "new-password" : "current-password"}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className={inputClass}
-        />
-      </label>
-
-      {withUsername && (
-        <p className="rounded border border-amber-500 p-2 text-sm">
-          <strong>{a.warning}</strong> {a.noEmailWarning}
-        </p>
-      )}
-
-      {!isSignup && (
-        <p className="text-right text-sm">
-          <Link href="/mot-de-passe-oublie" className="underline">
-            {a.forgotPassword}
-          </Link>
-        </p>
-      )}
-
-      {isSignup && (
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          {a.consentBefore}{" "}
-          <Link href="/confidentialite" className="underline" target="_blank">
-            {a.consentLink}
-          </Link>
-          {a.consentAfter}
-        </p>
-      )}
-
-      {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-      {info && (
-        <p role="status" className="text-sm text-green-700 dark:text-green-400">
-          {info}
-        </p>
-      )}
-
-      <button
-        type="submit"
-        disabled={loading}
-        className="w-full rounded bg-blue-600 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
-      >
-        {loading ? a.pleaseWait : isSignup ? a.signUpButton : a.signInButton}
-      </button>
-
-      <p className="text-center text-sm text-gray-500 dark:text-gray-400">
-        {isSignup ? (
-          <>{a.haveAccount} <Link href="/connexion" className="underline">{a.signInButton}</Link></>
-        ) : (
-          <>{a.noAccount} <Link href="/inscription" className="underline">{a.signUpLink}</Link></>
+          </Field>
         )}
-      </p>
-    </form>
+
+        {withUsername && (
+          <div>
+            <Field label={a.username}>
+              <Input
+                type="text"
+                required
+                minLength={USERNAME_MIN_LENGTH}
+                maxLength={USERNAME_MAX_LENGTH}
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                aria-describedby="identifiant-aide identifiant-statut"
+                value={username}
+                onChange={(e) => handleUsernameChange(e.target.value)}
+              />
+            </Field>
+            <p id="identifiant-aide" className={hintClasses}>
+              {format(a.usernameHelp, { min: USERNAME_MIN_LENGTH, max: USERNAME_MAX_LENGTH })}
+            </p>
+            <p
+              id="identifiant-statut"
+              aria-live="polite"
+              className={cn(
+                "mt-1 text-xs",
+                availability.status === "available"
+                  ? "text-success-text"
+                  : availability.status === "taken" || availability.status === "invalid"
+                    ? "text-danger-text"
+                    : "text-ink-muted",
+              )}
+            >
+              {availability.message}
+            </p>
+          </div>
+        )}
+
+        {isSignup && method === "email" && (
+          <>
+            <Field label={a.firstName}>
+              <Input type="text" required value={name} onChange={(e) => setName(e.target.value)} />
+            </Field>
+            <Field label={a.email}>
+              <Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            </Field>
+          </>
+        )}
+
+        <Field label={a.passwordLabel}>
+          <Input
+            type="password"
+            required
+            minLength={8}
+            autoComplete={isSignup ? "new-password" : "current-password"}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </Field>
+
+        {withUsername && (
+          <Alert tone="warning">
+            <p>
+              <strong>{a.warning}</strong> {a.noEmailWarning}
+            </p>
+          </Alert>
+        )}
+
+        {!isSignup && (
+          <p className="text-right text-sm">
+            <Link href="/mot-de-passe-oublie" className={linkClass}>
+              {a.forgotPassword}
+            </Link>
+          </p>
+        )}
+
+        {isSignup && (
+          <p className="text-xs leading-5 text-ink-muted">
+            {a.consentBefore}{" "}
+            <Link href="/confidentialite" className="text-brand-text underline" target="_blank">
+              {a.consentLink}
+            </Link>
+            {a.consentAfter}
+          </p>
+        )}
+
+        {error && <FormMessage tone="error">{error}</FormMessage>}
+        {info && (
+          <p role="status" className="text-sm text-success-text">
+            {info}
+          </p>
+        )}
+
+        <Button type="submit" size="lg" block disabled={loading}>
+          {loading ? a.pleaseWait : isSignup ? a.signUpButton : a.signInButton}
+        </Button>
+      </form>
+    </AuthCard>
   );
 }

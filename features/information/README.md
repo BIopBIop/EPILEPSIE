@@ -12,8 +12,10 @@ Cette feature regroupe le contenu d'information statique du site : associations,
 | [`directory.ts`](./directory.ts) | Données `DIRECTORY` (annuaires officiels et centres hospitaliers). Les libellés des types sont dans les dictionnaires (`information.directory.kinds`). |
 | [`traitements.ts`](./traitements.ts) | Données `TREATMENTS` : grandes familles de traitements, sources et relecture médicale. |
 | [`format.ts`](./format.ts) | `formatDate(key, intlLocale)` : `AAAA-MM-JJ` vers la date affichée selon la langue, sans décalage de fuseau. |
-| [`AssociationCard.tsx`](./AssociationCard.tsx) | Carte d'une association. |
-| [`DirectoryCard.tsx`](./DirectoryCard.tsx) | Carte d'un annuaire ou d'un centre. |
+| [`ResourceCard.tsx`](./ResourceCard.tsx) | Carte commune d'un site externe : catégorie facultative, nom, description (`lang="fr"`), lien vers le site (nouvel onglet annoncé) et date de vérification. |
+| [`AssociationCard.tsx`](./AssociationCard.tsx) | Carte d'une association (s'appuie sur `ResourceCard`). |
+| [`DirectoryCard.tsx`](./DirectoryCard.tsx) | Carte d'un annuaire ou d'un centre, avec sa catégorie (s'appuie sur `ResourceCard`). |
+| [`CountrySections.tsx`](./CountrySections.tsx) | Liste générique regroupée par pays : liens d'accès rapide, puis une section par pays (`id` = code du pays) avec ses fiches en grille. Utilisée par `/associations` et `/annuaire` via `renderItem`. |
 | [`TreatmentCard.tsx`](./TreatmentCard.tsx) | Carte d'un traitement avec ses sources et l'état de sa relecture. |
 
 ## Routes associées

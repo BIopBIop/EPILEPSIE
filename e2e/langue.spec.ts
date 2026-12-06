@@ -1,11 +1,18 @@
 import { expect, test } from "@playwright/test";
 import { createAccountAndSignIn, openForm, submitSignIn, uniqueEmail } from "./helpers";
 
-// Système multilingue : détection de la langue du navigateur, choix dans le pied de page,
-// préférence enregistrée dans le compte et restaurée à la connexion.
+// Système multilingue : détection de la langue du navigateur, choix dans la barre de
+// navigation (bouton « FR »), préférence enregistrée dans le compte et restaurée à la connexion.
 
 const html = (page: import("@playwright/test").Page) => page.locator("html");
-const footerLanguage = (page: import("@playwright/test").Page) => page.getByRole("contentinfo").getByRole("combobox");
+// Bouton de langue de la barre de navigation : son nom donne la langue en cours
+const navLanguage = (page: import("@playwright/test").Page, current: string) =>
+  page.getByRole("button", { name: current, exact: true });
+
+async function chooseLanguage(page: import("@playwright/test").Page, current: string, next: string) {
+  await navLanguage(page, current).click();
+  await page.getByRole("button", { name: new RegExp(`^${next}`) }).click();
+}
 
 // Le sélecteur ne réagit qu'une fois la page hydratée : on attend la fin des chargements
 // (le serveur de développement compile les pages à la demande).
@@ -14,7 +21,7 @@ const open = openForm;
 test("le français est la langue par défaut, sans préfixe d'adresse", async ({ page }) => {
   await page.goto("/");
   await expect(html(page)).toHaveAttribute("lang", "fr");
-  await expect(page.getByRole("contentinfo").getByLabel("Langue")).toHaveValue("fr");
+  await expect(navLanguage(page, "Langue : Français")).toHaveText("FR");
   expect(new URL(page.url()).pathname).toBe("/");
 });
 
@@ -37,9 +44,9 @@ test.describe("navigateur en anglais", () => {
   });
 });
 
-test("le choix du pied de page change la langue et reste après rechargement", async ({ page }) => {
+test("le choix de la barre de navigation change la langue et reste après rechargement", async ({ page }) => {
   await open(page, "/associations");
-  await footerLanguage(page).selectOption("en");
+  await chooseLanguage(page, "Langue : Français", "English");
   await expect(html(page)).toHaveAttribute("lang", "en");
   await expect(page.getByRole("link", { name: "Switzerland", exact: true })).toBeVisible();
 
@@ -49,10 +56,10 @@ test("le choix du pied de page change la langue et reste après rechargement", a
 
   await page.reload({ waitUntil: "networkidle" });
   await expect(html(page)).toHaveAttribute("lang", "en");
-  await expect(page.getByRole("contentinfo").getByLabel("Language")).toHaveValue("en");
+  await expect(navLanguage(page, "Language: English")).toHaveText("EN");
 
   // Retour au français
-  await footerLanguage(page).selectOption("fr");
+  await chooseLanguage(page, "Language: English", "Français");
   await expect(html(page)).toHaveAttribute("lang", "fr");
   await expect(page.getByRole("link", { name: "Suisse", exact: true })).toBeVisible();
 });

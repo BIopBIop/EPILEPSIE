@@ -22,10 +22,10 @@ Le bouton est [`components/layout/ThemeToggle.tsx`](../../components/layout/Them
 | Étape | Ce qui se passe |
 | --- | --- |
 | Chargement d'une page | Le layout racine [`app/[locale]/layout.tsx`](../../app/[locale]/layout.tsx) place `THEME_INIT_SCRIPT` dans `<head>`. Ce script s'exécute avant l'affichage du `<body>` : il lit la clé `theme` du `localStorage` et pose `data-theme="light"` ou `data-theme="dark"` sur `<html>`. Il n'y a donc pas de flash du thème clair quand le sombre est choisi. |
-| Affichage | [`app/globals.css`](../../app/globals.css) redéfinit la variante Tailwind `dark:` sur `[data-theme="dark"]`, et les variables `--background`, `--foreground` et `--series-*` (graphiques) changent avec le même attribut. `color-scheme` adapte aussi les contrôles natifs (listes, dates, barres de défilement). |
+| Affichage | [`app/globals.css`](../../app/globals.css) définit les **jetons de couleur** (`--canvas`, `--surface`, `--ink`, `--brand`…) une fois pour le clair (`:root`) et une fois pour le sombre (`:root[data-theme="dark"]`). Tailwind les expose en classes (`bg-surface`, `text-ink-muted`…) : changer l'attribut change toutes les couleurs. La variante `dark:` suit aussi `[data-theme="dark"]`. `color-scheme` adapte les contrôles natifs (listes, dates, barres de défilement). |
 | Clic sur le bouton | `ThemeToggle` appelle `setTheme` : l'attribut change (toute la page bascule aussitôt), le choix est enregistré, et l'événement `theme-change` met à jour les autres boutons de la page. |
 | Autre onglet ouvert | L'événement `storage` du navigateur applique le nouveau thème dans les autres onglets. |
-| Impression | La variante `dark:` et les variables sombres ne s'appliquent qu'à l'écran (`@media screen`) : la fiche d'urgence et les pages imprimées restent claires. |
+| Impression | Les jetons sombres et la variante `dark:` ne s'appliquent qu'à l'écran (`@media screen`) : la fiche d'urgence et les pages imprimées restent claires. |
 
 ## Choix techniques
 
@@ -37,26 +37,35 @@ Le bouton est [`components/layout/ThemeToggle.tsx`](../../components/layout/Them
 
 ## Utiliser le thème
 
-### Dans un composant : classes `dark:`
+### Dans un composant : jetons de couleur (système de design, issue #85)
 
-Écrire les couleurs claires, puis leur équivalent sombre avec `dark:`. Rien d'autre à faire : la variante suit le thème choisi.
+Un composant n'écrit **ni couleur brute** (`zinc`, `blue`…) **ni classe `dark:`** : il utilise les jetons sémantiques, dont la valeur claire et sombre est définie dans [`app/globals.css`](../../app/globals.css). Le plus souvent, il n'utilise même pas les jetons directement mais les briques de [`components/ui`](../../components/README.md) (`Button`, `Card`, `Field`…).
 
 ```tsx
-<p className="text-zinc-600 dark:text-zinc-400">{t.theme.accountHelp}</p>
-<p role="alert" className="text-red-600 dark:text-red-400">{error}</p>
+<p className="text-sm text-ink-muted">{t.theme.accountHelp}</p>
+<div className="rounded-2xl border border-line bg-surface p-5">…</div>
 ```
 
-Repères utilisés dans l'application (fond de page `#0a0a0a` en sombre) :
-
-| Clair | Sombre | Usage |
+| Classe Tailwind | Jeton CSS | Usage |
 | --- | --- | --- |
-| `text-zinc-600`, `text-gray-500` | `dark:text-zinc-400`, `dark:text-gray-400` | Textes secondaires et aides |
-| `text-red-600` | `dark:text-red-400` | Messages d'erreur |
-| `bg-white` | `dark:bg-zinc-900` | Cartes, menus, fenêtres |
-| `border-zinc-200` / `300` | `dark:border-zinc-700` / `600` | Bordures |
-| `<option className="text-black">` | `dark:bg-zinc-900 dark:text-zinc-100` | Options des listes déroulantes |
+| `bg-canvas`, `bg-canvas-subtle` | `--canvas`, `--canvas-subtle` | Fond de page ; bandeau d'accueil, pied de page, écrans de connexion |
+| `bg-surface`, `bg-surface-muted`, `bg-surface-sunken` | `--surface…` | Cartes, menus, fenêtres ; encadrés et lignes de liste ; pistes de barres |
+| `text-ink`, `text-ink-muted`, `text-ink-subtle` | `--ink…` | Texte principal ; secondaire et aides ; mentions discrètes |
+| `border-line`, `border-line-strong` | `--line…` | Bordures de cartes ; bordures de champs |
+| `bg-brand`, `hover:bg-brand-hover`, `text-brand-ink` | `--brand…` | Boutons principaux (violet) et leur texte |
+| `text-brand-text`, `bg-brand-soft`, `border-brand-line` | `--brand-text…` | Liens et accents ; fonds légers (jour choisi, onglet actif) ; contours |
+| `bg-danger`, `text-danger-text`, `bg-danger-soft`, `border-danger-line` | `--danger…` | Urgence, suppression, erreurs |
+| `text-success-text`, `bg-success-soft` | `--success…` | Confirmation, prise effectuée |
+| `text-warning-text`, `bg-warning-soft`, `border-warning-line` | `--warning…` | Avertissements, rappels, outils de développement |
+| `bg-tone-orange-soft`, `text-tone-orange-ink` (et `green`, `red`) | `--tone-…` | Pastilles d'icônes (`IconTile`) |
+| `var(--seizure-…)` | `--seizure-tonic-clonic`, `--seizure-absence`, `--seizure-focal`, `--seizure-myoclonic`, `--seizure-other` | Points des types de crise dans le calendrier ([`features/calendar/colors.ts`](../../features/calendar/colors.ts)) |
+| `var(--series-1…8)`, `var(--series-grouped)` | `--series-…` | Séries des graphiques des statistiques globales |
+| `shadow-raised` | `--raised-shadow` | Ombre des cartes mises en avant |
+| `font-display`, `font-sans` | `--font-lexend`, `--font-inter` | Titres (Lexend) et texte (Inter), chargés par `next/font` |
 
-Les boutons pleins (`bg-blue-600 text-white`, `bg-red-700 text-white`) restent identiques dans les deux thèmes. La fiche d'urgence (`EmergencyCardView`) reste volontairement une feuille blanche à texte noir : c'est l'aperçu du document imprimé.
+Fond de page : `#ffffff` en clair, `#13121b` en sombre.
+
+Pour ajouter une couleur : déclarer la variable dans `:root` **et** dans `:root[data-theme="dark"]`, l'exposer dans le bloc `@theme inline`, puis la documenter ici. Exceptions volontaires : l'icône de `ThemeToggle` (`dark:hidden`, correcte avant l'hydratation), la fiche d'urgence `EmergencyCardView` (feuille blanche à texte noir, aperçu du document imprimé) et les liserés de couleur des types de rendez-vous (`features/appointments/options.ts`), toujours accompagnés d'un libellé.
 
 ### Dans un Client Component : `useTheme`
 
@@ -69,7 +78,7 @@ import { useTheme } from "@/lib/theme/useTheme";
 const { theme, setTheme } = useTheme(); // "light" | "dark"
 ```
 
-Côté serveur et pendant l'hydratation, `theme` vaut `"light"` ; préférer les classes `dark:` pour l'affichage.
+Côté serveur et pendant l'hydratation, `theme` vaut `"light"` ; préférer les jetons de couleur pour l'affichage.
 
 ## Tests
 

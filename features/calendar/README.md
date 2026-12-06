@@ -6,7 +6,8 @@ Cette feature regroupe le calendrier de suivi des crises d'épilepsie, la persis
 
 | Fichier | Rôle |
 | --- | --- |
-| [`SeizureCalendar.tsx`](./SeizureCalendar.tsx) | Client Component d'affichage et d'interaction avec le calendrier. |
+| [`SeizureCalendar.tsx`](./SeizureCalendar.tsx) | Client Component d'affichage et d'interaction avec le calendrier : grille [`MonthCalendar`](../../components/ui/MonthCalendar.tsx) (un point coloré par crise, contour violet pour un rendez-vous), légende, détail du jour choisi, formulaire, export PDF et confirmation de suppression ([`ConfirmDialog`](../../components/ui/ConfirmDialog.tsx)). |
+| [`colors.ts`](./colors.ts) | `SEIZURE_TYPE_COLORS` : couleur de chaque type de crise (variables `--seizure-*` du thème), toujours accompagnée d'un texte (légende, nom du jour). |
 | [`actions.ts`](./actions.ts) | Server Actions `addSeizure`, `updateSeizure` et `deleteSeizure` : session, limite de débit, puis appel de la logique métier. Renvoient un `ActionResult`. |
 | [`service.ts`](./service.ts) | Logique métier sans Next.js ni Prisma : `createSeizure`, `editSeizure`, `removeSeizure` et le contrat `SeizureRepository`. |
 | [`repository.ts`](./repository.ts) | Accès aux données : `listSeizures` (lecture pour les pages) et `prismaSeizureRepository`, requêtes toujours filtrées par `userId`. Seules les colonnes structurées sont lues. |
@@ -16,11 +17,11 @@ Cette feature regroupe le calendrier de suivi des crises d'épilepsie, la persis
 | [`fixtures.ts`](./fixtures.ts) | `fakeSeizure` : crise fictive pour les tests. |
 | [`validate-date.ts`](./validate-date.ts) | `isValidDateKey` et `isWithinFutureLimit` : date existante, année ≥ 1900, au plus 1 jour dans le futur. |
 | [`period.ts`](./period.ts) | `subtractMonths` : calcul des périodes d'export sans débordement de fin de mois. |
-| [`types.ts`](./types.ts) | Type partagé `Seizure`. |
+| [`types.ts`](./types.ts) | Types partagés `Seizure` et `CalendarAppointment` (date, heure et type d'un rendez-vous affiché dans la grille). |
 | [`duration.ts`](./duration.ts) | Durée des crises : conversion des champs minutes/secondes (`durationFromFields`, `durationToFields`, `keepDigits`), texte affiché (`formatSeconds`, `durationLabel`), lecture des anciennes durées en texte (`parseDurationSeconds`, pour la vérification de migration uniquement). Sans import. |
 | [`limits.ts`](./limits.ts) | Plafond de crises par utilisateur (`MAX_SEIZURES_PER_USER`) et limite de débit des écritures (`SEIZURE_WRITE_RATE_LIMIT`). |
 | [`options.ts`](./options.ts) | Codes stables des types (`SEIZURE_TYPES`) et des déclencheurs (`SEIZURE_TRIGGERS`), identiques aux énumérations Prisma, et leurs libellés français (`SEIZURE_TYPE_LABELS`, `SEIZURE_TRIGGER_LABELS`, `seizureTypeLabel`, `triggerLabels`, `formatTriggers`, `normalizeTriggers`). |
-| [`demo-data.ts`](./demo-data.ts) | Données fictives utilisées sur la page d'accueil (heures de Paris). |
+| [`demo-data.ts`](./demo-data.ts) | Données fictives de la page d'accueil (heures de Paris) : crises `fakeSeizures`, rendez-vous `fakeAppointments` et point de départ `DEMO_START` (décembre 2026, 9 sélectionné). |
 | [`export-pdf.ts`](./export-pdf.ts) | Génération du journal PDF pour le médecin (`exportSeizuresPdf`, `buildSummaryLines`, `buildTableRows`). |
 
 ## Modes d'utilisation
@@ -29,8 +30,8 @@ Cette feature regroupe le calendrier de suivi des crises d'épilepsie, la persis
 
 La page d'accueil utilise le calendrier avec `mode="demo"` :
 
-- les données initiales viennent de [`demo-data.ts`](./demo-data.ts) ;
-- le calendrier s'ouvre sur novembre 2026 (valeurs fixes pour un rendu déterministe) ;
+- les données initiales viennent de [`demo-data.ts`](./demo-data.ts), avec un rendez-vous fictif (15 décembre) ;
+- le calendrier s'ouvre sur décembre 2026 avec le 9 sélectionné (`DEMO_START`, valeurs fixes pour un rendu déterministe) ;
 - les ajouts, modifications et suppressions restent uniquement en mémoire ;
 - aucune donnée n'est enregistrée dans la base.
 
@@ -41,7 +42,12 @@ La page `/calendrier` utilise `mode="personal"` :
 - l'utilisateur doit être connecté (le [`proxy.ts`](../../proxy.ts) vérifie le cookie, la page vérifie la session) ;
 - les crises sont chargées depuis PostgreSQL, filtrées par `userId` ;
 - les ajouts, modifications et suppressions passent par les Server Actions ;
+- la page passe aussi ses rendez-vous (`appointments`, réduits à date, heure et type) et la date du jour (`today`) : un jour avec rendez-vous est encadré en violet s'il est à venir, en gris s'il est passé, et le détail du jour les liste avec un lien vers `/rendez-vous` ;
 - l'utilisateur peut exporter ses crises en PDF.
+
+### Affichage
+
+Le même design sert aux deux modes. Chaque jour porte un point par crise (3 au plus), de la couleur de son type. L'information ne passe jamais par la couleur seule : le nom accessible du jour la décrit (« 9 décembre : 1 crise, 1 rendez-vous »), une légende liste les types présents dans le mois et le détail du jour écrit chaque crise en toutes lettres.
 
 ## Modèle `Seizure`
 
@@ -174,8 +180,10 @@ Le document contient un résumé (total, durée moyenne, détail par mois avec l
 <SeizureCalendar
   mode="personal"
   initialSeizures={seizures}
+  appointments={[{ date: "2026-12-15", time: "10:30", type: "Consultation neurologique" }]}
+  today="2026-12-06"
   initialYear={2026}
-  initialMonth={10}
+  initialMonth={11}
 />
 ```
 
