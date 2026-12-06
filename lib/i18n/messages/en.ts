@@ -205,6 +205,7 @@ export const en: Messages = {
     requestNewLink: "Request a new link",
     devLogin: "🛠 Development sign-in",
     devLoginPending: "Signing in…",
+    devLoginFailed: "Development sign-in failed. Check the “npm run dev” terminal.",
   },
 
   account: {
@@ -824,6 +825,13 @@ export const en: Messages = {
     "Limite atteinte.": "Limit reached.",
     "Une erreur est survenue. Réessaie dans quelques instants.": "Something went wrong. Try again in a moment.",
     "Une erreur est survenue.": "Something went wrong.",
+
+    // Connexion de développement (features/auth/dev-login-config.ts)
+    "Connexion de développement désactivée.": "Development sign-in is disabled.",
+    "Base de données injoignable. Démarre-la avec « npm run db:up », puis réessaie.":
+      "Database unreachable. Start it with “npm run db:up”, then try again.",
+    "Base de données non initialisée. Lance « npm run db:setup », puis réessaie.":
+      "Database not set up. Run “npm run db:setup”, then try again.",
 
     // Authentification (features/auth/username.ts, username-signup.ts, dev-account-guard.ts)
     "L'identifiant doit faire entre 3 et 30 caractères.": "The username must be between 3 and 30 characters long.",

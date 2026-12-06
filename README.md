@@ -157,6 +157,7 @@ Créer un fichier `.env` à partir de [`.env.development.example`](./.env.develo
 | `EMAIL_FROM` | `.env` | Expéditeur des emails, sur un domaine vérifié dans Resend. |
 | `CRON_SECRET` | `.env` | Secret de la tâche planifiée des statistiques globales (32 caractères au moins, `openssl rand -hex 32`). Sans lui, la route d'actualisation refuse tout appel et les statistiques globales ne sont pas recalculées. |
 | `ENABLE_DEV_LOGIN` | `.env` | `true` pour afficher la connexion de développement et les outils de test des statistiques globales sur `/statistiques-globales` (jamais actifs en production). |
+| `DEV_ALLOWED_ORIGINS` | `.env` | Facultatif, développement seulement. Adresses autres que `localhost` et `127.0.0.1` depuis lesquelles ouvrir `npm run dev`, séparées par des virgules (par exemple l'IP du PC sur le réseau local pour tester sur un téléphone). |
 | `DATABASE_URL_TEST` | `.env.test` | Base dédiée aux tests d'intégration et E2E : `epilepsie_test` en local, une branche Neon de test en CI. Doit être différente de `DATABASE_URL`. |
 
 Les autres variables de `.env.example` (`NEON_*`, `AWS_*`) sont fournies par Neon et ne sont pas utilisées par le code actuel.
@@ -175,7 +176,7 @@ Ne jamais commiter `.env`, `.env.test`, une URL PostgreSQL réelle ou un secret.
 npm run dev
 ```
 
-L'application est disponible à l'adresse [http://localhost:3000](http://localhost:3000). Le bouton « Connexion de développement » apparaît sur `/connexion` lorsque `ENABLE_DEV_LOGIN=true`. Dans ce cas, `/statistiques-globales` affiche aussi des boutons pour ajouter des utilisateurs fictifs et recalculer les statistiques tout de suite.
+L'application est disponible à l'adresse [http://localhost:3000](http://localhost:3000) (ou `http://127.0.0.1:3000`). Ouverte depuis une autre adresse, par exemple l'adresse « Network » affichée par `npm run dev`, la page s'affiche mais aucun bouton ne réagit : Next.js bloque ses fichiers de développement pour les adresses non autorisées. Ajouter alors cette adresse dans `DEV_ALLOWED_ORIGINS` (`.env`) et relancer `npm run dev`. Le bouton « Connexion de développement » apparaît sur `/connexion` lorsque `ENABLE_DEV_LOGIN=true`. Dans ce cas, `/statistiques-globales` affiche aussi des boutons pour ajouter des utilisateurs fictifs et recalculer les statistiques tout de suite.
 
 ## Commandes disponibles
 

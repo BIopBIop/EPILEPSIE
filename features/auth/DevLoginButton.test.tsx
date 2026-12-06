@@ -34,7 +34,7 @@ describe("DevLoginButton", () => {
   });
 
   it("appelle devLogin puis redirige vers /calendrier", async () => {
-    devLoginMock.mockResolvedValue(undefined);
+    devLoginMock.mockResolvedValue({ ok: true, data: null });
     render(<DevLoginButton />);
 
     await userEvent.click(screen.getByRole("button"));
@@ -45,7 +45,9 @@ describe("DevLoginButton", () => {
 
   it("se désactive et affiche « Connexion… » pendant la connexion", async () => {
     let resolve!: () => void;
-    devLoginMock.mockReturnValue(new Promise<void>((r) => (resolve = r)));
+    devLoginMock.mockReturnValue(
+      new Promise((r) => (resolve = () => r({ ok: true, data: null }))),
+    );
     render(<DevLoginButton />);
 
     await userEvent.click(screen.getByRole("button"));
@@ -57,8 +59,26 @@ describe("DevLoginButton", () => {
     await waitFor(() => expect(assignMock).toHaveBeenCalled());
   });
 
-  it("ne redirige pas et se réactive si devLogin échoue", async () => {
-    devLoginMock.mockRejectedValue(new Error("Connexion de développement désactivée"));
+  it("affiche la cause renvoyée par devLogin, sans rediriger", async () => {
+    devLoginMock.mockResolvedValue({
+      ok: false,
+      error: {
+        code: "internal",
+        message: "Base de données injoignable. Démarre-la avec « npm run db:up », puis réessaie.",
+      },
+    });
+    render(<DevLoginButton />);
+
+    await userEvent.click(screen.getByRole("button"));
+
+    expect((await screen.findByRole("alert")).textContent).toContain("npm run db:up");
+    expect(screen.getByRole("button").getAttribute("aria-describedby")).toBe("dev-login-message");
+    expect((screen.getByRole("button") as HTMLButtonElement).disabled).toBe(false);
+    expect(assignMock).not.toHaveBeenCalled();
+  });
+
+  it("ne redirige pas, se réactive et affiche un message si l'appel échoue", async () => {
+    devLoginMock.mockRejectedValue(new Error("réseau"));
     render(<DevLoginButton />);
 
     await userEvent.click(screen.getByRole("button"));
@@ -70,6 +90,7 @@ describe("DevLoginButton", () => {
         }) as HTMLButtonElement).disabled,
       ).toBe(false),
     );
+    expect(screen.getByRole("alert").textContent).toContain("npm run dev");
     expect(assignMock).not.toHaveBeenCalled();
   });
 });

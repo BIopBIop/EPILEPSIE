@@ -35,9 +35,23 @@ const securityHeaders = [
   },
 ];
 
+// Adresses autorisées à charger les fichiers de développement de `next dev` (JavaScript, HMR)
+// en plus de localhost. Sans elles, Next.js 16 les bloque : la page s'affiche mais aucun bouton
+// ne réagit (dont « Connexion de développement »). 127.0.0.1 est toujours autorisée ; une autre
+// adresse (IP du réseau local pour tester sur un téléphone) s'ajoute dans .env, séparée par des
+// virgules : DEV_ALLOWED_ORIGINS=192.168.1.20. Sans effet en production.
+const allowedDevOrigins = [
+  "127.0.0.1",
+  ...(process.env.DEV_ALLOWED_ORIGINS ?? "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+];
+
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  allowedDevOrigins,
   experimental: {
     // Option officielle de Next.js 16 (activée par create-next-app) : en `next dev` uniquement,
     // permet à un assistant IA de préparer des rapports de bug Next.js soumis à relecture.

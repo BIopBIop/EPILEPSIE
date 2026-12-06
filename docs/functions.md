@@ -179,7 +179,7 @@ Constantes exportées : `USERNAME_MIN_LENGTH` (3), `USERNAME_MAX_LENGTH` (30), `
 | --- | ---: | --- |
 | `DEV_USER` | 10 | Compte de développement : `dev@example.com`, mot de passe public `dev-password-local-only` (refusé en production par `dev-account-guard.ts`). |
 | [`ensureDevUser`](../features/auth/dev-user.ts:17) | 17 | Crée le compte de développement s'il n'existe pas (`auth.api.signUpEmail`), le marque vérifié et renvoie son id. Module sans `"use server"` : jamais exposé comme endpoint. Utilisé par `devLogin` et par `prisma/scripts/seed-dev.ts`. |
-| [`devLogin`](../features/auth/dev-login.ts:8) | 8 | Server Action : refuse si `isDevLoginEnabled()` est faux, appelle `ensureDevUser` puis connecte le compte. |
+| [`devLogin`](../features/auth/dev-login.ts:26) | 26 | Server Action renvoyant un `ActionResult` : refuse si `isDevLoginEnabled()` est faux, appelle `ensureDevUser` puis connecte le compte. Une base arrêtée (`ECONNREFUSED`, `P1001`…) ou sans tables (`P2021`, `P2022`) donne un message qui indique la commande à lancer (`npm run db:up`, `npm run db:setup`) ; le journal ne contient que le type et le code de l'erreur. |
 
 ### `features/auth/AuthForm.tsx`
 
