@@ -12,7 +12,7 @@ Ce document recense les fonctions nommées et les handlers principaux du dossier
 | Rendez-vous | [`features/appointments/`](../features/appointments/) | Gère les rendez-vous médicaux, leur historique et le récapitulatif de consultation. |
 | Traitements | [`features/medications/`](../features/medications/) | Gère les traitements, les prises, leur historique et les rappels affichés dans la page. |
 | Statistiques globales | [`features/community-stats/`](../features/community-stats/) | Consentement, calcul quotidien anonymisé et page publique `/statistiques-globales`. |
-| Information | [`features/information/`](../features/information/) | Affiche les associations et l'annuaire des centres spécialisés. |
+| Information | [`features/information/`](../features/information/) | Affiche les associations, l'annuaire des centres spécialisés et la carte des neurologues (Annuaire Santé). |
 | Interface partagée | [`components/layout/`](../components/layout/) | Navigation et pied de page. |
 | Système de design | [`components/ui/`](../components/ui/) | Briques visuelles sans logique métier : boutons, cartes, champs, mise en page, calendrier mensuel, fenêtres. |
 | Infrastructure | [`lib/`](../lib/) | Connexion partagée à Prisma (Neon ou PostgreSQL local), envoi des emails. |
@@ -58,7 +58,8 @@ Les pages ont chacune un `generateMetadata` qui lit le titre dans le dictionnair
 | [`MotDePasseOubliePage`](../app/[locale]/mot-de-passe-oublie/page.tsx:4) | 4 | `app/[locale]/mot-de-passe-oublie/page.tsx` | Affiche `ForgotPasswordForm` dans `AuthScreen`. |
 | [`ReinitialiserMotDePassePage`](../app/[locale]/reinitialiser-mot-de-passe/page.tsx:31) | 31 | `app/[locale]/reinitialiser-mot-de-passe/page.tsx` | `ResetPasswordContent` (8) affiche `ResetPasswordForm`, ou une `AuthCard` avec une alerte et un lien vers une nouvelle demande si le lien est invalide. |
 | [`AssociationsPage`](../app/[locale]/associations/page.tsx:13) | 13 | `app/[locale]/associations/page.tsx` | Gabarit `Page` : associations groupées par pays (`CountrySections` + `AssociationCard`). |
-| [`AnnuairePage`](../app/[locale]/annuaire/page.tsx:13) | 13 | `app/[locale]/annuaire/page.tsx` | Gabarit `Page` : annuaires officiels et centres spécialisés groupés par pays (`CountrySections` + `DirectoryCard`). |
+| [`AnnuairePage`](../app/[locale]/annuaire/page.tsx:15) | 15 | `app/[locale]/annuaire/page.tsx` | Gabarit `Page` : `LinkCard` vers la carte des neurologues, puis annuaires officiels et centres spécialisés groupés par pays (`CountrySections` + `DirectoryCard`). |
+| [`NeurologuesPage`](../app/[locale]/annuaire/neurologues/page.tsx:106) | 106 | `app/[locale]/annuaire/neurologues/page.tsx` | Gabarit `Page` : encadré « en exercice ne veut pas dire disponible », contenu dépendant de l'URL dans `<Suspense>`, puis `Panel` « Source des données » (Annuaire Santé en lien, date d'extraction, Licence Ouverte, source des contours, demande de correction via `/contact`). `NeurologistsContent` (48) lit les filtres (`parseFilters`), calcule les comptages et affiche `RegionMap`, `RegionList`, puis la section `#resultats` (titre de la région, nombre de résultats, `NeurologistFiltersForm`, la page courante de `NeurologistList` découpée par `paginate` avec `ResultsPagination`, ou `EmptyState`), ou un avertissement pour une région inconnue. `ExternalLink` (35) : lien externe en nouvel onglet annoncé. Rien n'est enregistré. |
 | [`TraitementsPage`](../app/[locale]/traitements/page.tsx:14) | 14 | `app/[locale]/traitements/page.tsx` | Gabarit `Page` : fiches `TreatmentCard`, alerte d'aperçu de développement ; `notFound()` en production tant qu'une fiche n'est pas relue. |
 | [`ArticlesPage`](../app/[locale]/articles/page.tsx:14) | 14 | `app/[locale]/articles/page.tsx` | Gabarit `Page` : grille d'`ArticleCard`, alerte si une source n'a pas répondu, `EmptyState` sans article. |
 | [`UrgencePage`](../app/[locale]/urgence/page.tsx:53) | 53 | `app/[locale]/urgence/page.tsx` | `EmergencyContent` (15) : fiche vierge et `LoginPrompt` pour un visiteur, sa fiche et le bouton « Modifier » pour un utilisateur connecté (lecture filtrée par `session.user.id`) ; puis `EmergencyGuide` (masqué à l'impression). |
@@ -649,6 +650,46 @@ Toute erreur inattendue devient `internal` via `runAction`, journalisée sans le
 | [`CountrySections`](../features/information/CountrySections.tsx:14) | 14 | `CountrySections.tsx` | Serveur, générique (`T extends { id, country }`) : liens d'accès rapide par pays, puis une section par pays présent (`id` = code, titre `titre-{id}`) avec les fiches rendues par `renderItem`. |
 | [`TreatmentCard`](../features/information/TreatmentCard.tsx:11) | 11 | `TreatmentCard.tsx` | Serveur : fiche d'un traitement (contenu en français), sources en liens externes, date de vérification et état de la relecture médicale. |
 
+| [`RegionMap`](../features/information/neurologists/RegionMap.tsx:16) | 16 | `neurologists/RegionMap.tsx` | Serveur : carte SVG intégrée (`REGION_PATHS`, encarts `INSETS`) dans un `<nav>` ; chaque région est un lien SVG vers `regionHref(slug)` avec nom accessible « Région, N neurologues » et `<title>` ; la région active est dessinée en dernier, contour épais et `aria-current="page"`. |
+| [`RegionList`](../features/information/neurologists/RegionList.tsx:15) | 15 | `neurologists/RegionList.tsx` | Serveur : alternative textuelle à la carte, régions métropolitaines puis d'outre-mer triées par nom traduit, avec leur nombre de neurologues ; région active cochée, en gras, `aria-current`. |
+| [`NeurologistFiltersForm`](../features/information/neurologists/NeurologistFiltersForm.tsx:15) | 15 | `neurologists/NeurologistFiltersForm.tsx` | Serveur : formulaire GET vers `/annuaire/neurologues#resultats` (région en champ caché, département « Nom (code) » si la région en a plusieurs, ville ou code postal, tri `nom`/`ville`) et lien pour effacer les filtres. |
+| [`NeurologistList`](../features/information/neurologists/NeurologistList.tsx:36) | 36 | `neurologists/NeurologistList.tsx` | Serveur : un `<article>` par neurologue (« Dr Prénom NOM »), ses lieux d'exercice dans `Site` (10) : `<address>` avec raison sociale, adresse, code postal et commune, téléphone en lien `tel:` formaté par `formatPhone`. |
+| [`ResultsPagination`](../features/information/neurologists/ResultsPagination.tsx:10) | 10 | `neurologists/ResultsPagination.tsx` | Serveur : `<nav>` « Pages des résultats » avec « Page précédente », « Page N sur M » et « Page suivante » (liens `filtersHref` qui gardent les filtres) ; rien quand tout tient sur une page. |
+
+### `features/information/neurologists/search.ts`
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| [`parseFilters`](../features/information/neurologists/search.ts:18) | 18 | Lit `region`, `departement`, `ville`, `tri` et `page` dans l'URL : région connue sinon `null` (avec `unknownRegion` si une valeur était fournie), département gardé seulement s'il appartient à la région, ville limitée à 80 caractères, tri `name` par défaut, page entière positive sinon 1. |
+| [`normalizeText`](../features/information/neurologists/search.ts:37) | 37 | Texte comparable : sans accents ni casse, tirets et apostrophes en espaces, « st »/« ste » lus « saint »/« sainte ». |
+| [`searchNeurologists`](../features/information/neurologists/search.ts:60) | 60 | Neurologues de la région, avec leurs seuls lieux qui correspondent au département et à la ville (ou au début du code postal) ; tri par nom (ordre des données) ou par ville. Liste vide sans région. |
+| [`countByRegion`](../features/information/neurologists/search.ts:79) | 79 | Nombre de neurologues par région (un praticien compte une fois par région où il exerce). |
+| [`regionHref`](../features/information/neurologists/search.ts:91) | 91 | Adresse d'une région : `/annuaire/neurologues?region=…#resultats`. |
+| [`filtersHref`](../features/information/neurologists/search.ts:96) | 96 | Adresse d'une page de résultats avec les filtres actuels (`region`, `departement`, `ville`, `tri=ville`, `page` si > 1) et l'ancre `#resultats`. |
+| [`paginate`](../features/information/neurologists/search.ts:109) | 109 | Découpe une liste en pages de `PAGE_SIZE` (30) : éléments de la page, numéro ramené entre 1 et le nombre de pages, rangs du premier et du dernier élément. |
+| [`formatPhone`](../features/information/neurologists/search.ts:118) | 118 | « 0299000000 » → « 02 99 00 00 00 ». |
+
+### `features/information/neurologists/regions.ts`
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| [`isRegionSlug`](../features/information/neurologists/regions.ts:166) | 166 | Vrai si la valeur est l'identifiant d'une des 18 régions. |
+| [`getDepartment`](../features/information/neurologists/regions.ts:170) | 170 | Département par code (« 35 », « 2A », « 974 »). |
+| [`departmentsOf`](../features/information/neurologists/regions.ts:174) | 174 | Départements d'une région. |
+| [`departmentFromCommune`](../features/information/neurologists/regions.ts:181) | 181 | Département d'un code commune INSEE (97x pour l'outre-mer, 2A/2B pour la Corse) ; `undefined` pour les collectivités d'outre-mer, l'étranger ou un code invalide. |
+
+### `features/information/neurologists/import.ts` et scripts
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| [`columnIndex`](../features/information/neurologists/import.ts:37) | 37 | Position de chaque colonne utilisée (`COLUMNS`) d'après la ligne d'en-tête ; erreur explicite si une colonne a disparu. |
+| [`capitalizeName`](../features/information/neurologists/import.ts:50) | 50 | Met en forme un prénom (« JEAN-LOUIS » → « Jean-Louis »). |
+| [`normalizePhone`](../features/information/neurologists/import.ts:57) | 57 | Numéro français à 10 chiffres, sinon `undefined`. |
+| [`parseActivity`](../features/information/neurologists/import.ts:66) | 66 | Une ligne de l'extraction → activité d'un neurologue (`NEUROLOGY_SPECIALTIES`, `SM32`) avec les seuls champs affichés, ou `null` (autre spécialité, lieu absent ou hors des 18 régions). |
+| [`groupActivities`](../features/information/neurologists/import.ts:115) | 115 | Regroupe les lieux par identifiant RPPS ; un même lieu (même adresse) publié plusieurs fois est fusionné par `mergeSites` (105), qui ne garde la raison sociale que si elles concordent et garde le premier téléphone connu ; trie par nom, prénom et RPPS. |
+| [`main`](../features/information/neurologists/scripts/import-neurologists.ts:48) | 48 | `npm run neurologues:importer` : dernière extraction via l'API data.gouv.fr (`latestExtraction`) ou fichier local avec `--date` (`localExtraction`, 41), lecture en flux, écriture de `neurologists.json` (un neurologue par ligne). |
+| [`main`](../features/information/neurologists/scripts/generate-region-paths.ts:126) | 126 | `npm run neurologues:carte` : contours france-geojson projetés (`projector`, 49), simplifiés (`simplify`, 70, Douglas-Peucker), petites îles retirées (`shape`, 112), écrits dans `region-paths.ts`. |
+
 ### `features/information/format.ts`
 
 | Fonction | Ligne | Rôle |
@@ -663,6 +704,11 @@ Toute erreur inattendue devient `internal` via `runAction`, journalisée sans le
 | `DIRECTORY` | [`directory.ts`](../features/information/directory.ts) | Annuaires officiels et centres spécialisés. |
 | `COUNTRIES` | [`countries.ts`](../features/information/countries.ts) | Pays affichés et leur libellé. |
 | `Association`, `DirectoryEntry`, `DirectoryKind`, `Country` | [`types.ts`](../features/information/types.ts) | Types partagés de la feature. |
+| `NEUROLOGIST_DATA` | [`neurologists/data.ts`](../features/information/neurologists/data.ts) | Neurologues importés (`neurologists.json`), lus côté serveur uniquement. |
+| `REGIONS`, `REGION_SLUGS`, `DEPARTMENTS` | [`neurologists/regions.ts`](../features/information/neurologists/regions.ts) | 18 régions (codes INSEE, outre-mer) et 101 départements. |
+| `REGION_PATHS`, `INSETS`, `MAP_WIDTH`, `MAP_HEIGHT` | [`neurologists/region-paths.ts`](../features/information/neurologists/region-paths.ts) | Tracés SVG générés des régions et encarts d'outre-mer. |
+| `NEUROLOGISTS_PATH`, `RESULTS_ID`, `PAGE_SIZE` | [`neurologists/search.ts`](../features/information/neurologists/search.ts) | Adresse de la page, ancre de la liste et nombre de neurologues par page. |
+| `Neurologist`, `PracticeSite`, `NeurologistDataset`, `NeurologistFilters`, `SortOrder` | [`neurologists/types.ts`](../features/information/neurologists/types.ts) | Types de la carte des neurologues. |
 
 ## Composants partagés
 

@@ -14,7 +14,7 @@ features/
 ├─ calendar/       # Calendrier des crises, Server Actions, export PDF
 ├─ community-stats/ # Statistiques globales anonymisées, consentement, calcul quotidien
 ├─ emergency/      # Fiche d'urgence imprimable
-├─ information/    # Associations, annuaire et traitements
+├─ information/    # Associations, annuaire, carte des neurologues et traitements
 ├─ medications/    # Page /mes-traitements : suivi des traitements et des prises
 └─ stats/          # Statistiques personnelles
 ```
@@ -32,7 +32,7 @@ Le détail des fichiers est dans le README de chaque feature.
 | `calendar` | Calendrier de démonstration et personnel, ajout/modification/suppression de crises, export PDF. | `/`, `/calendrier` | Oui | [`calendar/README.md`](./calendar/README.md) |
 | `community-stats` | Statistiques globales anonymisées : consentement explicite, calcul quotidien (tâche planifiée), masquage des petits effectifs, page publique. | `/statistiques-globales`, `/api/statistiques-globales/actualiser` (invitation sur `/calendrier` et `/statistiques`, choix dans `/parametres/compte`) | Oui (agrégats publiés uniquement) | [`community-stats/README.md`](./community-stats/README.md) |
 | `emergency` | Fiche d'urgence : saisie, affichage, impression, fiche vierge pour les visiteurs. | `/urgence`, `/urgence/modifier` | Oui | [`emergency/README.md`](./emergency/README.md) |
-| `information` | Contenu statique : associations, annuaire des centres spécialisés et traitements (France, Belgique, Suisse). | `/associations`, `/annuaire`, `/traitements` | Non | [`information/README.md`](./information/README.md) |
+| `information` | Contenu statique : associations, annuaire des centres spécialisés, carte des neurologues en France (données publiques de l'Annuaire Santé) et traitements (France, Belgique, Suisse). | `/associations`, `/annuaire`, `/annuaire/neurologues`, `/traitements` | Non | [`information/README.md`](./information/README.md) |
 | `medications` | Suivi des traitements : ajout/modification/archivage/suppression, prises du jour effectuées ou oubliées, historique, prochaines prises, rappels affichés dans la page. | `/mes-traitements` | Oui | [`medications/README.md`](./medications/README.md) |
 | `stats` | Calcul et affichage des statistiques personnelles. | `/statistiques` | Oui | [`stats/README.md`](./stats/README.md) |
 

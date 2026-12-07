@@ -2,7 +2,8 @@ import type { DirectoryEntry } from "@/features/information/types";
 
 // Libellés des types de fiche (annuaire, centre) : dictionnaires, information.directory.kinds
 
-// Uniquement des annuaires officiels et des centres : pas de noms de praticiens.
+// Uniquement des annuaires officiels et des centres : pas de noms de praticiens ici.
+// Les neurologues nommés viennent de l'Annuaire Santé (neurologists/, page /annuaire/neurologues).
 // Mettre à jour `verifiedAt` à chaque revérification d'une fiche.
 export const DIRECTORY: DirectoryEntry[] = [
   {
