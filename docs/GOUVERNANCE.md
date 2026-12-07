@@ -52,7 +52,7 @@ Dans **Settings → General → Pull Requests** :
 
 Dans **Settings → Branches**, ne garder aucune ancienne règle de protection classique : ses réglages s'ajouteraient à ceux du ruleset.
 
-Le job `Tests integration et e2e` est ignoré pour une PR venant d'un fork (pas d'accès au secret de la base de test), et GitHub compte un check ignoré comme réussi. Avant de fusionner une contribution externe, lancer `pnpm test:e2e` en local.
+Le job `Tests integration et e2e` est ignoré pour une PR venant d'un fork (pas d'accès au secret de la base de test), et GitHub compte un check ignoré comme réussi. Avant de fusionner une contribution externe, lancer `npm run test:e2e` en local.
 
 ### Remarque : validation par le propriétaire
 
@@ -65,7 +65,7 @@ Ne pas ajouter de collaborateur avec le rôle `Admin` ou `Maintain` : il hérite
 
 ### Remarque : PR venant d'un fork
 
-Le job `Tests integration et e2e` est ignoré pour les PR de fork, car GitHub ne leur transmet pas les secrets. Un job ignoré satisfait le check requis : **lancer `pnpm test:integration` et `pnpm test:e2e` en local sur la branche du contributeur avant d'approuver** une PR qui touche aux Server Actions, à Prisma ou à l'authentification.
+Le job `Tests integration et e2e` est ignoré pour les PR de fork, car GitHub ne leur transmet pas les secrets. Un job ignoré satisfait le check requis : **lancer `npm run test:integration` et `npm run test:e2e` en local sur la branche du contributeur avant d'approuver** une PR qui touche aux Server Actions, à Prisma ou à l'authentification.
 
 Ne jamais remplacer `pull_request` par `pull_request_target` dans les workflows : du code de fork s'exécuterait alors avec les secrets.
 

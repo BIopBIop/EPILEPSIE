@@ -4,7 +4,7 @@ import type { SeizureTriggerCode, SeizureTypeCode } from "@/features/calendar/op
 // (date, heure, type, déclencheur en texte) vers le modèle structuré.
 //
 // La migration fait cette conversion en SQL ; ce module en est la référence côté application,
-// utilisée par le test d'intégration et par `pnpm run prisma:verifier-crises`.
+// utilisée par le test d'intégration et par `npm run prisma:verifier-crises`.
 // Toute modification ici doit rester cohérente avec le SQL de la migration (voir prisma/README.md).
 //
 // Aucun import à l'exécution (le script de vérification tourne avec Node seul) : les fonctions

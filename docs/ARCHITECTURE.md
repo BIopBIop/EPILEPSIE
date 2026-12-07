@@ -23,7 +23,9 @@ components/                  # UI réutilisable
 └─ ui/                       # Système de design (briques visuelles sans logique métier)
 
 lib/                         # Infrastructure partagée
-├─ prisma.ts                 # Client Prisma/Neon
+├─ prisma.ts                 # Client Prisma (adaptateur Neon ou pg selon l'URL)
+├─ database-driver.ts        # Choix du pilote et détection d'une base locale
+├─ email.ts                  # Emails Resend, écrits dans le terminal en développement
 └─ i18n/                     # Langues : dictionnaires, détection, dates et nombres
 
 prisma/                      # Schéma et migrations

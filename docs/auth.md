@@ -18,7 +18,8 @@ Cette feature regroupe l'inscription (avec un email ou un simple identifiant), l
 | [`SignOutButton.tsx`](../features/auth/SignOutButton.tsx) | Bouton de déconnexion partagé par le menu utilisateur et la page « Gestion du compte » : `authClient.signOut()` puis navigation complète vers `/`. |
 | [`StartCalendarButton.tsx`](../features/auth/StartCalendarButton.tsx) | Boutons de l'accueil : « Ouvrir mon calendrier » si connecté, sinon « Commencer mon calendrier » (inscription) et « J'ai un compte » (connexion). |
 | [`dev-login-config.ts`](../features/auth/dev-login-config.ts) | `DEV_USER_EMAIL`, `isDevLoginEnabled` et `isDevAccountBlocked`. |
-| [`dev-login.ts`](../features/auth/dev-login.ts) | Server Action `devLogin` : crée si besoin, vérifie et connecte le compte de développement. |
+| [`dev-login.ts`](../features/auth/dev-login.ts) | Server Action `devLogin` : refuse hors développement, puis `ensureDevUser` et connexion du compte de développement. |
+| [`dev-user.ts`](../features/auth/dev-user.ts) | `DEV_USER` (identifiants publics du compte de développement) et `ensureDevUser` : crée si besoin le compte, le marque vérifié et renvoie son id. Sans `"use server"` (jamais un endpoint) ; partagé par `devLogin` et le script de données fictives `prisma/scripts/seed-dev.ts`. |
 | [`DevLoginButton.tsx`](../features/auth/DevLoginButton.tsx) | Bouton « Connexion de développement » affiché sur `/connexion`. |
 | [`dev-account-guard.ts`](../features/auth/dev-account-guard.ts) | `assertNotDevAccount`, appelée par le hook `before` de `auth.ts` : refuse le compte de développement en production. |
 
@@ -74,6 +75,8 @@ La limite est désactivée seulement avec `next dev` (développement local et te
 - Le même garde-fou (`isDevLoginEnabled`) active les outils de test des statistiques globales (feature `community-stats`).
 - Le compte `dev@example.com` est créé si besoin et son email est marqué comme vérifié.
 - La vérification est faite côté serveur dans `devLogin`, pas seulement dans l'affichage du bouton.
+- En cas d'échec, `devLogin` renvoie un `ActionResult` et le bouton affiche la cause sous lui : base arrêtée (« lance `npm run db:up` ») ou base sans tables (« lance `npm run db:setup` »). Les messages sont dans `dev-login-config.ts`, traduits dans la section `errors` de `en.ts`. Le terminal de `npm run dev` n'affiche que le type et le code de l'erreur (`[devLogin] échec : PrismaClientKnownRequestError (ECONNREFUSED)`).
+- Le bouton ne fonctionne que si la page est ouverte depuis `localhost`, `127.0.0.1` ou une adresse de `DEV_ALLOWED_ORIGINS` (`allowedDevOrigins` dans `next.config.ts`). Depuis une autre adresse, Next.js bloque ses fichiers de développement : le bouton s'affiche mais le clic n'a aucun effet.
 - En production, `dev-account-guard.ts` refuse ce compte sur la connexion, l'inscription et la demande de réinitialisation (erreur 401 générique).
 
 ## Configuration requise

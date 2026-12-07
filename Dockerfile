@@ -1,22 +1,21 @@
 # syntax=docker/dockerfile:1
 
-FROM node:22-slim AS base
+# Node 24 : son npm 11 applique la liste allowScripts de package.json (voir .npmrc)
+FROM node:24-slim AS base
 # OpenSSL : Prisma en a besoin pour detecter la plateforme
 RUN apt-get update -y \
  && apt-get install -y --no-install-recommends openssl \
  && rm -rf /var/lib/apt/lists/*
-# Même version que le champ "packageManager" de package.json
-RUN npm install -g pnpm@11.29.0
 WORKDIR /app
 
 # ---------- 1. Dependances ----------
 FROM base AS deps
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml* .npmrc* ./
+COPY package.json package-lock.json .npmrc ./
 COPY prisma ./prisma
 COPY prisma*.config.ts ./
 # Valeur factice : sert uniquement a ce que Prisma puisse lire sa config pendant l'installation
 RUN DATABASE_URL_UNPOOLED="postgresql://build:build@localhost:5432/build" \
-    pnpm install --frozen-lockfile
+    npm ci
 
 # ---------- 2. Compilation ----------
 FROM base AS builder
@@ -29,11 +28,11 @@ ENV DATABASE_URL="postgresql://build:build@localhost:5432/build" \
     BETTER_AUTH_SECRET="valeur-factice-pour-la-compilation-uniquement" \
     BETTER_AUTH_URL="http://localhost:3000" \
     NEXT_TELEMETRY_DISABLED=1
-RUN pnpm exec prisma generate
-RUN pnpm build
+RUN npx prisma generate
+RUN npm run build
 
 # ---------- 3. Execution (c'est la seule etape livree) ----------
-FROM node:22-slim AS runner
+FROM node:24-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

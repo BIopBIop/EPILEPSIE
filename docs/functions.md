@@ -15,7 +15,7 @@ Ce document recense les fonctions nommées et les handlers principaux du dossier
 | Information | [`features/information/`](../features/information/) | Affiche les associations et l'annuaire des centres spécialisés. |
 | Interface partagée | [`components/layout/`](../components/layout/) | Navigation et pied de page. |
 | Système de design | [`components/ui/`](../components/ui/) | Briques visuelles sans logique métier : boutons, cartes, champs, mise en page, calendrier mensuel, fenêtres. |
-| Infrastructure | [`lib/`](../lib/) | Connexion partagée à Prisma/Neon. |
+| Infrastructure | [`lib/`](../lib/) | Connexion partagée à Prisma (Neon ou PostgreSQL local), envoi des emails. |
 | Langues | [`lib/i18n/`](../lib/i18n/) | Langue de la page, dictionnaires français et anglais, dates et nombres selon la langue. |
 | Thème | [`lib/theme/`](../lib/theme/) | Thème clair ou sombre : choix mémorisé dans le navigateur, script anti-flash, hook `useTheme`. |
 | Proxy | [`proxy.ts`](../proxy.ts) | Protège les pages privées (`/calendrier`, `/rendez-vous`, `/mes-traitements`, etc.) grâce au cookie de session et choisit la langue de la page. |
@@ -173,6 +173,14 @@ Constantes exportées : `USERNAME_MIN_LENGTH` (3), `USERNAME_MAX_LENGTH` (30), `
 | --- | ---: | --- |
 | [`assertNotDevAccount`](../features/auth/dev-account-guard.ts:8) | 8 | Appelée par le hook `before` de `auth.ts` : refuse le compte de développement en production sur la connexion, l'inscription et la demande de réinitialisation (401 générique). |
 
+### `features/auth/dev-user.ts` et `features/auth/dev-login.ts`
+
+| Fonction / export | Ligne | Rôle |
+| --- | ---: | --- |
+| `DEV_USER` | 10 | Compte de développement : `dev@example.com`, mot de passe public `dev-password-local-only` (refusé en production par `dev-account-guard.ts`). |
+| [`ensureDevUser`](../features/auth/dev-user.ts:17) | 17 | Crée le compte de développement s'il n'existe pas (`auth.api.signUpEmail`), le marque vérifié et renvoie son id. Module sans `"use server"` : jamais exposé comme endpoint. Utilisé par `devLogin` et par `prisma/scripts/seed-dev.ts`. |
+| [`devLogin`](../features/auth/dev-login.ts:26) | 26 | Server Action renvoyant un `ActionResult` : refuse si `isDevLoginEnabled()` est faux, appelle `ensureDevUser` puis connecte le compte. Une base arrêtée (`ECONNREFUSED`, `P1001`…) ou sans tables (`P2021`, `P2022`) donne un message qui indique la commande à lancer (`npm run db:up`, `npm run db:setup`) ; le journal ne contient que le type et le code de l'erreur. |
+
 ### `features/auth/AuthForm.tsx`
 
 | Fonction | Ligne | Rôle |
@@ -309,7 +317,7 @@ Sans import, pour être utilisable par le formulaire, le schéma, les statistiqu
 | [`durationFromFields`](../features/calendar/duration.ts:38) | 38 | Champs « Minutes » et « Secondes » → secondes. Deux champs vides : `null`. Refuse lettres, secondes > 59, total nul et plus de 24 h, avec un message en français. |
 | [`durationToFields`](../features/calendar/duration.ts:57) | 57 | Secondes → valeurs des deux champs, pour pré-remplir une modification. |
 | [`durationLabel`](../features/calendar/duration.ts:67) | 67 | Texte affiché d'une durée : `formatSeconds`, ou le texte `notSpecified` pour `null` (« Non précisée » par défaut, traduit par l'appelant). Utilisé par le calendrier et le PDF. |
-| [`parseDurationSeconds`](../features/calendar/duration.ts:76) | 76 | Lit une **ancienne** durée en texte libre (`"1 min 30 s"`, `"1,5 min"`) : `null` si illisible ou au-delà de 24 h. Sert uniquement à vérifier la migration `20261207120000_add_seizure_duration_seconds` (`pnpm run prisma:verifier-crises`), qui reproduit cette règle en SQL. |
+| [`parseDurationSeconds`](../features/calendar/duration.ts:76) | 76 | Lit une **ancienne** durée en texte libre (`"1 min 30 s"`, `"1,5 min"`) : `null` si illisible ou au-delà de 24 h. Sert uniquement à vérifier la migration `20261207120000_add_seizure_duration_seconds` (`npm run prisma:verifier-crises`), qui reproduit cette règle en SQL. |
 
 ### `features/calendar/seizure.ts`
 
@@ -508,11 +516,19 @@ Les graphiques, `NoData`, `formatNumber`, `percent` et `monthLabel` reçoivent u
 
 Les trois actions refusent tout si `isDevLoginEnabled()` est faux (production ou `ENABLE_DEV_LOGIN` différent de `true`).
 
+### Environnement de développement local (issue #115)
+
+| Fichier / fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| [`buildDevSeedData`](../prisma/scripts/dev-seed-data.ts:71) | 71 | Fonction pure : crises fictives sur les 180 derniers jours (environ une tous les huit jours, jamais dans le futur), trois rendez-vous (un passé, deux à venir) et deux traitements avec sept jours de prises dont un oubli. Dates calculées à partir du jour donné, générateur à graine (`seededRandom`). |
+| [`prisma/scripts/seed-dev.ts`](../prisma/scripts/seed-dev.ts) | 17 | `npm run db:seed` : refuse une `DATABASE_URL` non locale, appelle `ensureDevUser` puis remplace en une transaction les crises, rendez-vous et traitements du compte de développement. |
+| [`prisma/scripts/setup-dev.ts`](../prisma/scripts/setup-dev.ts) | 35 | `npm run db:setup` : refuse une base non locale, lance `prisma migrate deploy` sur la base de développement puis sur la base de test locale (`DATABASE_URL_TEST`), puis `npm run db:seed`. `run` (ligne 24) lance chaque commande `npx` ou `npm` et s'arrête au premier échec. |
+
 ### Scripts de migration des crises
 
 | Script | Rôle |
 | --- | --- |
-| [`prisma/scripts/verifier-crises.mjs`](../prisma/scripts/verifier-crises.mjs) | `pnpm run prisma:verifier-crises` : sur la base `VERIFY_DATABASE_URL`, compare les valeurs structurées de chaque crise qui a encore ses anciennes colonnes à `convertLegacySeizure` et `parseDurationSeconds`, affiche les types avant/après, les cas non convertis tels quels et les lignes divergentes (identifiants seulement) ; `--corriger` écrit la valeur de l'application sur ces lignes. |
+| [`prisma/scripts/verifier-crises.mjs`](../prisma/scripts/verifier-crises.mjs) | `npm run prisma:verifier-crises` : sur la base `VERIFY_DATABASE_URL`, compare les valeurs structurées de chaque crise qui a encore ses anciennes colonnes à `convertLegacySeizure` et `parseDurationSeconds`, affiche les types avant/après, les cas non convertis tels quels et les lignes divergentes (identifiants seulement) ; `--corriger` écrit la valeur de l'application sur ces lignes. |
 | [`prisma/scripts/retour-arriere-crises.sql`](../prisma/scripts/retour-arriere-crises.sql) | Remplit les anciennes colonnes des crises créées ou modifiées par la nouvelle application, pour redéployer l'ancien code. |
 
 ## Rendez-vous médicaux
@@ -820,11 +836,30 @@ Sans import : utilisé par le proxy, le serveur et le navigateur.
 
 | Fonction | Ligne | Rôle |
 | --- | ---: | --- |
-| `createClient` | 7 | Crée un `PrismaClient` avec l'adaptateur Neon et `DATABASE_URL`. |
+| `createClient` | 11 | Crée un `PrismaClient` sur `DATABASE_URL` avec l'adaptateur choisi par `selectDatabaseDriver` : `PrismaNeon` pour Neon, `PrismaPg` (TCP standard) pour un PostgreSQL local ou autre. |
 
 | Export | Rôle |
 | --- | --- |
 | `prisma` | Instance Prisma partagée, conservée sur `globalThis` en développement pour éviter les connexions multiples pendant le hot reload. |
+
+### `lib/database-driver.ts`
+
+Fonctions pures, sans dépendance : utilisées par `lib/prisma.ts`, `e2e/db.ts` et les scripts de `prisma/scripts/`.
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| [`isNeonDatabaseUrl`](../lib/database-driver.ts:25) | 25 | Vrai si l'hôte de l'URL se termine par `.neon.tech`. |
+| [`isLocalDatabaseUrl`](../lib/database-driver.ts:32) | 32 | Vrai pour `localhost`, `127.0.0.1`, `::1` ou `host.docker.internal` : garde-fou des scripts qui écrivent des données fictives. |
+| [`selectDatabaseDriver`](../lib/database-driver.ts:37) | 37 | `"neon"` ou `"pg"` selon l'URL ; `DATABASE_DRIVER=neon\|pg` force le choix, toute autre valeur lève une erreur. |
+
+### `lib/email.ts`
+
+| Fonction | Ligne | Rôle |
+| --- | ---: | --- |
+| `printEmailInDevelopment` | 14 | Écrit l'email complet (destinataire, objet, texte avec le lien) dans le terminal. |
+| [`sendEmail`](../lib/email.ts:29) | 29 | Envoie l'email avec Resend. Sans `RESEND_API_KEY` ou `EMAIL_FROM` : l'écrit dans le terminal si `NODE_ENV=development` (`npm run dev`), lève « La configuration email est incomplète. » sinon. |
+| `redact` | 56 | Masque liens et adresses dans un message d'erreur avant journalisation. |
+| [`sendEmailInBackground`](../lib/email.ts:65) | 65 | Envoi sans attendre ; un échec est journalisé sans adresse ni lien. |
 
 ### `lib/rate-limit.ts`
 

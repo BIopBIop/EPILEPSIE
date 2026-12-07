@@ -47,7 +47,7 @@ Règles :
 
 ## Installer le projet
 
-Prérequis : Node.js 22, pnpm 11 (version exacte fixée par `packageManager` dans `package.json` ; npm n'est pas utilisé), Git et une base PostgreSQL personnelle. Un projet gratuit sur [Neon](https://neon.tech/) convient, avec une deuxième branche Neon pour les tests.
+Prérequis : Node.js 24 (avec le npm 11 qu'il fournit ; npm est le seul gestionnaire de paquets du projet), Git et [Docker](https://docs.docker.com/get-docker/) démarré. **Aucun compte Neon n'est nécessaire** : la base PostgreSQL tourne en local dans Docker, avec des données fictives.
 
 1. Forkez le dépôt sur GitHub, puis clonez votre fork :
 
@@ -57,32 +57,32 @@ Prérequis : Node.js 22, pnpm 11 (version exacte fixée par `packageManager` dan
    git remote add upstream https://github.com/BIopBIop/EPILEPSIE.git
    ```
 
-2. Installez les dépendances (le client Prisma est généré automatiquement) :
+2. Installez les dépendances aux versions exactes de `package-lock.json` (le client Prisma est généré automatiquement) :
 
    ```bash
-   pnpm install
+   npm ci
    ```
 
-3. Copiez [`.env.example`](./.env.example) en `.env` et [`.env.test.example`](./.env.test.example) en `.env.test`, puis renseignez **vos propres** valeurs :
+   Seuls les paquets listés dans `allowScripts` (`package.json`) peuvent exécuter un script d'installation. Si `npm ci` en refuse un, voir [Gestionnaire de paquets](./README.md#gestionnaire-de-paquets-npm).
 
-   | Variable | Valeur pour le développement |
-   | --- | --- |
-   | `DATABASE_URL` | URL avec pooler de votre base Neon. |
-   | `DATABASE_URL_UNPOOLED` | URL directe de la même base. |
-   | `BETTER_AUTH_SECRET` | Une valeur aléatoire : `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. |
-   | `BETTER_AUTH_URL` | `http://localhost:3000` |
-   | `ENABLE_DEV_LOGIN` | `true` pour vous connecter en un clic sans email. |
-   | `RESEND_API_KEY`, `EMAIL_FROM` | Facultatif. Vides, aucun email n'est envoyé. |
-   | `DATABASE_URL_TEST` (`.env.test`) | Une **autre** base ou branche, réservée aux tests. |
-
-4. Appliquez les migrations et lancez le serveur :
+3. Copiez la configuration locale, prête à l'emploi (aucun secret à renseigner) :
 
    ```bash
-   pnpm exec prisma migrate deploy
-   pnpm dev
+   cp .env.development.example .env
+   cp .env.test.example .env.test
    ```
 
-5. Ouvrez [http://localhost:3000/connexion](http://localhost:3000/connexion) et utilisez le bouton « Connexion de développement ».
+4. Démarrez la base, préparez-la et lancez le serveur :
+
+   ```bash
+   npm run db:up      # PostgreSQL dans Docker : bases epilepsie (dev) et epilepsie_test (tests)
+   npm run db:setup   # migrations sur les deux bases, puis données fictives
+   npm run dev
+   ```
+
+5. Ouvrez [http://localhost:3000/connexion](http://localhost:3000/connexion) et utilisez le bouton « Connexion de développement » (ou `dev@example.com` / `dev-password-local-only`). Le compte contient déjà des crises, rendez-vous et traitements fictifs.
+
+Les emails (vérification, réinitialisation) ne sont pas envoyés en local : `npm run dev` les écrit dans son terminal, avec le lien à ouvrir. Les tests d'intégration et e2e (`npm run test:integration`, `npm run test:e2e`) tournent sur la base locale `epilepsie_test`. Le détail (port déjà pris, remise à zéro, base Neon) est dans le [README](./README.md#démarrage-local-sans-compte-neon).
 
 ## Développer
 
@@ -109,25 +109,25 @@ Prérequis : Node.js 22, pnpm 11 (version exacte fixée par `packageManager` dan
 5. Si vous modifiez [`prisma/schema.prisma`](./prisma/schema.prisma), créez une migration :
 
    ```bash
-   pnpm exec prisma format
-   pnpm exec prisma validate
-   pnpm exec prisma migrate dev --name description_du_changement
+   npx prisma format
+   npx prisma validate
+   npx prisma migrate dev --name description_du_changement
    ```
 
 ## Commandes à lancer avant une PR
 
 ```bash
-pnpm lint
-pnpm test
-pnpm build
+npm run lint
+npm test
+npm run build
 ```
 
 Si votre `.env.test` est configuré, lancez aussi :
 
 ```bash
-pnpm test:integration
-pnpm exec playwright install chromium   # la première fois seulement
-pnpm test:e2e
+npm run test:integration
+npx playwright install chromium   # la première fois seulement
+npm run test:e2e
 ```
 
 Ces trois commandes doivent passer. La CI les relance sur chaque PR, et une PR dont la CI échoue ne peut pas être fusionnée.

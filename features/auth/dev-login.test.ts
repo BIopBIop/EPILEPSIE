@@ -23,12 +23,14 @@ import { devLogin } from "@/features/auth/dev-login";
 describe("devLogin", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    update.mockResolvedValue({ id: "user-1" });
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("ENABLE_DEV_LOGIN", "true");
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
 
   describe("quand la connexion de développement est désactivée", () => {
@@ -40,7 +42,10 @@ describe("devLogin", () => {
       vi.stubEnv("NODE_ENV", env);
       vi.stubEnv("ENABLE_DEV_LOGIN", flag);
 
-      await expect(devLogin()).rejects.toThrow("Connexion de développement désactivée");
+      expect(await devLogin()).toEqual({
+        ok: false,
+        error: { code: "unauthenticated", message: "Connexion de développement désactivée." },
+      });
 
       expect(findUnique).not.toHaveBeenCalled();
       expect(signUpEmail).not.toHaveBeenCalled();
@@ -53,7 +58,7 @@ describe("devLogin", () => {
     it("crée le compte de test s'il n'existe pas, le vérifie puis le connecte", async () => {
       findUnique.mockResolvedValue(null);
 
-      await devLogin();
+      expect(await devLogin()).toEqual({ ok: true, data: null });
 
       expect(signUpEmail).toHaveBeenCalledWith({
         body: expect.objectContaining({ email: "dev@example.com" }),
@@ -61,6 +66,7 @@ describe("devLogin", () => {
       expect(update).toHaveBeenCalledWith({
         where: { email: "dev@example.com" },
         data: { emailVerified: true },
+        select: { id: true },
       });
       expect(signInEmail).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -85,6 +91,58 @@ describe("devLogin", () => {
 
       expect(update).toHaveBeenCalledTimes(1);
       expect(update.mock.calls[0][0].where).toEqual({ email: "dev@example.com" });
+    });
+  });
+
+  describe("quand la base pose problème", () => {
+    beforeEach(() => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+    });
+
+    // Erreur au format Prisma : nom, code, et un message qui ne doit jamais être journalisé
+    function prismaError(code: string) {
+      return Object.assign(new Error("détail technique à ne pas journaliser"), {
+        name: "PrismaClientKnownRequestError",
+        code,
+      });
+    }
+
+    it.each(["ECONNREFUSED", "P1001"])("base arrêtée (%s) : dit de lancer npm run db:up", async (code) => {
+      findUnique.mockRejectedValue(prismaError(code));
+
+      const result = await devLogin();
+
+      expect(result).toEqual({ ok: false, error: { code: "internal", message: expect.stringContaining("npm run db:up") } });
+      expect(signInEmail).not.toHaveBeenCalled();
+    });
+
+    it("tables absentes (P2021) : dit de lancer npm run db:setup", async () => {
+      findUnique.mockRejectedValue(prismaError("P2021"));
+
+      expect(await devLogin()).toEqual({
+        ok: false,
+        error: { code: "internal", message: expect.stringContaining("npm run db:setup") },
+      });
+    });
+
+    it("lit le code dans la cause de l'erreur", async () => {
+      findUnique.mockRejectedValue(new Error("échec", { cause: { code: "ECONNREFUSED" } }));
+
+      const result = await devLogin();
+
+      expect(result.ok === false && result.error.message).toContain("npm run db:up");
+    });
+
+    it("autre erreur : message générique, journal sans le message d'origine", async () => {
+      findUnique.mockResolvedValue({ id: "user-1" });
+      signInEmail.mockRejectedValue(prismaError("P9999"));
+
+      expect(await devLogin()).toEqual({
+        ok: false,
+        error: { code: "internal", message: "Une erreur est survenue. Réessaie dans quelques instants." },
+      });
+      expect(console.error).toHaveBeenCalledWith("[devLogin] échec : PrismaClientKnownRequestError (P9999)");
+      expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("détail technique");
     });
   });
 });

@@ -31,27 +31,26 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6
-
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
-          cache: pnpm
+          # Node 24 : son npm 11 applique la liste allowScripts de package.json (voir .npmrc)
+          node-version: 24
+          cache: npm
 
       - name: Installer les dependances
-        run: pnpm install --frozen-lockfile
+        run: npm ci
 
       - name: Valider le schema Prisma
-        run: pnpm exec prisma validate
+        run: npx prisma validate
 
       - name: Lint
-        run: pnpm lint
+        run: npm run lint
 
       - name: Tests unitaires
-        run: pnpm test
+        run: npm test
 
       - name: Build
-        run: pnpm build
+        run: npm run build
 
   integration-e2e:
     name: Tests integration et e2e
@@ -71,15 +70,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6
-
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
-          cache: pnpm
+          # Node 24 : son npm 11 applique la liste allowScripts de package.json (voir .npmrc)
+          node-version: 24
+          cache: npm
 
       - name: Installer les dependances
-        run: pnpm install --frozen-lockfile
+        run: npm ci
 
       - name: Verifier que le secret de la base de test existe
         run: test -n "$DATABASE_URL_TEST" || (echo "::error::Le secret DATABASE_URL_TEST est manquant" && exit 1)
@@ -92,10 +90,10 @@ jobs:
       # le verrou reste bloqué, ce qui fait échouer toutes les migrations suivantes (erreur P1002).
       # Le secret contient l'URL avec pooler : l'URL directe est la même sans « -pooler ».
       - name: Appliquer les migrations sur la base de test
-        run: DATABASE_URL_UNPOOLED="${DATABASE_URL_TEST/-pooler./.}" pnpm exec prisma migrate deploy
+        run: DATABASE_URL_UNPOOLED="${DATABASE_URL_TEST/-pooler./.}" npx prisma migrate deploy
 
       - name: Tests d'integration
-        run: pnpm test:integration
+        run: npm run test:integration
 
       # Pas de `--with-deps` : il passe par apt, dont le miroir Azure se fige au hasard
       # en plein téléchargement et bloquait le job jusqu'à son timeout. Les bibliothèques
@@ -104,7 +102,7 @@ jobs:
       # à manquer, Playwright l'indique explicitement au lancement des tests e2e.
       - name: Lire la version de Playwright
         id: playwright
-        run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(npx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
 
       - name: Mettre en cache le navigateur Playwright
         uses: actions/cache@v6
@@ -114,10 +112,10 @@ jobs:
 
       - name: Installer le navigateur Playwright
         timeout-minutes: 5
-        run: pnpm exec playwright install chromium
+        run: npx playwright install chromium
 
       - name: Tests e2e
-        run: pnpm test:e2e
+        run: npm run test:e2e
 
       - name: Garder le rapport Playwright en cas d'echec
         if: failure()
@@ -134,10 +132,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6
-
       # Visible dans les logs, mais ne bloque pas les PR (une faille dans une
       # dépendance n'est pas forcément due à la PR en cours).
-      - name: pnpm audit
-        run: pnpm audit --prod
+      - name: npm audit
+        run: npm audit --omit=dev
         continue-on-error: true

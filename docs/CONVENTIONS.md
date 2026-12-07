@@ -5,7 +5,7 @@
 - Commentaires et messages d'erreur des schémas et actions en français.
 - Interface utilisateur en français par défaut et en anglais : aucun texte d'interface en dur dans un composant. Chaque texte est une clé de `lib/i18n/messages/fr.ts` avec sa traduction dans `en.ts` (voir [`i18n.md`](./i18n.md)). Un nouveau message d'erreur français reçoit sa traduction dans `errors` de `en.ts`.
 - Les dates, heures et nombres affichés passent par `Intl` avec la locale de la langue (`intlLocale`), jamais par une locale écrite en dur.
-- `pnpm lint` refuse un texte écrit en dur dans le JSX (`react/jsx-no-literals`) ; les chaînes des attributs (`aria-label`, `placeholder`) restent à vérifier en relecture.
+- `npm run lint` refuse un texte écrit en dur dans le JSX (`react/jsx-no-literals`) ; les chaînes des attributs (`aria-label`, `placeholder`) restent à vérifier en relecture.
 - Noms de fichiers, composants, fonctions et variables en anglais lorsque cela suit les conventions du framework ou du code existant.
 - Éviter les abréviations ambiguës.
 - Préférer des fonctions courtes avec une responsabilité claire.
@@ -73,8 +73,8 @@ Les numéros de ligne et liens de [`functions.md`](./functions.md) doivent reste
 Avant de terminer une tâche :
 
 ```bash
-pnpm lint
-pnpm build
+npm run lint
+npm run build
 ```
 
 Pour une modification Prisma, ajouter `prisma format`, `prisma validate` et la vérification de migration nécessaires.

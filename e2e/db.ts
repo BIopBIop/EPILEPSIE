@@ -1,5 +1,18 @@
-import { Pool } from "@neondatabase/serverless";
+import { Pool as NeonPool } from "@neondatabase/serverless";
+import { Pool as PgPool } from "pg";
+import { selectDatabaseDriver } from "../lib/database-driver";
 import { getTestDatabaseUrl } from "./env";
+
+// Les deux pilotes exposent la même interface (query, end) : seul le transport change.
+type Pool = Pick<PgPool, "query" | "end">;
+
+// Base de test Neon (CI) : pilote Neon. PostgreSQL local (Docker) : pilote pg (issue #115).
+function openPool(): Pool {
+  const connectionString = getTestDatabaseUrl();
+  return selectDatabaseDriver(connectionString) === "neon"
+    ? (new NeonPool({ connectionString }) as unknown as Pool)
+    : new PgPool({ connectionString });
+}
 
 // Retrouve le nom réel de la table des utilisateurs (User ou user selon le schéma)
 async function userTable(pool: Pool): Promise<string | null> {
@@ -12,7 +25,7 @@ async function userTable(pool: Pool): Promise<string | null> {
 
 // Simule le clic sur le lien de confirmation reçu par email
 export async function markEmailVerified(email: string) {
-  const pool = new Pool({ connectionString: getTestDatabaseUrl() });
+  const pool = openPool();
   try {
     const table = await userTable(pool);
     if (!table) throw new Error("Table des utilisateurs introuvable");
@@ -29,11 +42,11 @@ export async function markEmailVerified(email: string) {
 
 // Supprime les comptes créés par les tests (leurs crises partent en cascade)
 export async function deleteE2eUsers() {
-  const pool = new Pool({ connectionString: getTestDatabaseUrl() });
+  const pool = openPool();
   try {
     const table = await userTable(pool);
     if (!table) {
-    console.warn("Nettoyage E2E ignoré : table des utilisateurs introuvable.");
+      console.warn("Nettoyage E2E ignoré : table des utilisateurs introuvable.");
       return;
     }
     // Comptes par email (@e2e.local) et comptes par identifiant (préfixe e2e_)

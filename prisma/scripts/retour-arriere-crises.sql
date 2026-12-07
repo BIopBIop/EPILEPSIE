@@ -13,7 +13,7 @@
 --   - notes et fuseau horaire : l'ancien code ne les affiche pas.
 --
 -- Exécution, après vérification de la base visée :
---   pnpm exec prisma db execute --file prisma/scripts/retour-arriere-crises.sql
+--   npx prisma db execute --file prisma/scripts/retour-arriere-crises.sql
 UPDATE "Seizure"
 SET
   "date" = to_char("occurredAt" AT TIME ZONE "timeZone", 'YYYY-MM-DD'),

@@ -2,13 +2,15 @@
 
 ## Technologie
 
-La base utilise PostgreSQL hébergé sur Neon. Prisma 7 fournit le schéma, les migrations et le client TypeScript.
+La base utilise PostgreSQL : hébergé sur Neon en production et en CI, dans un conteneur Docker ([`../compose.dev.yaml`](../compose.dev.yaml)) en développement local, sans compte Neon. Prisma 7 fournit le schéma, les migrations et le client TypeScript.
 
 Fichiers principaux :
 
 - [`../prisma/schema.prisma`](../prisma/schema.prisma) : modèles et relations ;
 - [`../prisma/migrations/`](../prisma/migrations/) : historique des changements ;
 - [`../lib/prisma.ts`](../lib/prisma.ts) : instance Prisma partagée ;
+- [`../lib/database-driver.ts`](../lib/database-driver.ts) : choix du pilote (`neon` ou `pg`) selon l'URL ;
+- [`../prisma/scripts/setup-dev.ts`](../prisma/scripts/setup-dev.ts) et [`seed-dev.ts`](../prisma/scripts/seed-dev.ts) : préparation de la base locale et données fictives ;
 - [`../prisma7.config.ts`](../prisma7.config.ts) : configuration CLI Prisma ;
 - [`../app/generated/prisma/`](../app/generated/prisma/) : client généré, à ne pas modifier.
 
@@ -20,6 +22,8 @@ DATABASE_URL_UNPOOLED="postgresql://...direct..."
 ```
 
 `DATABASE_URL` est utilisée par l'application. `DATABASE_URL_UNPOOLED` est utilisée par Prisma pour les migrations et Prisma Studio.
+
+En local ([`../.env.development.example`](../.env.development.example)), les deux valent `postgresql://epilepsie:epilepsie@127.0.0.1:5432/epilepsie` : pas de pooler. L'adresse `127.0.0.1` est volontaire : la base Docker n'écoute qu'en IPv4, et sur certains Windows `localhost` désigne d'abord `::1` (IPv6), d'où l'erreur « Can't reach database server at localhost:5432 ». Le pilote est choisi d'après l'hôte : adaptateur Neon pour `*.neon.tech`, adaptateur `pg` (TCP) sinon ; `DATABASE_DRIVER=neon|pg` force le choix. Préparation : `npm run db:up` puis `npm run db:setup` (voir [`prisma.md`](./prisma.md#environnement-local-issue-115)).
 
 Ne jamais versionner les valeurs réelles de ces variables.
 
@@ -48,17 +52,17 @@ Nommage des tables : les tables de Better Auth sont en minuscules (`@@map` : `us
 ## Workflow de modification
 
 ```bash
-pnpm exec prisma format
-pnpm exec prisma validate
-pnpm exec prisma migrate dev --name description_du_changement
-pnpm exec prisma generate
+npx prisma format
+npx prisma validate
+npx prisma migrate dev --name description_du_changement
+npx prisma generate
 ```
 
 Avant de déployer :
 
 ```bash
-pnpm exec prisma migrate status
-pnpm exec prisma migrate deploy
+npx prisma migrate status
+npx prisma migrate deploy
 ```
 
 Les fichiers de migration doivent être relus, committés avec le schéma et appliqués dans l'ordre. Ne jamais modifier une migration déjà appliquée en production : créer une nouvelle migration.

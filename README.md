@@ -8,6 +8,33 @@ Application web de suivi des crises d'épilepsie. Elle permet de consulter un ca
 
 **Vous souhaitez contribuer ?** Le projet est open source et accueille les contributions : commencez par [`CONTRIBUTING.md`](./CONTRIBUTING.md) et les issues [`good first issue`](https://github.com/BIopBIop/EPILEPSIE/labels/good%20first%20issue). Pour une faille de sécurité, suivez [`SECURITY.md`](./SECURITY.md).
 
+## Démarrage rapide
+
+Il faut seulement **[Node.js 24](https://nodejs.org/)** (npm est fourni avec), **Git** et **[Docker](https://docs.docker.com/get-docker/) démarré** (Docker Desktop sous Windows et macOS). Aucun compte Neon, aucun secret à renseigner : la base PostgreSQL tourne dans Docker avec des données fictives.
+
+Mêmes commandes sous Windows (PowerShell), macOS et Linux :
+
+```bash
+git clone https://github.com/BIopBIop/EPILEPSIE.git
+cd EPILEPSIE
+npm ci
+cp .env.development.example .env
+cp .env.test.example .env.test
+npm run db:up
+npm run db:setup
+npm run dev
+```
+
+Ouvrir ensuite [http://localhost:3000/connexion](http://localhost:3000/connexion) et cliquer sur « Connexion de développement » (ou saisir `dev@example.com` / `dev-password-local-only`). Le calendrier, les statistiques, les rendez-vous et les traitements contiennent déjà des données **fictives** des six derniers mois.
+
+En cas de problème :
+
+- `npm ci` signale une version de Node : vérifier `node --version`, qui doit afficher `v24` ou plus.
+- `npm ci` refuse le script d'installation d'un paquet : la liste des paquets autorisés (`allowScripts` dans `package.json`, voir [Gestionnaire de paquets](#gestionnaire-de-paquets-npm)) doit être complétée.
+- `npm run db:up` échoue : vérifier que Docker Desktop est lancé, ou que le port 5432 n'est pas déjà pris (voir [Démarrage local](#démarrage-local-sans-compte-neon)).
+
+Le détail de chaque commande, les emails en développement et l'utilisation d'une base Neon sont décrits dans [Démarrage local](#démarrage-local-sans-compte-neon).
+
 ## Fonctionnalités
 
 ### Suivi personnel (compte requis)
@@ -59,45 +86,79 @@ Application web de suivi des crises d'épilepsie. Elle permet de consulter un ca
 
 ## Prérequis
 
-- Node.js 22 ou version compatible avec Next.js 16.
-- pnpm 11 : la version exacte (11.29.0) est fixée par le champ `packageManager` de `package.json`, et pnpm bascule automatiquement dessus. pnpm est le seul gestionnaire de paquets du projet : ne pas lancer `npm install`, qui recréerait un `package-lock.json`.
-- Un projet PostgreSQL, recommandé avec [Neon](https://neon.tech/), et une seconde base ou branche dédiée aux tests.
-- Un compte [Resend](https://resend.com/) pour envoyer de vrais emails (facultatif en développement).
+- Node.js 24 ou plus récent, avec le npm 11 qu'il fournit (voir [Gestionnaire de paquets](#gestionnaire-de-paquets-npm)). Rien d'autre à installer pour les dépendances.
+- [Docker](https://docs.docker.com/get-docker/) (Docker Desktop sous Windows et macOS) pour la base PostgreSQL locale. Aucun compte Neon n'est nécessaire pour développer.
+- Pour la production uniquement : un projet PostgreSQL, recommandé avec [Neon](https://neon.tech/), et un compte [Resend](https://resend.com/) pour envoyer de vrais emails.
 - Git pour récupérer le projet et versionner les migrations.
 
 Vérifier les versions installées :
 
 ```bash
 node --version
-pnpm --version
+npm --version
 ```
 
-## Installation locale
+## Gestionnaire de paquets (npm)
 
-Depuis la racine du projet :
+npm est le seul gestionnaire de paquets du projet : les versions exactes des dépendances sont fixées par [`package-lock.json`](./package-lock.json), à commiter avec `package.json`.
 
-```bash
-pnpm install
-pnpm exec prisma migrate deploy
-```
+| Besoin | Commande |
+| --- | --- |
+| Installer exactement les versions du lockfile (clone, CI, Docker) | `npm ci` |
+| Ajouter une dépendance | `npm install <paquet>` (`-D` pour le développement) |
+| Lancer un script de `package.json` | `npm run <script>` (`npm test` pour les tests unitaires) |
+| Lancer un outil installé (Prisma, Playwright…) | `npx <outil>` |
 
-Le script `postinstall` lance automatiquement `prisma generate` après l'installation des dépendances.
+**Scripts d'installation des dépendances.** Un paquet peut exécuter du code dès son installation (`preinstall`, `install`, `postinstall`) : c'est la porte d'entrée habituelle d'un paquet compromis. Le projet n'autorise que les paquets listés dans le champ `allowScripts` de `package.json` ; les autres sont refusés (`false`) et leur script n'est jamais lancé. Le fichier [`.npmrc`](./.npmrc) active `strict-allow-scripts` : un paquet avec un script **non examiné** (nouvelle dépendance, nouvelle sous-dépendance) fait échouer `npm ci` au lieu de s'exécuter.
+
+- Lister les scripts en attente : `npm approve-scripts --allow-scripts-pending`.
+- Autoriser un paquet, après avoir lu ce que fait son script : `npm approve-scripts --no-allow-scripts-pin <paquet>`.
+- Le refuser (cas le plus courant : scripts facultatifs, messages publicitaires) : `npm deny-scripts <paquet>`.
+
+Cette protection demande npm 11, fourni avec Node.js 24 (CI et Docker utilisent Node.js 24). Avec un npm plus ancien, la liste est ignorée et tous les scripts s'exécutent.
+
+## Démarrage local (sans compte Neon)
+
+Les commandes à lancer, de `git clone` à `npm run dev`, sont regroupées dans le [Démarrage rapide](#démarrage-rapide) en haut de ce fichier. Cette section détaille ce que fait chacune.
+
+| Étape | Ce qu'elle fait |
+| --- | --- |
+| `npm run db:up` | Démarre le conteneur `epilepsie_dev-postgres-1` sur `127.0.0.1:5432` avec deux bases : `epilepsie` (développement) et `epilepsie_test` (tests). Les données restent dans le volume Docker `epilepsie_dev_postgres-data`. |
+| `npm run db:setup` | Applique les migrations (`prisma migrate deploy`) sur les deux bases, puis lance `npm run db:seed`. Refuse toute base qui n'est pas sur `localhost`. Relançable sans risque. |
+| `npm run db:seed` | Recrée seulement les données fictives du compte de développement (crises, rendez-vous, traitements). |
+| `npm run db:down` | Arrête la base ; les données sont conservées. Pour repartir de zéro : `docker compose -f compose.dev.yaml down -v`, puis `npm run db:up` et `npm run db:setup`. |
+
+Si le port 5432 est déjà pris (un PostgreSQL installé sur la machine) : `POSTGRES_PORT=5433 npm run db:up` (PowerShell : `$env:POSTGRES_PORT=5433; npm run db:up`), puis remplacer `5432` par `5433` dans `.env` et `.env.test`.
+
+### Pilote de base de données
+
+Le client Prisma ([`lib/prisma.ts`](./lib/prisma.ts)) choisit son pilote selon `DATABASE_URL` ([`lib/database-driver.ts`](./lib/database-driver.ts)) : l'adaptateur Neon (WebSocket) pour un hôte en `*.neon.tech`, l'adaptateur `pg` (TCP standard) pour tout autre PostgreSQL. Le pilote Neon ne sait pas joindre un PostgreSQL classique, d'où ce choix automatique. `DATABASE_DRIVER=neon` ou `pg` force le choix si besoin.
+
+### Emails en développement
+
+Sans `RESEND_API_KEY` ni `EMAIL_FROM`, `npm run dev` **écrit les emails dans son terminal** au lieu de les envoyer : destinataire, objet et lien de vérification ou de réinitialisation, à copier dans le navigateur. On peut ainsi tester l'inscription avec n'importe quelle adresse fictive. Ce mode n'existe qu'avec `next dev` : en production, une configuration manquante reste une erreur. Pour recevoir de vrais emails, renseigner les deux variables Resend.
+
+### Avec une base Neon
+
+Copier [`.env.example`](./.env.example) en `.env`, y mettre les URL Neon (avec pooler pour `DATABASE_URL`, directe pour `DATABASE_URL_UNPOOLED`), puis `npx prisma migrate deploy`. `npm run db:setup` et `npm run db:seed` refusent volontairement une base hébergée : aucune donnée fictive n'est écrite sur Neon.
 
 ## Variables d'environnement
 
-Créer un fichier `.env` à partir de [`.env.example`](./.env.example) et `.env.test` à partir de [`.env.test.example`](./.env.test.example).
+Créer un fichier `.env` à partir de [`.env.development.example`](./.env.development.example) (base locale, valeurs prêtes à l'emploi) ou de [`.env.example`](./.env.example) (Neon), et `.env.test` à partir de [`.env.test.example`](./.env.test.example).
 
 | Variable | Fichier | Utilisation |
 | --- | --- | --- |
-| `DATABASE_URL` | `.env` | URL Neon avec pooler, utilisée par l'application. |
-| `DATABASE_URL_UNPOOLED` | `.env` | URL directe, utilisée par Prisma pour les migrations et Prisma Studio. |
+| `DATABASE_URL` | `.env` | URL utilisée par l'application : base locale, ou URL Neon avec pooler. |
+| `DATABASE_URL_UNPOOLED` | `.env` | URL directe, utilisée par Prisma pour les migrations et Prisma Studio (identique à `DATABASE_URL` en local). |
+| `DATABASE_DRIVER` | `.env` | Facultatif : `neon` ou `pg` pour forcer le pilote. Vide, il est déduit de l'URL. |
 | `BETTER_AUTH_SECRET` | `.env` | Secret aléatoire de Better Auth. |
 | `BETTER_AUTH_URL` | `.env` | URL complète de l'application, par exemple `http://localhost:3000`. |
-| `RESEND_API_KEY` | `.env` | Clé Resend. Sans elle, aucun email n'est envoyé. |
+| `RESEND_API_KEY` | `.env` | Clé Resend. Sans elle, aucun email n'est envoyé : avec `npm run dev`, il est écrit dans le terminal. |
 | `EMAIL_FROM` | `.env` | Expéditeur des emails, sur un domaine vérifié dans Resend. |
 | `CRON_SECRET` | `.env` | Secret de la tâche planifiée des statistiques globales (32 caractères au moins, `openssl rand -hex 32`). Sans lui, la route d'actualisation refuse tout appel et les statistiques globales ne sont pas recalculées. |
 | `ENABLE_DEV_LOGIN` | `.env` | `true` pour afficher la connexion de développement et les outils de test des statistiques globales sur `/statistiques-globales` (jamais actifs en production). |
-| `DATABASE_URL_TEST` | `.env.test` | Base dédiée aux tests d'intégration et E2E. Doit être différente de `DATABASE_URL`. |
+| `DEV_ALLOWED_ORIGINS` | `.env` | Facultatif, développement seulement. Adresses autres que `localhost` et `127.0.0.1` depuis lesquelles ouvrir `npm run dev`, séparées par des virgules (par exemple l'IP du PC sur le réseau local pour tester sur un téléphone). |
+| `DATABASE_URL_TEST` | `.env.test` | Base dédiée aux tests d'intégration et E2E : `epilepsie_test` en local, une branche Neon de test en CI. Doit être différente de `DATABASE_URL`. |
 
 Les autres variables de `.env.example` (`NEON_*`, `AWS_*`) sont fournies par Neon et ne sont pas utilisées par le code actuel.
 
@@ -112,38 +173,41 @@ Ne jamais commiter `.env`, `.env.test`, une URL PostgreSQL réelle ou un secret.
 ## Lancer le serveur en développement
 
 ```bash
-pnpm dev
+npm run dev
 ```
 
-L'application est disponible à l'adresse [http://localhost:3000](http://localhost:3000). Le bouton « Connexion de développement » apparaît sur `/connexion` lorsque `ENABLE_DEV_LOGIN=true`. Dans ce cas, `/statistiques-globales` affiche aussi des boutons pour ajouter des utilisateurs fictifs et recalculer les statistiques tout de suite.
+L'application est disponible à l'adresse [http://localhost:3000](http://localhost:3000) (ou `http://127.0.0.1:3000`). Ouverte depuis une autre adresse, par exemple l'adresse « Network » affichée par `npm run dev`, la page s'affiche mais aucun bouton ne réagit : Next.js bloque ses fichiers de développement pour les adresses non autorisées. Ajouter alors cette adresse dans `DEV_ALLOWED_ORIGINS` (`.env`) et relancer `npm run dev`. Le bouton « Connexion de développement » apparaît sur `/connexion` lorsque `ENABLE_DEV_LOGIN=true`. Dans ce cas, `/statistiques-globales` affiche aussi des boutons pour ajouter des utilisateurs fictifs et recalculer les statistiques tout de suite.
 
 ## Commandes disponibles
 
 | Commande | Description |
 | --- | --- |
-| `pnpm dev` | Lance le serveur de développement. |
-| `pnpm build` | Compile et génère le build de production. |
-| `pnpm start` | Lance le build de production. |
-| `pnpm lint` | Lance ESLint. |
-| `pnpm test` | Lance les tests unitaires (Vitest). |
-| `pnpm test:watch` | Lance les tests unitaires en mode surveillance. |
-| `pnpm test:integration` | Lance les tests d'intégration sur la base `DATABASE_URL_TEST`. |
-| `pnpm test:e2e` | Lance les tests Playwright sur la base `DATABASE_URL_TEST`. |
-| `pnpm install` | Installe les dépendances et génère le client Prisma. |
-| `pnpm exec prisma generate` | Régénère le client Prisma. |
-| `pnpm exec prisma validate` | Vérifie le schéma Prisma. |
-| `pnpm exec prisma format` | Formate le schéma Prisma. |
-| `pnpm exec prisma migrate dev --name nom` | Crée et applique une migration en développement. |
-| `pnpm exec prisma migrate deploy` | Applique les migrations. |
-| `pnpm exec prisma migrate status` | Affiche l'état des migrations. |
-| `pnpm run prisma:studio` | Ouvre Prisma Studio. |
+| `npm run dev` | Lance le serveur de développement. |
+| `npm run build` | Compile et génère le build de production. |
+| `npm run start` | Lance le build de production. |
+| `npm run lint` | Lance ESLint. |
+| `npm test` | Lance les tests unitaires (Vitest). |
+| `npm run test:watch` | Lance les tests unitaires en mode surveillance. |
+| `npm run test:integration` | Lance les tests d'intégration sur la base `DATABASE_URL_TEST`. |
+| `npm run test:e2e` | Lance les tests Playwright sur la base `DATABASE_URL_TEST`. |
+| `npm install` | Installe les dépendances et génère le client Prisma. |
+| `npm run db:up` / `npm run db:down` | Démarre / arrête la base PostgreSQL locale ([`compose.dev.yaml`](./compose.dev.yaml)). |
+| `npm run db:setup` | Migrations sur les bases locales de développement et de test, puis données fictives. |
+| `npm run db:seed` | Recrée les données fictives du compte de développement (base locale uniquement). |
+| `npx prisma generate` | Régénère le client Prisma. |
+| `npx prisma validate` | Vérifie le schéma Prisma. |
+| `npx prisma format` | Formate le schéma Prisma. |
+| `npx prisma migrate dev --name nom` | Crée et applique une migration en développement. |
+| `npx prisma migrate deploy` | Applique les migrations. |
+| `npx prisma migrate status` | Affiche l'état des migrations. |
+| `npm run prisma:studio` | Ouvre Prisma Studio. |
 
 Avant une livraison, exécuter au minimum :
 
 ```bash
-pnpm lint
-pnpm test
-pnpm build
+npm run lint
+npm test
+npm run build
 ```
 
 ## Tests
@@ -155,6 +219,7 @@ pnpm build
 | E2E | Playwright (Chromium) | [`e2e/`](./e2e/) | [`playwright.config.ts`](./playwright.config.ts) |
 
 - Les tests d'intégration et E2E refusent de démarrer si `DATABASE_URL_TEST` manque ou est identique à la vraie base.
+- En local, ils tournent sur la base `epilepsie_test` de [`compose.dev.yaml`](./compose.dev.yaml) (`npm run db:up` puis `npm run db:setup` pour ses migrations) ; la CI garde sa base Neon de test dédiée.
 - Les tests E2E lancent Next.js sur le port `3100`, avec un seul worker, `ENABLE_DEV_LOGIN=true` et l'envoi d'emails désactivé.
 - Les comptes créés pendant les tests E2E ont une adresse en `@e2e.local` et sont supprimés à la fin de la suite.
 
@@ -164,9 +229,9 @@ Détails : [`docs/e2e.md`](./docs/e2e.md).
 
 Le workflow [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) s'exécute sur les push et pull requests vers `main` :
 
-1. **Vérifications** : `prisma validate`, `pnpm lint`, `pnpm test` et `pnpm build`, avec des variables factices.
+1. **Vérifications** : `prisma validate`, `npm run lint`, `npm test` et `npm run build`, avec des variables factices.
 2. **Tests d'intégration et E2E** : sur la base Neon de test (secret `DATABASE_URL_TEST`), une exécution à la fois. Les migrations y sont d'abord appliquées (`prisma migrate deploy`), par l'URL directe (sans `-pooler`) : à travers le pooler, le verrou de migration de Prisma peut rester bloqué. Ignoré pour les PR venant d'un fork.
-3. **Audit des dépendances** : `pnpm audit --prod`, non bloquant.
+3. **Audit des dépendances** : `npm audit --omit=dev`, non bloquant.
 
 [Dependabot](./.github/dependabot.yml) propose les mises à jour de dépendances chaque lundi matin, avec des titres au format `ci: …` et les labels `dependencies` et `area: infrastructure` :
 
@@ -243,7 +308,8 @@ EPILEPSIE/
 ├─ next.config.ts               # Standalone, cacheComponents, en-têtes de sécurité
 ├─ prisma7.config.ts            # Configuration CLI Prisma
 ├─ Dockerfile
-├─ compose.yaml
+├─ compose.yaml                 # Production
+├─ compose.dev.yaml             # PostgreSQL local pour le développement et les tests
 ├─ CONTRIBUTING.md              # Guide de contribution
 ├─ SECURITY.md                  # Signalement des failles
 └─ CODE_OF_CONDUCT.md           # Code de conduite
@@ -338,10 +404,10 @@ Le client est généré dans `app/generated/prisma/` et utilisé via [`lib/prism
 Après une modification du schéma :
 
 ```bash
-pnpm exec prisma format
-pnpm exec prisma validate
-pnpm exec prisma migrate dev --name description_du_changement
-pnpm exec prisma generate
+npx prisma format
+npx prisma validate
+npx prisma migrate dev --name description_du_changement
+npx prisma generate
 ```
 
 Les migrations doivent être contrôlées avant d'être appliquées en production. Une commande destructive comme `prisma migrate reset` efface les données et nécessite une validation explicite.
@@ -363,7 +429,7 @@ Les migrations doivent être contrôlées avant d'être appliquées en productio
 
 Le [Dockerfile](./Dockerfile) utilise un build multi-stage :
 
-1. installation des dépendances avec pnpm ;
+1. installation des dépendances avec `npm ci` (Node.js 24, scripts d'installation limités à la liste `allowScripts`) ;
 2. génération du client Prisma et compilation Next.js avec des variables factices ;
 3. exécution de l'image standalone (`node server.js`) avec un utilisateur non administrateur.
 
@@ -400,15 +466,15 @@ Depuis la racine du projet, après avoir configuré le fichier `.env` :
 
 L'application est disponible sur [http://localhost:3000](http://localhost:3000). [compose.yaml](./compose.yaml) charge les variables depuis `.env`, redémarre le conteneur automatiquement et vérifie son état toutes les 30 secondes. La connexion de développement est désactivée en production.
 
-Les migrations ne sont pas appliquées par l'image : lancer `pnpm exec prisma migrate deploy` avant le déploiement.
+Les migrations ne sont pas appliquées par l'image : lancer `npx prisma migrate deploy` avant le déploiement.
 
 ## Déploiement Node.js / Vercel
 
 1. Configurer les variables d'environnement de production.
-2. Installer les dépendances avec `pnpm install --frozen-lockfile`.
-3. Appliquer les migrations avec `pnpm exec prisma migrate deploy`.
-4. Construire avec `pnpm build`.
-5. Démarrer avec `pnpm start` ou utiliser la plateforme de déploiement.
+2. Installer les dépendances avec `npm ci`.
+3. Appliquer les migrations avec `npx prisma migrate deploy`.
+4. Construire avec `npm run build`.
+5. Démarrer avec `npm run start` ou utiliser la plateforme de déploiement.
 6. Statistiques globales : définir `CRON_SECRET`. Sur Vercel, [`vercel.json`](./vercel.json) planifie l'actualisation chaque jour à 03:00 UTC. Ailleurs (Docker, serveur Node), planifier `curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://<domaine>/api/statistiques-globales/actualiser` une fois par jour (même commande pour une relance manuelle).
 
 ## Règles de contribution
@@ -424,7 +490,7 @@ Le guide complet est [`CONTRIBUTING.md`](./CONTRIBUTING.md). Toute participation
 - Ne pas modifier les fichiers générés manuellement.
 - Mettre à jour le README concerné, sa copie dans `docs/` et [`docs/functions.md`](./docs/functions.md) dans le même changement que le code.
 - Ajouter ou adapter les tests de la feature modifiée.
-- Lancer `pnpm lint`, `pnpm test` et `pnpm build` avant de considérer une étape terminée.
+- Lancer `npm run lint`, `npm test` et `npm run build` avant de considérer une étape terminée.
 
 Les règles de code détaillées sont dans [`docs/CONVENTIONS.md`](./docs/CONVENTIONS.md) et [`CLAUDE.md`](./CLAUDE.md).
 

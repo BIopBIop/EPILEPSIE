@@ -12,31 +12,31 @@ Les données peuvent être des données de santé sensibles. Toute modification 
 - Tailwind CSS pour les styles.
 - Better Auth pour l'authentification.
 - Prisma 7 avec PostgreSQL Neon.
-- pnpm est le gestionnaire de paquets de référence.
+- npm (Node.js 24, npm 11) est le seul gestionnaire de paquets : `package-lock.json` est versionné, et seuls les paquets listés dans `allowScripts` de `package.json` exécutent un script d'installation (`.npmrc` : `strict-allow-scripts`). Ne pas réintroduire pnpm ni yarn.
 
 Commandes principales :
 
 ```bash
-pnpm install
-pnpm dev
-pnpm lint
-pnpm build
-pnpm start
+npm ci
+npm run dev
+npm run lint
+npm run build
+npm run start
 ```
 
 Commandes Prisma :
 
 ```bash
-pnpm exec prisma generate
-pnpm exec prisma validate
-pnpm exec prisma format
-pnpm exec prisma migrate dev --name description_du_changement
-pnpm exec prisma migrate deploy
-pnpm exec prisma migrate status
-pnpm run prisma:studio
+npx prisma generate
+npx prisma validate
+npx prisma format
+npx prisma migrate dev --name description_du_changement
+npx prisma migrate deploy
+npx prisma migrate status
+npm run prisma:studio
 ```
 
-Avant de considérer une modification terminée, lancer au minimum `pnpm lint` et `pnpm build` lorsque l'environnement le permet.
+Avant de considérer une modification terminée, lancer au minimum `npm run lint` et `npm run build` lorsque l'environnement le permet.
 
 ## Structure du projet
 
@@ -125,7 +125,7 @@ L'interface existe en français (langue par défaut et de secours) et en anglais
 - Dates, heures et nombres affichés : `Intl` avec `intlLocale` ou les fonctions de `lib/i18n/dates.ts`, jamais `"fr-FR"` en dur. Le stockage reste normalisé (codes, `AAAA-MM-JJ`, instants UTC).
 - Une nouvelle page se crée sous `app/[locale]/` avec un `generateMetadata` traduit.
 - Exceptions volontaires, restées en français : pages légales (`confidentialite`, `mentions-legales`), descriptions des associations, de l'annuaire et des fiches traitements, articles externes. Elles sont marquées `lang="fr"` et accompagnées d'un avertissement dans les autres langues.
-- Garde-fous : `pnpm lint` refuse un texte en dur dans le JSX (`react/jsx-no-literals`, symboles seuls autorisés) ; `tsc` refuse une clé absente de `en.ts` ; `pnpm test` vérifie que chaque texte est traduit avec les mêmes paramètres. La règle ESLint ne voit pas les chaînes dans les attributs ni dans les expressions `{"…"}` : les relire à la main.
+- Garde-fous : `npm run lint` refuse un texte en dur dans le JSX (`react/jsx-no-literals`, symboles seuls autorisés) ; `tsc` refuse une clé absente de `en.ts` ; `npm test` vérifie que chaque texte est traduit avec les mêmes paramètres. La règle ESLint ne voit pas les chaînes dans les attributs ni dans les expressions `{"…"}` : les relire à la main.
 
 ## Authentification
 
@@ -195,7 +195,7 @@ Les commandes destructives comme `prisma migrate reset`, `prisma db push --force
 5. Mettre à jour la copie correspondante dans `docs/` lorsque la documentation locale change.
 6. Documenter en parallèle `docs/functions.md` dès qu'une fonction, un handler, un composant ou un export documenté est ajouté, supprimé ou modifié.
 7. Vérifier les diagnostics TypeScript/éditeur lorsque disponibles.
-8. Lancer les validations adaptées : `pnpm lint`, `pnpm build` et les commandes Prisma nécessaires.
+8. Lancer les validations adaptées : `npm run lint`, `npm run build` et les commandes Prisma nécessaires.
 9. Expliquer la modification de façon complète (voir « Expliquer chaque modification ») : situation de départ, problème, raison, changements fichier par fichier, choix, effets, vérifications exécutées et points restant à traiter.
 10. Donner systématiquement un nom de commit bien décrit, en français, qui résume précisément l'objectif de la modification.
 

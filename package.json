@@ -2,7 +2,9 @@
   "name": "epilepsie",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@11.29.0",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -10,6 +12,10 @@
     "lint": "eslint",
     "postinstall": "prisma generate",
     "prisma:studio": "prisma studio",
+    "db:up": "docker compose -f compose.dev.yaml up -d --wait",
+    "db:down": "docker compose -f compose.dev.yaml down",
+    "db:setup": "tsx prisma/scripts/setup-dev.ts",
+    "db:seed": "tsx prisma/scripts/seed-dev.ts",
     "prisma:verifier-crises": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON prisma/scripts/verifier-crises.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -18,11 +24,13 @@
   },
   "dependencies": {
     "@prisma/adapter-neon": "^7.10.1",
+    "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "better-auth": "^1.7.29",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "next": "16.5.0",
+    "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "resend": "^6.42.0",
@@ -36,7 +44,8 @@
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",
-    "@types/node": "^20.19.43",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@types/sanitize-html": "^2.16.2",
@@ -47,7 +56,15 @@
     "jsdom": "^31.0.1",
     "prisma": "^7.10.1",
     "tailwindcss": "4.3.5",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "@prisma/engines": true,
+    "core-js": true,
+    "esbuild": true,
+    "prisma": true,
+    "fsevents": false
   }
 }

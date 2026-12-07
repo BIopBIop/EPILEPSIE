@@ -221,6 +221,7 @@ export const fr = {
     requestNewLink: "Demander un nouveau lien",
     devLogin: "🛠 Connexion de développement",
     devLoginPending: "Connexion…",
+    devLoginFailed: "La connexion de développement a échoué. Regarde le terminal de « npm run dev ».",
   },
 
   account: {
