@@ -23,7 +23,7 @@ DATABASE_URL_UNPOOLED="postgresql://...direct..."
 
 `DATABASE_URL` est utilisée par l'application. `DATABASE_URL_UNPOOLED` est utilisée par Prisma pour les migrations et Prisma Studio.
 
-En local ([`../.env.development.example`](../.env.development.example)), les deux valent `postgresql://epilepsie:epilepsie@localhost:5432/epilepsie` : pas de pooler. Le pilote est choisi d'après l'hôte : adaptateur Neon pour `*.neon.tech`, adaptateur `pg` (TCP) sinon ; `DATABASE_DRIVER=neon|pg` force le choix. Préparation : `npm run db:up` puis `npm run db:setup` (voir [`prisma.md`](./prisma.md#environnement-local-issue-115)).
+En local ([`../.env.development.example`](../.env.development.example)), les deux valent `postgresql://epilepsie:epilepsie@127.0.0.1:5432/epilepsie` : pas de pooler. L'adresse `127.0.0.1` est volontaire : la base Docker n'écoute qu'en IPv4, et sur certains Windows `localhost` désigne d'abord `::1` (IPv6), d'où l'erreur « Can't reach database server at localhost:5432 ». Le pilote est choisi d'après l'hôte : adaptateur Neon pour `*.neon.tech`, adaptateur `pg` (TCP) sinon ; `DATABASE_DRIVER=neon|pg` force le choix. Préparation : `npm run db:up` puis `npm run db:setup` (voir [`prisma.md`](./prisma.md#environnement-local-issue-115)).
 
 Ne jamais versionner les valeurs réelles de ces variables.
 

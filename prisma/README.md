@@ -290,10 +290,11 @@ npm run db:up      # démarre la base
 npm run db:setup   # migrate deploy sur les deux bases, puis données fictives
 ```
 
-- [`scripts/setup-dev.ts`](./scripts/setup-dev.ts) refuse toute URL qui n'est pas sur `localhost` et n'utilise que `prisma migrate deploy` (non destructif). La base de test est ignorée si `DATABASE_URL_TEST` n'est pas locale.
+- [`scripts/setup-dev.ts`](./scripts/setup-dev.ts) refuse toute URL qui ne désigne pas la machine locale (`127.0.0.1`, `localhost`, `::1`) et n'utilise que `prisma migrate deploy` (non destructif). La base de test est ignorée si `DATABASE_URL_TEST` n'est pas locale.
 - [`scripts/seed-dev.ts`](./scripts/seed-dev.ts) crée le compte `dev@example.com` / `dev-password-local-only` (via `ensureDevUser`, comme le bouton « Connexion de développement ») et remplace ses crises, rendez-vous et traitements par le jeu **fictif** de [`scripts/dev-seed-data.ts`](./scripts/dev-seed-data.ts) : environ une crise tous les huit jours sur six mois, trois rendez-vous, deux traitements et leurs prises de la semaine. Les dates suivent le jour d'exécution. Relançable : seules les données de ce compte sont remplacées.
 - Les utilisateurs fictifs des statistiques globales restent générés par les outils de `/statistiques-globales` (`ENABLE_DEV_LOGIN=true`).
 - Repartir de zéro : `docker compose -f compose.dev.yaml down -v`, puis `npm run db:up` et `npm run db:setup`.
+- « Can't reach database server at localhost:5432 » alors que `docker ps` montre la base `(healthy)` : remplacer `localhost` par `127.0.0.1` dans `DATABASE_URL`, `DATABASE_URL_UNPOOLED` (`.env`) et `DATABASE_URL_TEST` (`.env.test`). La base n'écoute qu'en IPv4, et sur certains Windows `localhost` désigne d'abord `::1` (IPv6). Les modèles `.env*.example` utilisent déjà `127.0.0.1`.
 - Les nouvelles migrations se créent comme d'habitude avec `npx prisma migrate dev --name …` sur la base locale ; `npm run db:setup` les applique ensuite à la base de test.
 
 ## Données et sécurité
