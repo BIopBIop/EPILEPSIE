@@ -5,9 +5,9 @@ import { cn } from "@/components/ui/cn";
 import { getI18n } from "@/lib/i18n/server";
 import { rich } from "@/lib/i18n/rich";
 
-// Numéros d'urgence : SAMU (France) et numéro européen
-const SAMU = "15";
-const EUROPEAN_EMERGENCY = "112";
+// Numéros d'urgence : SAMU (France) et numéro européen, réutilisés par la page Contact
+export const SAMU = "15";
+export const EUROPEAN_EMERGENCY = "112";
 
 // Les bons gestes face à une crise, pour un témoin : quand appeler les secours et quatre
 // étapes numérotées. Sur téléphone, deux boutons lancent l'appel (15 et 112).

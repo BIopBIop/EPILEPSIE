@@ -798,6 +798,66 @@ export const fr = {
     frenchOnly: "",
   },
 
+  about: {
+    intro:
+      "Calendrier Épilepsie est un outil gratuit et open source pour noter ses crises, suivre ses traitements et préparer ses rendez-vous médicaux. Il est pensé pour les personnes épileptiques francophones et pour leurs proches.",
+    whyTitle: "Pourquoi ce site",
+    whyText:
+      "À chaque consultation, le médecin demande combien de crises sont survenues, quand et dans quelles circonstances. De mémoire, ces informations sont difficiles à retrouver. Ce site permet de les noter au fil des jours, puis de les relire ou de les exporter en PDF pour le rendez-vous.",
+    whyResources:
+      "Il rassemble aussi des ressources utiles en France, en Belgique et en Suisse : articles, associations, annuaire de spécialistes et fiches sur les traitements.",
+    valuesTitle: "Nos engagements",
+    values: {
+      free: { title: "Gratuit", text: "Toutes les fonctionnalités sont accessibles, sans abonnement ni publicité." },
+      privacy: { title: "Données privées", text: "Ton journal n'est visible que par toi et tes données ne sont jamais vendues." },
+      openSource: {
+        title: "Open source",
+        text: "Le code est public : chacun peut vérifier son fonctionnement et proposer des améliorations.",
+      },
+      simple: { title: "Simple", text: "Une crise se note en quelques secondes, sur téléphone comme sur ordinateur." },
+    },
+    notMedicalTitle: "Ce que ce site n'est pas",
+    notMedicalText:
+      "Calendrier Épilepsie n'est pas un dispositif médical et ne remplace pas l'avis d'un médecin. Il ne pose aucun diagnostic et ne conseille aucun traitement : parle toujours de tes questions à ton neurologue.",
+    projectTitle: "Un projet ouvert",
+    projectText:
+      "Le site est développé bénévolement. Une idée, un bug, une traduction : toutes les contributions sont les bienvenues.",
+    sourceCode: "Voir le code source",
+    contactUs: "Nous contacter",
+  },
+
+  contact: {
+    intro:
+      "Une question sur le site, une idée d'amélioration ou un problème à signaler ? Choisis le moyen qui correspond à ta demande.",
+    emergencyTitle: "Urgence ou question médicale",
+    // {samu} et {eu} reçoivent les numéros 15 et 112, mis en gras
+    emergencyText:
+      "Ce site ne peut répondre ni aux urgences ni aux questions médicales. En cas d'urgence, appelle le {samu} ou le {eu}. Pour une question sur ta santé ou ton traitement, adresse-toi à ton médecin ou à ton neurologue.",
+    channelsTitle: "Nous écrire",
+    channelsIntro: "Ces liens ouvrent GitHub, où le projet est hébergé : un compte gratuit est nécessaire pour écrire.",
+    channels: {
+      feedback: {
+        title: "Proposer une idée ou signaler un bug",
+        text: "Ta demande est suivie publiquement jusqu'à sa résolution.",
+      },
+      security: {
+        title: "Signaler une faille de sécurité",
+        text: "Signalement privé, visible uniquement par l'équipe du projet.",
+      },
+      contribute: {
+        title: "Contribuer au projet",
+        text: "Guide pour proposer du code, une correction ou une traduction.",
+      },
+    },
+    publicWarningTitle: "Les demandes sur GitHub sont publiques",
+    publicWarning:
+      "N'y écris jamais d'information sur ta santé, ton adresse email ni aucune autre donnée personnelle. Pour une capture d'écran, utilise le calendrier d'exemple de l'accueil.",
+    privacyText: "Pour savoir quelles données sont conservées et comment exercer tes droits, consulte la {link}.",
+    privacyLink: "politique de confidentialité",
+    supportTitle: "Être accompagné",
+    supportIntro: "Pour échanger avec d'autres personnes concernées ou trouver un spécialiste près de chez toi.",
+  },
+
   notFound: {
     title: "Page introuvable",
     text: "Cette page n'existe pas ou a été déplacée.",

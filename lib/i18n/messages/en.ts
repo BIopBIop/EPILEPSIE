@@ -808,6 +808,64 @@ export const en: Messages = {
       "This page is only available in French. The French version is the reference text.",
   },
 
+  about: {
+    intro:
+      "Epilepsy Calendar is a free, open-source tool to log your seizures, keep track of your treatments and prepare your medical appointments. It is designed for people with epilepsy and for their loved ones.",
+    whyTitle: "Why this site",
+    whyText:
+      "At every appointment, the doctor asks how many seizures you had, when, and in what circumstances. These details are hard to remember. This site lets you write them down day by day, then review them or export them as a PDF for your appointment.",
+    whyResources:
+      "It also gathers useful resources for France, Belgium and Switzerland: articles, associations, a directory of specialists and treatment sheets.",
+    valuesTitle: "Our commitments",
+    values: {
+      free: { title: "Free", text: "Every feature is available, with no subscription and no ads." },
+      privacy: { title: "Private data", text: "Only you can see your log, and your data is never sold." },
+      openSource: {
+        title: "Open source",
+        text: "The code is public: anyone can check how it works and suggest improvements.",
+      },
+      simple: { title: "Simple", text: "Logging a seizure takes a few seconds, on a phone or a computer." },
+    },
+    notMedicalTitle: "What this site is not",
+    notMedicalText:
+      "Epilepsy Calendar is not a medical device and does not replace a doctor's advice. It makes no diagnosis and recommends no treatment: always discuss your questions with your neurologist.",
+    projectTitle: "An open project",
+    projectText: "The site is built by volunteers. An idea, a bug, a translation: every contribution is welcome.",
+    sourceCode: "View the source code",
+    contactUs: "Contact us",
+  },
+
+  contact: {
+    intro:
+      "A question about the site, an idea for an improvement or a problem to report? Pick the option that matches your request.",
+    emergencyTitle: "Emergency or medical question",
+    emergencyText:
+      "This site cannot handle emergencies or answer medical questions. In an emergency, call {samu} or {eu}. For a question about your health or your treatment, ask your doctor or your neurologist.",
+    channelsTitle: "Write to us",
+    channelsIntro: "These links open GitHub, where the project is hosted: you need a free account to write.",
+    channels: {
+      feedback: {
+        title: "Suggest an idea or report a bug",
+        text: "Your request is tracked publicly until it is resolved.",
+      },
+      security: {
+        title: "Report a security issue",
+        text: "Private report, visible only to the project team.",
+      },
+      contribute: {
+        title: "Contribute to the project",
+        text: "Guide to suggesting code, a fix or a translation.",
+      },
+    },
+    publicWarningTitle: "Requests on GitHub are public",
+    publicWarning:
+      "Never write anything about your health, your email address or any other personal data there. For a screenshot, use the sample calendar on the home page.",
+    privacyText: "To find out which data is kept and how to exercise your rights, read the {link}.",
+    privacyLink: "privacy policy",
+    supportTitle: "Getting support",
+    supportIntro: "To talk with other people who are affected or to find a specialist near you.",
+  },
+
   notFound: {
     title: "Page not found",
     text: "This page does not exist or has been moved.",
