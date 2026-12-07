@@ -43,7 +43,8 @@ test("aucune violation de CSP sur les pages publiques", async ({ page }) => {
   const violations = await watchCspViolations(page);
 
   for (const route of [
-    "/", "/articles", "/associations", "/annuaire", "/connexion", "/inscription", "/about", "/contact",
+    "/", "/articles", "/associations", "/annuaire", "/annuaire/neurologues?region=bretagne", "/connexion",
+    "/inscription", "/about", "/contact",
     "/statistiques-globales",
   ]) {
     await page.goto(route);

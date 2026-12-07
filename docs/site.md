@@ -54,6 +54,7 @@ Le détail de chaque commande, les emails en développement et l'utilisation d'u
 - Fiche d'urgence vierge à imprimer et à remplir à la main.
 - Articles d'Épilepsie-France et de la Fondation Française pour la Recherche sur l'Épilepsie.
 - Associations, annuaire des centres spécialisés et présentation des traitements (France, Belgique, Suisse).
+- Carte de France des neurologues en exercice : un clic sur une région affiche ses neurologues (données publiques de l'Annuaire Santé, sans information sur leurs disponibilités).
 - Politique de confidentialité et mentions légales.
 - Interface en français (par défaut) ou en anglais : langue du navigateur à la première visite, bouton « FR » de la barre de navigation, choix enregistré dans le compte et restauré à chaque connexion, dates et nombres au format de la langue (voir [`lib/i18n/README.md`](../lib/i18n/README.md)).
 - Thème clair (par défaut) ou thème sombre : bouton dans la barre de navigation et dans la gestion du compte, changement immédiat, choix mémorisé dans le navigateur (voir [`lib/theme/README.md`](../lib/theme/README.md)).
@@ -288,7 +289,7 @@ EPILEPSIE/
 │  ├─ calendar/                 # Calendrier et export PDF
 │  ├─ community-stats/          # Statistiques globales anonymisées
 │  ├─ emergency/                # Fiche d'urgence
-│  ├─ information/              # Associations, annuaire, traitements
+│  ├─ information/              # Associations, annuaire, neurologues, traitements
 │  ├─ medications/              # Suivi des traitements et des prises
 │  └─ stats/                    # Statistiques
 ├─ components/                  # Composants d'interface partagés
@@ -347,7 +348,7 @@ Par exemple, la page [`app/[locale]/calendrier/page.tsx`](../app/[locale]/calend
 - [`features/calendar/README.md`](../features/calendar/README.md) — calendrier et export PDF ;
 - [`features/emergency/README.md`](../features/emergency/README.md) — fiche d'urgence ;
 - [`features/medications/README.md`](../features/medications/README.md) — suivi des traitements et des prises ;
-- [`features/information/README.md`](../features/information/README.md) — associations, annuaire et traitements ;
+- [`features/information/README.md`](../features/information/README.md) — associations, annuaire, carte des neurologues et traitements ;
 - [`features/stats/README.md`](../features/stats/README.md) — statistiques ;
 - [`features/community-stats/README.md`](../features/community-stats/README.md) — statistiques globales anonymisées, consentement et calcul quotidien ;
 - [`components/README.md`](../components/README.md) — composants partagés ;

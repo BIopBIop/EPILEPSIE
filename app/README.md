@@ -20,6 +20,7 @@ app/
 │  ├─ articles/page.tsx
 │  ├─ associations/page.tsx
 │  ├─ annuaire/page.tsx
+│  ├─ annuaire/neurologues/page.tsx
 │  ├─ traitements/page.tsx
 │  ├─ confidentialite/page.tsx
 │  ├─ mentions-legales/page.tsx
@@ -76,7 +77,8 @@ Voir [`../lib/i18n/README.md`](../lib/i18n/README.md) pour le fonctionnement com
 | `/contact` | [`[locale]/contact/page.tsx`](./[locale]/contact/page.tsx) | Contact : rappel des numéros d'urgence (15, 112), moyens de contact sur GitHub (idée ou bug, faille de sécurité en signalement privé, contribution), avertissement « les issues sont publiques », lien vers la confidentialité, associations et annuaire. Aucun formulaire ni email : rien n'est envoyé au serveur. Textes : `t.contact`. |
 | `/articles` | [`[locale]/articles/page.tsx`](./[locale]/articles/page.tsx) | Articles d'Épilepsie-France et de la FFRE. |
 | `/associations` | [`[locale]/associations/page.tsx`](./[locale]/associations/page.tsx) | Associations par pays. |
-| `/annuaire` | [`[locale]/annuaire/page.tsx`](./[locale]/annuaire/page.tsx) | Annuaires officiels et centres spécialisés. |
+| `/annuaire` | [`[locale]/annuaire/page.tsx`](./[locale]/annuaire/page.tsx) | Annuaires officiels et centres spécialisés, lien vers la carte des neurologues. |
+| `/annuaire/neurologues` | [`[locale]/annuaire/neurologues/page.tsx`](./[locale]/annuaire/neurologues/page.tsx) | Carte de France des neurologues en exercice (Annuaire Santé) : clic sur une région → liste des neurologues ; région, département, ville et tri dans l'URL (`?region=bretagne&departement=35&ville=rennes&tri=ville&page=2`), 30 neurologues par page. Rien n'est enregistré. |
 | `/traitements` | [`[locale]/traitements/page.tsx`](./[locale]/traitements/page.tsx) | Familles de traitements. 404 en production tant qu'une fiche n'a pas de relecture médicale. |
 | `/confidentialite` | [`[locale]/confidentialite/page.tsx`](./[locale]/confidentialite/page.tsx) | Politique de confidentialité (des champs restent `[À COMPLÉTER]`). Texte juridique en français seulement : les autres langues affichent un avertissement. |
 | `/mentions-legales` | [`[locale]/mentions-legales/page.tsx`](./[locale]/mentions-legales/page.tsx) | Mentions légales (des champs restent `[À COMPLÉTER]`). Texte en français seulement, comme la politique de confidentialité. |
