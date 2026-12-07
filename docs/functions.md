@@ -51,8 +51,8 @@ Les pages ont chacune un `generateMetadata` qui lit le titre dans le dictionnair
 
 | Fonction | Ligne | Fichier | Rôle |
 | --- | ---: | --- | --- |
-| [`AboutPage`](../app/[locale]/about/page.tsx:9) | 9 | `app/[locale]/about/page.tsx` | Page de présentation (gabarit `Page`). |
-| [`ContactPage`](../app/[locale]/contact/page.tsx:9) | 9 | `app/[locale]/contact/page.tsx` | Page de contact (gabarit `Page`). |
+| [`AboutPage`](../app/[locale]/about/page.tsx:25) | 25 | `app/[locale]/about/page.tsx` | Page de présentation : but du site, engagements (`VALUES`, cartes `FeatureCard`), avertissement médical, liens vers le code source et `/contact`. `generateMetadata` renvoie le titre et `t.about.intro` comme description. |
+| [`ContactPage`](../app/[locale]/contact/page.tsx:31) | 31 | `app/[locale]/contact/page.tsx` | Page de contact : numéros d'urgence, moyens de contact externes sur GitHub (`CHANNELS`, construits depuis `SOURCE_CODE_URL`), avertissement sur les issues publiques, lien vers `/confidentialite`, cartes vers `/associations` et `/annuaire`. Aucun formulaire. |
 | [`ConnexionPage`](../app/[locale]/connexion/page.tsx:6) | 6 | `app/[locale]/connexion/page.tsx` | Affiche `AuthForm` en mode connexion dans `AuthScreen`, avec `DevLoginButton` en développement. |
 | [`InscriptionPage`](../app/[locale]/inscription/page.tsx:4) | 4 | `app/[locale]/inscription/page.tsx` | Affiche `AuthForm` en mode inscription dans `AuthScreen`. |
 | [`MotDePasseOubliePage`](../app/[locale]/mot-de-passe-oublie/page.tsx:4) | 4 | `app/[locale]/mot-de-passe-oublie/page.tsx` | Affiche `ForgotPasswordForm` dans `AuthScreen`. |
@@ -632,7 +632,7 @@ Toute erreur inattendue devient `internal` via `runAction`, journalisée sans le
 | [`prismaEmergencyCardRepository`](../features/emergency/repository.ts:5) | [`repository.ts`](../features/emergency/repository.ts) | Implémentation Prisma : `upsert` sur le `userId` de la session. |
 | [`emergencyCardSchema`](../features/emergency/schemas.ts:25) | [`schemas.ts`](../features/emergency/schemas.ts) | Schéma Zod partagé par le formulaire et le serveur : `trim`, longueur maximale par champ, nom obligatoire, format des téléphones, champs inconnus retirés. Construit avec `text` (9) et `phone` (17). |
 | `EMERGENCY_CARD_RATE_LIMIT` | [`limits.ts`](../features/emergency/limits.ts) | 10 enregistrements par minute et par utilisateur. |
-| [`EmergencyGuide`](../features/emergency/EmergencyGuide.tsx:21) | `EmergencyGuide.tsx` | Serveur : « Témoin d'une crise ? Les bons gestes » — texte avec le 15 et le 112 en gras (`rich`), boutons d'appel `tel:` sur téléphone, quatre étapes numérotées, lien vers `/urgence` si `showFullLink`. Constantes `SAMU` et `EUROPEAN_EMERGENCY`. |
+| [`EmergencyGuide`](../features/emergency/EmergencyGuide.tsx:21) | `EmergencyGuide.tsx` | Serveur : « Témoin d'une crise ? Les bons gestes » — texte avec le 15 et le 112 en gras (`rich`), boutons d'appel `tel:` sur téléphone, quatre étapes numérotées, lien vers `/urgence` si `showFullLink`. Constantes exportées `SAMU` et `EUROPEAN_EMERGENCY`, réutilisées par `/contact`. |
 | [`LoginPrompt`](../features/emergency/LoginPrompt.tsx:8) | `LoginPrompt.tsx` | Serveur : carte d'invitation des visiteurs (connexion, inscription), masquée à l'impression. |
 | [`PrintButton`](../features/emergency/PrintButton.tsx:7) | `PrintButton.tsx` | Client : bouton avec icône d'imprimante qui appelle `window.print()`. |
 | [`EmergencyCardForm`](../features/emergency/EmergencyCardForm.tsx:31) | `EmergencyCardForm.tsx` | Carte en deux colonnes (`Field`, `Input`, `Textarea`) ; `handleSubmit` (37) valide avec `emergencyCardSchema`, appelle `saveEmergencyCard`, affiche `error.message` en cas de refus, sinon revient à `/urgence`. |

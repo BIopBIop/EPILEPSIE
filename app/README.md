@@ -72,8 +72,8 @@ Voir [`../lib/i18n/README.md`](../lib/i18n/README.md) pour le fonctionnement com
 | URL | Fichier | Contenu |
 | --- | --- | --- |
 | `/` | [`[locale]/page.tsx`](./[locale]/page.tsx) | Calendrier de démonstration avec des données fictives. |
-| `/about` | [`[locale]/about/page.tsx`](./[locale]/about/page.tsx) | À propos (titre seul pour l'instant). |
-| `/contact` | [`[locale]/contact/page.tsx`](./[locale]/contact/page.tsx) | Contact (titre seul pour l'instant). |
+| `/about` | [`[locale]/about/page.tsx`](./[locale]/about/page.tsx) | À propos : but du site, engagements (gratuit, données privées, open source, simple), avertissement « pas un dispositif médical », liens vers le code source et la page Contact. Textes : `t.about`. |
+| `/contact` | [`[locale]/contact/page.tsx`](./[locale]/contact/page.tsx) | Contact : rappel des numéros d'urgence (15, 112), moyens de contact sur GitHub (idée ou bug, faille de sécurité en signalement privé, contribution), avertissement « les issues sont publiques », lien vers la confidentialité, associations et annuaire. Aucun formulaire ni email : rien n'est envoyé au serveur. Textes : `t.contact`. |
 | `/articles` | [`[locale]/articles/page.tsx`](./[locale]/articles/page.tsx) | Articles d'Épilepsie-France et de la FFRE. |
 | `/associations` | [`[locale]/associations/page.tsx`](./[locale]/associations/page.tsx) | Associations par pays. |
 | `/annuaire` | [`[locale]/annuaire/page.tsx`](./[locale]/annuaire/page.tsx) | Annuaires officiels et centres spécialisés. |

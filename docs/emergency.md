@@ -16,7 +16,7 @@ Cette feature gère la fiche d'urgence : un document imprimable qui indique aux 
 | [`EmergencyCardForm.tsx`](../features/emergency/EmergencyCardForm.tsx) | Client Component : formulaire de saisie de la fiche, validé avec `emergencyCardSchema` avant l'envoi. |
 | [`PrintButton.tsx`](../features/emergency/PrintButton.tsx) | Client Component : bouton qui appelle `window.print()`. |
 | [`LoginPrompt.tsx`](../features/emergency/LoginPrompt.tsx) | Invitation à se connecter affichée aux visiteurs, masquée à l'impression. |
-| [`EmergencyGuide.tsx`](../features/emergency/EmergencyGuide.tsx) | Server Component « Témoin d'une crise ? Les bons gestes » : quand appeler le 15 ou le 112, quatre étapes, boutons d'appel `tel:` sur téléphone. Affiché sur l'accueil (avec un lien vers `/urgence`) et sous la fiche de `/urgence` (`showFullLink={false}`, masqué à l'impression). Aucune donnée personnelle. |
+| [`EmergencyGuide.tsx`](../features/emergency/EmergencyGuide.tsx) | Server Component « Témoin d'une crise ? Les bons gestes » : quand appeler le 15 ou le 112, quatre étapes, boutons d'appel `tel:` sur téléphone. Exporte les numéros `SAMU` et `EUROPEAN_EMERGENCY`, réutilisés par la page Contact. Affiché sur l'accueil (avec un lien vers `/urgence`) et sous la fiche de `/urgence` (`showFullLink={false}`, masqué à l'impression). Aucune donnée personnelle. |
 
 ## Routes associées
 
