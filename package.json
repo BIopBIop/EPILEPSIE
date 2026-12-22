@@ -19,6 +19,8 @@
     "prisma:verifier-crises": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON prisma/scripts/verifier-crises.mjs",
     "neurologues:importer": "tsx features/information/neurologists/scripts/import-neurologists.ts",
     "neurologues:carte": "tsx features/information/neurologists/scripts/generate-region-paths.ts",
+    "i18n:export": "tsx scripts/i18n/export-to-crowdin.ts",
+    "i18n:import": "tsx scripts/i18n/import-from-crowdin.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:integration": "vitest run --config vitest.integration.config.mts",
