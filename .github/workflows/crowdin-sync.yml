@@ -1,0 +1,71 @@
+name: Crowdin
+
+# Synchronise les traductions de l'application avec Crowdin :
+#   1. régénère les JSON source depuis lib/i18n/messages/*.ts ;
+#   2. envoie le français (source) et l'anglais (traduction existante) à Crowdin ;
+#   3. récupère les traductions à jour et ouvre une pull request avec les JSON.
+#
+# L'injection des JSON traduits dans les dictionnaires TypeScript (en.ts, es.ts…) reste
+# une étape distincte (voir crowdin/README.md) : ce workflow ne touche pas lib/i18n/messages.
+
+on:
+  # Manuel, depuis l'onglet Actions.
+  workflow_dispatch:
+  # Hebdomadaire (lundi 03:17 UTC) pour rapatrier les traductions faites dans la semaine.
+  schedule:
+    - cron: "17 3 * * 1"
+  # Quand les textes source changent sur main, on pousse la nouvelle source vers Crowdin.
+  push:
+    branches: [main]
+    paths:
+      - "lib/i18n/messages/**"
+      - "features/**/options.ts"
+      - "features/emergency/types.ts"
+      - "scripts/i18n/**"
+      - "crowdin.yml"
+
+# Une seule synchro à la fois.
+concurrency:
+  group: crowdin-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  synchronisation:
+    name: Synchroniser avec Crowdin
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Nécessaire pour pousser la branche de traductions et ouvrir la pull request.
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # Régénère crowdin/messages/{fr,en}.json. tsx suffit : les dictionnaires et leurs
+      # imports (features/*/options) n'ont aucune dépendance externe, donc pas de « npm ci ».
+      - name: Générer les JSON source
+        run: npx --yes tsx@4 scripts/i18n/export-to-crowdin.ts
+
+      - name: Synchroniser Crowdin (envoi source + anglais, récupération, PR)
+        uses: crowdin/github-action@v2
+        with:
+          config: crowdin.yml
+          upload_sources: true
+          upload_translations: true
+          download_translations: true
+          # Ne rapatrie que les textes réellement traduits : les langues partielles
+          # restent partielles et retombent en français (voir import-from-crowdin.ts).
+          skip_untranslated_strings: true
+          localization_branch_name: l10n_crowdin
+          create_pull_request: true
+          pull_request_title: "i18n : traductions Crowdin"
+          pull_request_body: "Traductions mises à jour depuis Crowdin. À convertir en dictionnaires TypeScript (voir crowdin/README.md)."
+          pull_request_labels: "i18n"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CROWDIN_PROJECT_ID: ${{ secrets.CROWDIN_PROJECT_ID }}
+          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}

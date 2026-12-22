@@ -1,0 +1,20 @@
+# Configuration Crowdin — synchronisation des traductions de l'application.
+#
+# La langue source du projet Crowdin doit être le FRANÇAIS (fr) : fr.json est la référence,
+# les autres fichiers (en.json, es.json…) sont ses traductions, nommées par code à deux lettres.
+#
+# Les fichiers JSON sont générés depuis lib/i18n/messages/*.ts par « npm run i18n:export »
+# (voir crowdin/README.md). Ne pas les éditer à la main.
+#
+# Identifiants fournis par variables d'environnement, jamais en clair dans le dépôt :
+#   CROWDIN_PROJECT_ID     — identifiant numérique du projet Crowdin
+#   CROWDIN_PERSONAL_TOKEN — jeton personnel avec droits upload/download sur ce projet
+project_id_env: CROWDIN_PROJECT_ID
+api_token_env: CROWDIN_PERSONAL_TOKEN
+base_path: "."
+base_url: "https://api.crowdin.com"
+preserve_hierarchy: true
+
+files:
+  - source: /crowdin/messages/fr.json
+    translation: /crowdin/messages/%two_letters_code%.json
